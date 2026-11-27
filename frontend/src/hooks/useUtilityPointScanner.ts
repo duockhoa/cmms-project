@@ -1,6 +1,6 @@
 import { Dispatch, SetStateAction, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Html5QrcodeScanner } from 'html5-qrcode';
+import type { Html5QrcodeScanner } from 'html5-qrcode';
 import { api } from '../services/api';
 import { useToast } from '../components/common/Toast';
 
@@ -45,11 +45,14 @@ export function useUtilityPointScanner({
 
   useEffect(() => {
     let scanner: Html5QrcodeScanner | null = null;
+    let cancelled = false;
     if (!scanning || selectedPoint) return;
 
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
       try {
-        scanner = new Html5QrcodeScanner(
+        const { Html5QrcodeScanner: ScannerClass } = await import('html5-qrcode');
+        if (cancelled) return;
+        scanner = new ScannerClass(
           'utility-qr-reader',
           { fps: 10, qrbox: { width: 220, height: 220 } },
           false,
@@ -101,6 +104,7 @@ export function useUtilityPointScanner({
     }, 300);
 
     return () => {
+      cancelled = true;
       clearTimeout(timer);
       scanner?.clear().catch(console.error);
     };

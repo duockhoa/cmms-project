@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
+import type { Html5Qrcode } from 'html5-qrcode';
 import { Camera, X, AlertCircle } from 'lucide-react';
 
 interface QRScannerProps {
@@ -14,40 +14,46 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onClose }) 
   const scannerId = "qr-reader-element";
 
   useEffect(() => {
-    // Initialize html5-qrcode
-    const html5QrCode = new Html5Qrcode(scannerId);
-    qrCodeInstanceRef.current = html5QrCode;
+    let cancelled = false;
 
-    // Start scanner
-    html5QrCode.start(
-      { facingMode: "environment" }, // Prioritize back camera
-      {
-        fps: 10,
-        qrbox: (width, height) => {
-          const size = Math.min(width, height) * 0.7;
-          return { width: size, height: size };
+    import('html5-qrcode')
+      .then(({ Html5Qrcode: Html5QrcodeClass }) => {
+        if (cancelled) return;
+        const html5QrCode = new Html5QrcodeClass(scannerId);
+        qrCodeInstanceRef.current = html5QrCode;
+
+        return html5QrCode.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: (width, height) => {
+              const size = Math.min(width, height) * 0.7;
+              return { width: size, height: size };
+            }
+          },
+          (decodedText) => {
+            onScanSuccess(decodedText);
+            stopScanner();
+          },
+          () => {}
+        );
+      })
+      .then(() => {
+        if (!cancelled) {
+          setCameraPermission(true);
+          setError(null);
         }
-      },
-      (decodedText) => {
-        // Success
-        onScanSuccess(decodedText);
-        stopScanner();
-      },
-      () => {
-        // Quietly fail or log verbose scanning
-      }
-    )
-    .then(() => {
-      setCameraPermission(true);
-      setError(null);
-    })
-    .catch((err) => {
-      console.error("Lỗi khởi tạo camera:", err);
-      setCameraPermission(false);
-      setError("Không thể truy cập camera. Vui lòng cấp quyền camera cho trang web này.");
-    });
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.error("Lỗi khởi tạo camera:", err);
+          setCameraPermission(false);
+          setError("Không thể truy cập camera. Vui lòng cấp quyền camera cho trang web này.");
+        }
+      });
 
     return () => {
+      cancelled = true;
       stopScanner();
     };
   }, []);

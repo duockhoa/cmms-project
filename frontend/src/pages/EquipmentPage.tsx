@@ -1,12 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams } from 'react-router-dom';
 import { StatusBadge } from '../components/common/Badge';
 import { Plus, MoreHorizontal, Eye, Trash2, Edit, Printer, CheckSquare, FileSpreadsheet, Layers } from 'lucide-react';
 import { EquipmentDetailPage } from './EquipmentDetailPage';
 import { EquipmentFormModal } from '../components/equipment/EquipmentFormModal';
-import { EquipmentImportModal } from '../components/equipment/EquipmentImportModal';
-import { FunctionalUnitImportModal } from '../components/equipment/FunctionalUnitImportModal';
+
+const EquipmentImportModal = React.lazy(() =>
+  import('../components/equipment/EquipmentImportModal').then((m) => ({ default: m.EquipmentImportModal }))
+);
+const FunctionalUnitImportModal = React.lazy(() =>
+  import('../components/equipment/FunctionalUnitImportModal').then((m) => ({ default: m.FunctionalUnitImportModal }))
+);
 import { TableSkeleton } from '../components/common/Skeleton';
 import { Pagination } from '../components/common/Pagination';
 import { EmptyState, ExportButton, FilterBar, PageHeader, SearchInput } from '../components/common';
@@ -442,35 +447,31 @@ export const EquipmentPage: React.FC = () => {
             padding: '4px 0',
           }}
         >
-          <button 
+          <button
+            type="button"
+            className="action-menu-item"
             onClick={() => { navigate(`/equipment/${activeItem.id}`); setActiveActionMenu(null); setMenuAnchor(null); }}
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', fontSize: '13px', color: 'var(--text-primary)' }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-hover, #f1f5f9)')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
             <Eye size={13} /> Xem chi tiết
           </button>
-          <button 
+          <button
+            type="button"
+            className="action-menu-item"
             onClick={() => { handlePrintSingle(activeItem); setActiveActionMenu(null); setMenuAnchor(null); }}
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', fontSize: '13px', color: 'var(--text-primary)' }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-hover, #f1f5f9)')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
             <Printer size={13} /> In tem QR
           </button>
-          <button 
+          <button
+            type="button"
+            className="action-menu-item"
             onClick={() => { equipmentModal.open(activeItem); setActiveActionMenu(null); setMenuAnchor(null); }}
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', fontSize: '13px', color: 'var(--text-primary)' }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-hover, #f1f5f9)')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
             <Edit size={13} /> Chỉnh sửa
           </button>
-          <button 
+          <button
+            type="button"
+            className="action-menu-item action-menu-item--danger"
             onClick={() => { handleDelete(activeItem.id); setActiveActionMenu(null); setMenuAnchor(null); }}
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', fontSize: '13px', color: 'var(--danger, #dc2626)' }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-hover, #f1f5f9)')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
             <Trash2 size={13} /> Xóa
           </button>
@@ -487,18 +488,26 @@ export const EquipmentPage: React.FC = () => {
       />
 
       {/* Modal Import Equipment */}
-      <EquipmentImportModal
-        isOpen={isImportModalOpen}
-        onClose={() => setIsImportModalOpen(false)}
-        onSuccess={() => loadEquipment()}
-      />
+      {isImportModalOpen && (
+        <Suspense fallback={null}>
+          <EquipmentImportModal
+            isOpen={isImportModalOpen}
+            onClose={() => setIsImportModalOpen(false)}
+            onSuccess={() => loadEquipment()}
+          />
+        </Suspense>
+      )}
 
       {/* Modal Import Functional Units by Equipment */}
-      <FunctionalUnitImportModal
-        isOpen={isUnitImportModalOpen}
-        onClose={() => setIsUnitImportModalOpen(false)}
-        onSuccess={() => loadEquipment()}
-      />
+      {isUnitImportModalOpen && (
+        <Suspense fallback={null}>
+          <FunctionalUnitImportModal
+            isOpen={isUnitImportModalOpen}
+            onClose={() => setIsUnitImportModalOpen(false)}
+            onSuccess={() => loadEquipment()}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

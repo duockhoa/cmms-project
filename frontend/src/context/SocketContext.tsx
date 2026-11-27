@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { useQueryClient } from '@tanstack/react-query';
 import { usePermissions } from '../hooks/usePermissions';
-import { getAccessToken } from '../utils/authStorage';
+import { AUTH_CHANGED_EVENT, getAccessToken } from '../utils/authStorage';
 
 export interface DataChangePayload {
   entity: string; // 'WORK_ORDER' | 'REQUEST' | 'MAINTENANCE_SCHEDULE' | 'EQUIPMENT' | 'INVENTORY' | 'FABRICATION' | 'OPERATION_LOG' | 'CHECKLIST' | 'UTILITY' | 'FEEDBACK'
@@ -28,6 +29,7 @@ const SocketContext = createContext<SocketContextType>({
 });
 
 export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const queryClient = useQueryClient();
   const { user, sessionVersion, refreshPermissions } = usePermissions();
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
@@ -36,7 +38,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Connect singleton socket
   useEffect(() => {
     const token = getAccessToken();
-    if (!token || !user?.id) {
+    if (!user?.id) {
       if (socket) {
         socket.disconnect();
         setSocket(null);
@@ -51,13 +53,23 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       : `${window.location.origin}/notifications`;
 
     const s = io(socketUrl, {
-      auth: { token },
+      auth: token ? { token } : undefined,
+      withCredentials: true,
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: 10,
       reconnectionDelay: 2000,
       timeout: 8000,
     });
+
+    const syncAuthToken = () => {
+      const nextToken = getAccessToken();
+      if (nextToken) {
+        s.auth = { token: nextToken };
+        if (s.connected) s.emit('auth:token', nextToken);
+      }
+    };
+    window.addEventListener(AUTH_CHANGED_EVENT, syncAuthToken);
 
     s.on('connect', () => {
       setIsConnected(true);
@@ -71,6 +83,9 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     s.on('data:changed', (payload: DataChangePayload) => {
       if (!payload || !payload.entity) return;
       const entity = payload.entity.toUpperCase();
+
+      // Automatically invalidate matching React Query caches
+      void queryClient.invalidateQueries({ queryKey: [entity] });
 
       // Trigger all listeners matching this entity or matching '*'
       const listeners = listenersMapRef.current.get(entity);
@@ -97,6 +112,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setSocket(s);
 
     return () => {
+      window.removeEventListener(AUTH_CHANGED_EVENT, syncAuthToken);
       s.disconnect();
     };
   }, [user?.id, user?.role, user?.department, sessionVersion]);

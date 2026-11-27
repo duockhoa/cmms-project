@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
 import { api } from '../../services/api';
-import { getAccessToken } from '../../utils/authStorage';
+import { QUERY_KEYS } from '../../hooks/queries/useCatalogQueries';
 import { useSocket } from '../../context/SocketContext';
 import { resolveNotificationDestination } from '../../utils/notificationRouter';
 
@@ -12,46 +13,56 @@ interface NotificationDropdownProps {
 
 export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ currentUser }) => {
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const queryKey = QUERY_KEYS.notifications(currentUser?.id);
 
-  const fetchNotifications = async () => {
-    const token = getAccessToken();
-    if (!token) return;
-
-    try {
+  const { data: notifications = [], refetch: fetchNotifications } = useQuery<any[]>({
+    queryKey,
+    queryFn: async () => {
       const res = await api.getNotifications();
-      setNotifications(Array.isArray(res) ? res : []);
-    } catch (e: any) {
-      if (e?.message !== 'Unauthorized') {
-        console.error('Failed to load notifications:', e);
-      }
-    }
-  };
+      return Array.isArray(res) ? res : [];
+    },
+    enabled: Boolean(currentUser?.id),
+    staleTime: 30_000,
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: (id: string) => api.markNotificationRead(id),
+    onSuccess: (_data, id) => {
+      queryClient.setQueryData<any[]>(queryKey, (prev = []) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+      );
+    },
+  });
 
   const { socket } = useSocket();
-
-  useEffect(() => {
-    if (!currentUser?.id && getAccessToken()) {
-      fetchNotifications();
-    }
-  }, [currentUser?.id]);
 
   // WebSocket real-time listener using shared socket
   useEffect(() => {
     if (!socket) return;
 
     const handleNotification = (newNotification: any) => {
-      setNotifications((prev) => [newNotification, ...prev]);
+      if (!newNotification?.id) return;
+      queryClient.setQueryData<any[]>(queryKey, (prev = []) => {
+        if (prev.some((n) => n.id === newNotification.id)) return prev;
+        return [newNotification, ...prev];
+      });
+    };
+
+    const handleReconnect = () => {
+      if (currentUser?.id) void fetchNotifications();
     };
 
     socket.on('notification', handleNotification);
+    socket.on('connect', handleReconnect);
 
     return () => {
       socket.off('notification', handleNotification);
+      socket.off('connect', handleReconnect);
     };
-  }, [socket]);
+  }, [socket, currentUser?.id, queryClient, fetchNotifications]);
 
   // Click outside to close
   useEffect(() => {
@@ -68,10 +79,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
 
   const handleMarkAsRead = async (id: string) => {
     try {
-      await api.markNotificationRead(id);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-      );
+      await markReadMutation.mutateAsync(id);
     } catch (e) {
       console.error(e);
     }
@@ -80,7 +88,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
   const handleNotificationClick = async (n: any) => {
     setIsOpen(false);
     if (!n.isRead) {
-      handleMarkAsRead(n.id);
+      void handleMarkAsRead(n.id);
     }
     const destination = resolveNotificationDestination(n);
     if (destination) {
@@ -90,10 +98,11 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
 
   const handleMarkAllAsRead = async () => {
     try {
-      await Promise.all(
-        notifications.filter((n) => !n.isRead).map((n) => api.markNotificationRead(n.id))
+      const unreadIds = notifications.filter((n) => !n.isRead).map((n) => n.id);
+      await Promise.all(unreadIds.map((id) => api.markNotificationRead(id)));
+      queryClient.setQueryData<any[]>(queryKey, (prev = []) =>
+        prev.map((n) => ({ ...n, isRead: true }))
       );
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     } catch (e) {
       console.error(e);
     }
@@ -102,7 +111,13 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
   return (
     <div style={{ position: 'relative' }} ref={dropdownRef}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          const nextOpen = !isOpen;
+          setIsOpen(nextOpen);
+          if (nextOpen && currentUser?.id) {
+            fetchNotifications();
+          }
+        }}
         style={{
           position: 'relative',
           width: '36px',

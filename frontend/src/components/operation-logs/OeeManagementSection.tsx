@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useToast } from '../common/Toast';
-import { OeeShiftInputForm } from './OeeShiftInputForm';
+import { OeeRecordModal } from './OeeRecordModal';
+import { OeeConfigModal } from './OeeConfigModal';
 import { businessDateKey } from '../../utils/oee-calculations';
 
 interface OeeManagementSectionProps {
@@ -918,431 +919,42 @@ export const OeeManagementSection: React.FC<OeeManagementSectionProps> = ({
       </div>
 
       {/* MODAL GHI NHẬN OEE */}
-      {showRecordModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            zIndex: 1100,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
-          }}
-        >
-          <div
-            style={{
-              width: '100%',
-              maxWidth: '860px',
-              maxHeight: '92vh',
-              overflowY: 'auto',
-              backgroundColor: '#ffffff',
-              borderRadius: '14px',
-              padding: '20px 24px',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.25)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: '14px',
-                paddingBottom: '10px',
-                borderBottom: '1px solid #e2e8f0',
-              }}
-            >
-              <h3 style={{ fontSize: '15.5px', fontWeight: 700, margin: 0, color: '#0f172a' }}>
-                Ghi nhận OEE theo ca
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowRecordModal(false)}
-                style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748b' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* Bộ tìm kiếm & chọn Thiết bị */}
-            <div ref={searchContainerRef} style={{ marginBottom: '16px', position: 'relative' }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#0f172a', marginBottom: '6px' }}>
-                Chọn thiết bị ghi nhận OEE *
-              </label>
-
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <Search
-                  size={15}
-                  style={{
-                    position: 'absolute',
-                    left: '12px',
-                    color: '#64748b',
-                    pointerEvents: 'none',
-                  }}
-                />
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="Tìm theo mã máy (VD: TBSX 607), tên thiết bị hoặc phân xưởng..."
-                  value={equipmentSearchQuery}
-                  onChange={(e) => {
-                    setEquipmentSearchQuery(e.target.value);
-                    setIsEquipmentDropdownOpen(true);
-                  }}
-                  onFocus={() => setIsEquipmentDropdownOpen(true)}
-                  style={{
-                    width: '100%',
-                    paddingLeft: '34px',
-                    paddingRight: equipmentSearchQuery ? '32px' : '12px',
-                    fontWeight: selectedEquipmentForOee ? 600 : 400,
-                  }}
-                />
-                {equipmentSearchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEquipmentSearchQuery('');
-                      setSelectedEquipmentForOee(null);
-                      setIsEquipmentDropdownOpen(true);
-                    }}
-                    style={{
-                      position: 'absolute',
-                      right: '10px',
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      color: '#94a3b8',
-                      display: 'flex',
-                      alignItems: 'center',
-                      padding: 0,
-                    }}
-                    title="Xóa để tìm máy khác"
-                  >
-                    <X size={15} />
-                  </button>
-                )}
-              </div>
-
-              {/* Danh sách kết quả gợi ý tìm kiếm */}
-              {isEquipmentDropdownOpen && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    right: 0,
-                    zIndex: 1200,
-                    marginTop: '4px',
-                    maxHeight: '260px',
-                    overflowY: 'auto',
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: '8px',
-                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-                  }}
-                >
-                  {filteredModalEquipments.length === 0 ? (
-                    <div style={{ padding: '12px 14px', fontSize: '12.5px', color: '#64748b', textAlign: 'center' }}>
-                      Không tìm thấy thiết bị phù hợp với "{equipmentSearchQuery}"
-                    </div>
-                  ) : (
-                    filteredModalEquipments.map((eq) => {
-                      const isSelected = selectedEquipmentForOee?.id === eq.id;
-                      return (
-                        <div
-                          key={eq.id}
-                          onClick={() => {
-                            setSelectedEquipmentForOee(eq);
-                            setEquipmentSearchQuery(`${eq.code} — ${eq.name}`);
-                            setIsEquipmentDropdownOpen(false);
-                          }}
-                          style={{
-                            padding: '8px 12px',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            backgroundColor: isSelected ? '#eff6ff' : 'transparent',
-                            borderBottom: '1px solid #f1f5f9',
-                            transition: 'background-color 0.1s',
-                          }}
-                          onMouseEnter={(e) => {
-                            if (!isSelected) e.currentTarget.style.backgroundColor = '#f8fafc';
-                          }}
-                          onMouseLeave={(e) => {
-                            if (!isSelected) e.currentTarget.style.backgroundColor = 'transparent';
-                          }}
-                        >
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              <span style={{ fontWeight: 700, fontSize: '13px', color: '#2563eb' }}>
-                                {eq.code}
-                              </span>
-                              {eq.oldCode && (
-                                <span style={{ fontSize: '11.5px', color: '#64748b' }}>
-                                  ({eq.oldCode})
-                                </span>
-                              )}
-                              <span style={{ fontWeight: 600, fontSize: '12.5px', color: '#0f172a' }}>
-                                {eq.name}
-                              </span>
-                              {eq.isCritical && (
-                                <span
-                                  style={{
-                                    fontSize: '10px',
-                                    fontWeight: 700,
-                                    padding: '1px 6px',
-                                    borderRadius: '999px',
-                                    backgroundColor: '#fef08a',
-                                    color: '#854d0e',
-                                  }}
-                                >
-                                  ★ Trọng yếu
-                                </span>
-                              )}
-                            </div>
-                            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-                              {eq.department ? `Bộ phận: ${eq.department}` : ''}
-                              {eq.location ? ` • Khu vực: ${eq.location}` : ''}
-                            </div>
-                          </div>
-                          {isSelected && (
-                            <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#2563eb' }}>Đang chọn</span>
-                          )}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-            </div>
-
-            {selectedEquipmentForOee ? (
-              <OeeShiftInputForm
-                equipment={selectedEquipmentForOee}
-                recordedVia="WEB_APP"
-                onSuccess={() => {
-                  setShowRecordModal(false);
-                  fetchData();
-                }}
-                onCancel={() => setShowRecordModal(false)}
-              />
-            ) : (
-              <div
-                style={{
-                  padding: '36px 20px',
-                  textAlign: 'center',
-                  backgroundColor: '#f8fafc',
-                  borderRadius: '8px',
-                  border: '1px dashed #cbd5e1',
-                  color: '#64748b',
-                  fontSize: '13px',
-                }}
-              >
-                Vui lòng tìm kiếm và chọn thiết bị ở ô trên để nhập dữ liệu OEE.
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <OeeRecordModal
+        isOpen={showRecordModal}
+        onClose={() => setShowRecordModal(false)}
+        searchContainerRef={searchContainerRef}
+        equipmentSearchQuery={equipmentSearchQuery}
+        setEquipmentSearchQuery={setEquipmentSearchQuery}
+        isEquipmentDropdownOpen={isEquipmentDropdownOpen}
+        setIsEquipmentDropdownOpen={setIsEquipmentDropdownOpen}
+        selectedEquipmentForOee={selectedEquipmentForOee}
+        setSelectedEquipmentForOee={setSelectedEquipmentForOee}
+        filteredModalEquipments={filteredModalEquipments}
+        onSuccess={() => {
+          setShowRecordModal(false);
+          fetchData();
+        }}
+      />
 
       {/* MODAL ĐỊNH MỨC THIẾT BỊ */}
-      {showConfigModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            zIndex: 1100,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
-          }}
-        >
-          <div
-            style={{
-              width: '100%',
-              maxWidth: '920px',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              backgroundColor: '#ffffff',
-              borderRadius: '14px',
-              padding: '20px 24px',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.25)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: '14px',
-                paddingBottom: '10px',
-                borderBottom: '1px solid #e2e8f0',
-              }}
-            >
-              <h3 style={{ fontSize: '15.5px', fontWeight: 700, margin: 0, color: '#0f172a' }}>
-                Thiết lập định mức OEE thiết bị
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowConfigModal(false)}
-                style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748b' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div style={{ marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Search size={16} color="#64748b" />
-              <input
-                type="text"
-                className="form-input"
-                placeholder="Tìm mã máy, tên máy hoặc bộ phận..."
-                value={configSearch}
-                onChange={(e) => setConfigSearch(e.target.value)}
-                style={{ width: '100%' }}
-              />
-            </div>
-
-            {speedConfigEquipmentId && <div style={{ padding: '12px', marginBottom: '12px', background: '#f8fafc', borderRadius: '8px' }}>
-              <strong>Định mức nhóm sản phẩm — {allEquipments.find((eq) => eq.id === speedConfigEquipmentId)?.code}</strong>
-              {speedConfigRows.map((row, index) => <div key={index} style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-                <input className="form-input" aria-label="Tên nhóm sản phẩm" placeholder="Nhóm sản phẩm" value={row.productGroup}
-                  onChange={(e) => setSpeedConfigRows((rows) => rows.map((r, i) => i === index ? { ...r, productGroup: e.target.value } : r))} />
-                <input className="form-input" type="number" min="0.01" step="any" aria-label="Tốc độ theo giờ" placeholder="SP/giờ" value={row.speedPerHour}
-                  onChange={(e) => setSpeedConfigRows((rows) => rows.map((r, i) => i === index ? { ...r, speedPerHour: e.target.value } : r))} />
-                <button type="button" className="btn btn-secondary" onClick={() => setSpeedConfigRows((rows) => rows.filter((_, i) => i !== index))}>Xóa</button>
-              </div>)}
-              <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setSpeedConfigRows((rows) => [...rows, { productGroup: '', speedPerHour: '' }])}>Thêm nhóm</button>
-                <button type="button" className="btn btn-primary" disabled={savingConfigId === speedConfigEquipmentId} onClick={saveProductSpeeds}>Lưu nhóm</button>
-                <button type="button" className="btn btn-secondary" onClick={() => setSpeedConfigEquipmentId('')}>Đóng</button>
-              </div>
-            </div>}
-            <div style={{ overflowX: 'auto', maxHeight: '60vh' }}>
-              <table className="table" style={{ width: '100%', fontSize: '12.5px' }}>
-                <thead>
-                  <tr>
-                    <th>Trọng yếu</th>
-                    <th>Thiết bị</th>
-                    <th>Bộ phận</th>
-                    <th>Công suất (/giờ)</th>
-                    <th>Đơn vị</th>
-                    <th>Ca chuẩn (Phút)</th>
-                    <th>Mục tiêu (%)</th>
-                    <th style={{ textAlign: 'right' }}>Lưu</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {allEquipments
-                    .filter((eq) => {
-                      if (!configSearch.trim()) return true;
-                      const q = configSearch.toLowerCase();
-                      return (
-                        eq.code?.toLowerCase().includes(q) ||
-                        eq.oldCode?.toLowerCase().includes(q) ||
-                        eq.name?.toLowerCase().includes(q) ||
-                        eq.department?.toLowerCase().includes(q)
-                      );
-                    })
-                    .slice(0, 50)
-                    .map((eq) => {
-                      const cfg = editingConfigs[eq.id] || {
-                        isCritical: Boolean(eq.isCritical),
-                        standardSpeedPerHour: String(eq.standardSpeedPerHour || 2400),
-                        outputUnit: eq.outputUnit || 'Đơn vị',
-                        plannedShiftMinutes: String(eq.plannedShiftMinutes || 480),
-                        oeeTarget: String(eq.oeeTarget || 85),
-                      };
-
-                      const updateField = (field: string, value: any) => {
-                        setEditingConfigs((prev) => ({
-                          ...prev,
-                          [eq.id]: {
-                            ...cfg,
-                            [field]: value,
-                          },
-                        }));
-                      };
-
-                      return (
-                        <tr key={eq.id} style={{ backgroundColor: cfg.isCritical ? '#fffbeb' : undefined }}>
-                          <td style={{ textAlign: 'center' }}>
-                            <input
-                              type="checkbox"
-                              checked={cfg.isCritical}
-                              onChange={(e) => updateField('isCritical', e.target.checked)}
-                              style={{ width: '16px', height: '16px', cursor: 'pointer' }}
-                            />
-                          </td>
-                          <td>
-                            <div style={{ fontWeight: 600, color: '#0f172a' }}>
-                              {eq.code} — {eq.name}
-                            </div>
-                            <div style={{ fontSize: '11px', color: '#64748b' }}>{eq.category}</div>
-                            <button type="button" className="btn btn-secondary" disabled={loadingSpeedConfigs}
-                              onClick={() => openProductSpeeds(eq.id)} style={{ padding: '3px 6px', fontSize: '11px' }}>Định mức nhóm SP</button>
-                          </td>
-                          <td>{eq.department || eq.location}</td>
-                          <td>
-                            <input
-                              type="number"
-                              className="form-input"
-                              value={cfg.standardSpeedPerHour}
-                              onChange={(e) => updateField('standardSpeedPerHour', e.target.value)}
-                              style={{ width: '110px', padding: '4px 8px' }}
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={cfg.outputUnit}
-                              onChange={(e) => updateField('outputUnit', e.target.value)}
-                              style={{ width: '90px', padding: '4px 8px' }}
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="number"
-                              className="form-input"
-                              value={cfg.plannedShiftMinutes}
-                              onChange={(e) => updateField('plannedShiftMinutes', e.target.value)}
-                              style={{ width: '80px', padding: '4px 8px' }}
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="number"
-                              className="form-input"
-                              value={cfg.oeeTarget}
-                              onChange={(e) => updateField('oeeTarget', e.target.value)}
-                              style={{ width: '75px', padding: '4px 8px' }}
-                            />
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <button
-                              type="button"
-                              className="btn btn-primary"
-                              disabled={savingConfigId === eq.id}
-                              onClick={() => handleSaveEquipmentConfig(eq.id)}
-                              style={{ padding: '5px 10px', fontSize: '11.5px' }}
-                            >
-                              {savingConfigId === eq.id ? '...' : <Save size={14} />}
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
+      <OeeConfigModal
+        isOpen={showConfigModal}
+        onClose={() => setShowConfigModal(false)}
+        configSearch={configSearch}
+        setConfigSearch={setConfigSearch}
+        speedConfigEquipmentId={speedConfigEquipmentId}
+        setSpeedConfigEquipmentId={setSpeedConfigEquipmentId}
+        speedConfigRows={speedConfigRows}
+        setSpeedConfigRows={setSpeedConfigRows}
+        savingConfigId={savingConfigId}
+        saveProductSpeeds={saveProductSpeeds}
+        allEquipments={allEquipments}
+        editingConfigs={editingConfigs}
+        setEditingConfigs={setEditingConfigs}
+        loadingSpeedConfigs={loadingSpeedConfigs}
+        openProductSpeeds={openProductSpeeds}
+        handleSaveEquipmentConfig={handleSaveEquipmentConfig}
+      />
     </div>
   );
 };

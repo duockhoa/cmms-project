@@ -1,13 +1,14 @@
 import * as passport from 'passport';
 import { WebSocketGateway, WebSocketServer, OnGatewayConnection, OnGatewayDisconnect } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { parseDepartmentList } from '../../common/utils/rbac.helper';
+import { isGlobalAdmin, parseDepartmentList } from '../../common/utils/rbac.helper';
 import { browserOrigin, allowedBrowserOrigins } from '../../common/auth/browser-origin';
 import { UserConnectionsService } from './user-connections.service';
 
 @WebSocketGateway({
   cors: {
     origin: browserOrigin,
+    credentials: true,
   },
   namespace: 'notifications',
   allowRequest: (req, callback) => callback(null, !req.headers.origin || allowedBrowserOrigins().has(req.headers.origin)),
@@ -20,27 +21,53 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
 
   constructor(private readonly userConnectionsService?: UserConnectionsService) {}
 
-  private authenticateToken(token: string): Promise<any> {
+  private authenticateClient(token?: string, cookieHeader?: string): Promise<any> {
     return new Promise((resolve, reject) => {
+      const headers: Record<string, string> = {};
+      if (token) headers.authorization = `Bearer ${token}`;
+      if (cookieHeader) headers.cookie = cookieHeader;
+
       passport.authenticate('jwt', { session: false }, (error: any, user: any) => {
         if (error || !user) reject(error || new Error('Unauthorized socket'));
         else resolve(user);
-      })({ headers: { authorization: `Bearer ${token}` } } as any, {} as any, reject);
+      })({ headers } as any, {} as any, reject);
     });
   }
 
   async handleConnection(client: Socket) {
-    const token = client.handshake.auth?.token;
-    if (typeof token !== 'string' || !token) { client.disconnect(true); return; }
+    let activeToken = typeof client.handshake.auth?.token === 'string' ? client.handshake.auth.token : '';
+    const cookieHeader = typeof client.handshake.headers?.cookie === 'string' ? client.handshake.headers.cookie : '';
+
+    if (!activeToken && !cookieHeader) {
+      client.disconnect(true);
+      return;
+    }
+
     try {
-      const user = await this.authenticateToken(token);
+      const user = await this.authenticateClient(activeToken || undefined, cookieHeader || undefined);
       if (!client.connected) return;
+
       client.join(`user:${user.id}`);
       client.join(`role:${user.role}`);
-      for (const department of parseDepartmentList(user.managedDepartments || user.department)) client.join(`dept:${department}`);
+      for (const department of parseDepartmentList(user.managedDepartments || user.department)) {
+        client.join(`dept:${department}`);
+        if (user.role) {
+          client.join(`role:${user.role}:dept:${department}`);
+        }
+      }
+      if (isGlobalAdmin(user)) {
+        client.join('global:admins');
+      }
       client.join('global');
 
-      const headers = client.handshake.headers;
+      // Allow frontend to push rotated access token without dropping the socket
+      client.on?.('auth:token', (nextToken: unknown) => {
+        if (typeof nextToken === 'string' && nextToken.length > 20) {
+          activeToken = nextToken;
+        }
+      });
+
+      const headers = client.handshake.headers || {};
       const rawIp = (headers['x-forwarded-for'] as string) || client.handshake.address || '';
       const ipAddress = rawIp.split(',')[0].trim().replace(/^::ffff:/, '') || '127.0.0.1';
       const userAgent = (headers['user-agent'] as string) || '';
@@ -62,7 +89,8 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
         if (verifying) return;
         verifying = true;
         try {
-          const current = await this.authenticateToken(token);
+          const latestCookie = typeof client.handshake.headers?.cookie === 'string' ? client.handshake.headers.cookie : cookieHeader;
+          const current = await this.authenticateClient(activeToken || undefined, latestCookie || undefined);
           if (JSON.stringify([current.id, current.role, current.managedDepartments, current.department]) !== signature) {
             client.disconnect(true);
             return;
@@ -74,7 +102,9 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
           verifying = false;
         }
       }, 30000));
-    } catch { client.disconnect(true); }
+    } catch {
+      client.disconnect(true);
+    }
   }
 
   handleDisconnect(client: Socket) {
@@ -99,16 +129,26 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
 
     if (userId) {
       this.server.to(`user:${userId}`).emit('notification', notification);
+      return;
+    }
+    if (role && department) {
+      this.server.to(`role:${role}:dept:${department}`).emit('notification', notification);
+      this.server.to('global:admins').emit('notification', notification);
+      return;
     }
     if (role) {
       this.server.to(`role:${role}`).emit('notification', notification);
+      if (role !== 'ADMIN' && role !== 'SUPER_ADMIN') {
+        this.server.to('global:admins').emit('notification', notification);
+      }
+      return;
     }
     if (department) {
       this.server.to(`dept:${department}`).emit('notification', notification);
+      this.server.to('global:admins').emit('notification', notification);
+      return;
     }
-    if (!userId && !role && !department) {
-      this.server.to('global').emit('notification', notification);
-    }
+    this.server.to('global').emit('notification', notification);
   }
 
   broadcastDataChange(payload: {

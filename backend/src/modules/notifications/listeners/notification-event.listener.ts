@@ -50,49 +50,63 @@ export class NotificationEventListener {
       const { request, equipment } = event;
       if (!equipment) return;
 
-      const location = await this.prisma.location.findFirst({
-        where: { name: equipment.location },
-      });
+      const location = equipment.location
+        ? await this.prisma.location.findFirst({ where: { name: equipment.location } })
+        : null;
 
-      if (!location) return;
+      const targetDepartment = location?.name || equipment.location || equipment.department || request.department || null;
 
       // Realtime Data Change notification for all clients
       this.notifications.notifyDataChange('REQUEST', 'CREATED', {
         id: request.id,
-        department: location.name,
+        department: targetDepartment,
       });
 
-      // In-App: Notify managers of this department
-      await this.notifications.createNotification(
-        null,
-        'MANAGER',
-        location.name,
-        `Sự cố mới: ${request.requestCode}`,
-        `Thiết bị ${equipment.name} gặp sự cố: ${request.title}. Vui lòng đánh giá phương án xử lý.`,
-      );
+      // In-App: Notify managers of this department (or all admins if no department matched)
+      if (targetDepartment) {
+        await this.notifications.createNotification(
+          null,
+          'MANAGER',
+          targetDepartment,
+          `Sự cố mới: ${request.requestCode}`,
+          `Thiết bị ${equipment.name} gặp sự cố: ${request.title}. Vui lòng đánh giá phương án xử lý.`,
+        );
+      } else {
+        await this.notifications.createNotification(
+          null,
+          'ADMIN',
+          null,
+          `Sự cố mới: ${request.requestCode}`,
+          `Thiết bị ${equipment.name} gặp sự cố: ${request.title}. Vui lòng đánh giá phương án xử lý.`,
+        );
+      }
 
       // In-App: Notify responsible technician of this location
-      if (location.responsibleTechId) {
+      if (location?.responsibleTechId) {
         await this.notifications.createNotification(
           location.responsibleTechId,
           null,
           null,
           `Sự cố mới: ${request.requestCode}`,
-          `Phân xưởng ${location.name} báo sự cố thiết bị ${equipment.name}: ${request.title}.`,
+          `Phân xưởng ${targetDepartment || 'Nhà máy'} báo sự cố thiết bị ${equipment.name}: ${request.title}.`,
         );
       }
 
       // Email: Responsible Tech, Department Managers & Admins
       const targetEmails: string[] = [];
-      if (location.responsibleTechId) {
+      if (location?.responsibleTechId) {
         const tech = await this.prisma.user.findUnique({ where: { id: location.responsibleTechId } });
         if (tech?.email) targetEmails.push(tech.email);
       }
       const managers = await this.prisma.user.findMany({
         where: {
           OR: [
-            { role: 'MANAGER', department: location.name },
-            { role: 'MANAGER', managedDepartments: { contains: location.name } },
+            ...(targetDepartment
+              ? [
+                  { role: 'MANAGER', department: targetDepartment },
+                  { role: 'MANAGER', managedDepartments: { contains: targetDepartment } },
+                ]
+              : []),
             { role: 'ADMIN' },
           ],
           isActive: true,
@@ -109,15 +123,15 @@ export class NotificationEventListener {
           to: uniqueEmails,
           threadKey: request.requestCode,
           isFirstInThread: true,
-          subject: `[CMMS] [${request.requestCode}] Báo sự cố ${equipment.name} (${location.name})`,
+          subject: `[CMMS] [${request.requestCode}] Báo sự cố ${equipment.name}${targetDepartment ? ` (${targetDepartment})` : ''}`,
           title: 'Báo cáo sự cố thiết bị mới',
           badgeText: 'CHỜ ĐÁNH GIÁ',
           badgeColor: 'amber',
-          summaryMessage: `Hệ thống vừa ghi nhận sự cố mới từ phân xưởng ${location.name}. Vui lòng kiểm tra và duyệt phương án xử lý.`,
+          summaryMessage: `Hệ thống vừa ghi nhận sự cố mới từ ${targetDepartment || 'phân xưởng'}. Vui lòng kiểm tra và duyệt phương án xử lý.`,
           metadata: [
             { label: 'Mã sự cố', value: request.requestCode },
             { label: 'Thiết bị', value: `${equipment.name} (${equipment.code})` },
-            { label: 'Phân xưởng', value: location.name },
+            { label: 'Phân xưởng', value: targetDepartment || 'Chưa xác định' },
             { label: 'Mức độ ưu tiên', value: request.priority || 'MEDIUM' },
             { label: 'Người báo cáo', value: request.reporterName || 'Nhân viên vận hành' },
           ],

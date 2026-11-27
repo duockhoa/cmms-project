@@ -17,7 +17,7 @@ describe('notification identity', () => {
   afterEach(() => { jest.clearAllTimers(); jest.useRealTimers(); jest.clearAllMocks(); });
   it('joins only rooms derived from the authenticated account, ignoring forged query fields', async () => {
     await gateway.handleConnection(client);
-    expect(client.join.mock.calls.map(([room]: any) => room)).toEqual(['user:verified-b', 'role:USER', 'dept:QA', 'global']);
+    expect(client.join.mock.calls.map(([room]: any) => room)).toEqual(['user:verified-b', 'role:USER', 'dept:QA', 'role:USER:dept:QA', 'global']);
   });
   it('disconnects unauthenticated clients before joining any room', async () => {
     delete client.handshake.auth.token;

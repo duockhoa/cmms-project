@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
-import { Html5QrcodeScanner } from 'html5-qrcode';
 import { useRealtimeSync } from './useRealtimeSync';
 
 export function useOperationLogsPage() {
@@ -54,15 +53,21 @@ export function useOperationLogsPage() {
 
   // QR Scanner Effect: resolves equipment by code, id or URL and opens form
   useEffect(() => {
-    if (showScanner) {
-      const scanner = new Html5QrcodeScanner(
-        "reader",
-        { fps: 10, qrbox: { width: 250, height: 250 } },
-        false
-      );
+    if (!showScanner) return;
+    let cancelled = false;
+    let scanner: any = null;
 
-      scanner.render(
-        async (decodedText) => {
+    import('html5-qrcode')
+      .then(({ Html5QrcodeScanner }) => {
+        if (cancelled) return;
+        scanner = new Html5QrcodeScanner(
+          "reader",
+          { fps: 10, qrbox: { width: 250, height: 250 } },
+          false
+        );
+
+        scanner.render(
+          async (decodedText: string) => {
           try {
             scanner.clear().catch(console.error);
             setShowScanner(false);
@@ -132,11 +137,15 @@ export function useOperationLogsPage() {
         },
         () => {}
       );
+      })
+      .catch((err) => {
+        console.error('Lỗi khởi tạo QR scanner:', err);
+      });
 
-      return () => {
-        scanner.clear().catch(console.error);
-      };
-    }
+    return () => {
+      cancelled = true;
+      scanner?.clear().catch(console.error);
+    };
   }, [showScanner, equipmentList, navigate]);
 
   const filteredEquipment = useMemo(() => {

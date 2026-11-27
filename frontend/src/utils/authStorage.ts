@@ -124,23 +124,26 @@ function readSession(): { accessToken: string | null } {
     // Cookie changes from another application must never silently replace a managed session.
     accessToken = previous.accessToken;
   } else if (!loggedOut && !sessionError) {
-    // One-time compatibility bootstrap from shared HRM cookies.
-    // 1. Ưu tiên đọc cookie 'accessToken' chuẩn của HRM (camelCase)
-    const hrmAccess = cookieValues('accessToken').find(t => !isJwtExpired(t));
-    const hrmRefresh = cookieValues('refreshToken')[0];
+    // Đọc token từ cookie domain chung của HRM ('accessToken' / 'refreshToken')
+    // và bỏ qua/dọn cookie rác snake_case cũ ('access_token' / 'refresh_token').
+    const hrmAccessValues = [...new Set(cookieValues('accessToken'))];
+    const hrmRefreshValues = [...new Set(cookieValues('refreshToken'))];
 
-    if (hrmAccess) {
-      accessToken = hrmAccess;
-      if (hrmRefresh) pendingRefresh = { accessToken, refreshToken: hrmRefresh };
+    if (hrmAccessValues.length > 1 || hrmRefreshValues.length > 1) {
+      sessionError = handoffError = 'SSO_SESSION_CONFLICT';
+    } else if (hrmAccessValues.length === 1 && !isJwtExpired(hrmAccessValues[0])) {
+      accessToken = hrmAccessValues[0];
+      if (hrmRefreshValues[0]) pendingRefresh = { accessToken, refreshToken: hrmRefreshValues[0] };
       cleanupLegacyDomainCookies();
-    } else {
-      // Fallback nếu có token hợp lệ khác
-      const accessValues = [...new Set(TOKEN_KEYS.flatMap(cookieValues))].filter(t => !isJwtExpired(t));
+    } else if (hrmAccessValues.length === 0) {
+      const accessValues = [...new Set(TOKEN_KEYS.flatMap(cookieValues))];
       const refreshValues = [...new Set(REFRESH_KEYS.flatMap(cookieValues))];
-      if (accessValues.length >= 1) {
+      if (accessValues.length > 1 || refreshValues.length > 1) {
+        sessionError = handoffError = 'SSO_SESSION_CONFLICT';
+      } else if (accessValues.length === 1 && !isJwtExpired(accessValues[0])) {
         accessToken = accessValues[0];
         if (refreshValues[0]) pendingRefresh = { accessToken, refreshToken: refreshValues[0] };
-        cleanupLegacyDomainCookies();
+        [...TOKEN_KEYS, ...REFRESH_KEYS].forEach(removeCookie);
       }
     }
   }

@@ -3,7 +3,6 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { api } from '../services/api';
 import { useToast } from '../components/common/Toast';
 import { usePermissions } from './usePermissions';
-import { Html5QrcodeScanner } from 'html5-qrcode';
 
 export interface EquipmentParam {
   id: string;
@@ -59,9 +58,12 @@ export function useOperationLogForm() {
   // QR Scanner Verification Effect when not verified yet
   useEffect(() => {
     let scanner: any = null;
+    let cancelled = false;
     if (!isVerified && equipment) {
-      const timer = setTimeout(() => {
+      const timer = setTimeout(async () => {
         try {
+          const { Html5QrcodeScanner } = await import('html5-qrcode');
+          if (cancelled) return;
           scanner = new Html5QrcodeScanner(
             "op-log-qr-reader",
             { fps: 10, qrbox: { width: 230, height: 230 } },
@@ -121,6 +123,7 @@ export function useOperationLogForm() {
       }, 200);
 
       return () => {
+        cancelled = true;
         clearTimeout(timer);
         if (scanner) {
           scanner.clear().catch(console.error);

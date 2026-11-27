@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import * as XLSX from 'xlsx';
 import { Upload, Download, FileSpreadsheet, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { api } from '../../services/api';
@@ -162,7 +161,8 @@ export const EquipmentImportModal: React.FC<EquipmentImportModalProps> = ({
     onClose();
   };
 
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
+    const XLSX = await import('xlsx');
     const wb = XLSX.utils.book_new();
 
     const sampleRows = [
@@ -245,6 +245,7 @@ export const EquipmentImportModal: React.FC<EquipmentImportModalProps> = ({
       setImportResult(null);
       setFileName(file.name);
 
+      const XLSX = await import('xlsx');
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
       const firstSheetName = workbook.SheetNames[0];
