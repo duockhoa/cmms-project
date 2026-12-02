@@ -92,7 +92,7 @@ routes('UsersController', {
 });
 routes('NotificationsController', { 'getNotifications markAsRead': session });
 routes('UserConnectionsController', { getConnections: 'settings:view', forceDisconnect: 'settings:users' });
-routes('MailController', { 'getStatus testSend': 'settings:system' });
+routes('MailController', { 'getStatus verifySmtp getConfig updateConfig getUsers updateUserPreference bulkUpdateUserPreferences testSend': 'settings:system' });
 routes('UtilitiesController', {
   'getPoints getPointByIdOrCode getPeriodBaselines getReadings getStatusLogs getAnalytics getCumulativeReport getTrendMatrixReport': 'utilities:view',
   'createPoint updatePoint': 'utilities:manage_points', 'batchSetBaselines setBaselineReading batchSetPeriodBaselines': 'utilities:baseline',

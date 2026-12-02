@@ -134,9 +134,19 @@ export class SettingsService {
     return this.prisma.productionLine.delete({ where: { id } });
   }
 
+  // Internal keys managed by dedicated modules (never returned/overwritten via generic settings endpoint)
+  private readonly protectedSettingKeys = new Set([
+    'MAIL_SMTP_PASS_ENC',
+    'MAIL_CONFIG_JSON',
+    'MAIL_USER_PREFERENCES_JSON',
+  ]);
+
   // ── System Settings ────────────────────────────────────────────
   async getAllSystemSettings() {
     const settings = await this.prisma.systemSetting.findMany({
+      where: {
+        key: { notIn: Array.from(this.protectedSettingKeys) },
+      },
       orderBy: { key: 'asc' },
     });
     // Convert to a cleaner key-value dictionary for frontend consumption if preferred,
@@ -145,12 +155,18 @@ export class SettingsService {
   }
 
   async getSettingByKey(key: string) {
+    if (this.protectedSettingKeys.has(key)) {
+      throw new NotFoundException('Không tìm thấy tham số cài đặt');
+    }
     const item = await this.prisma.systemSetting.findUnique({ where: { key } });
     if (!item) throw new NotFoundException('Không tìm thấy tham số cài đặt');
     return item;
   }
 
   async updateSystemSetting(dto: UpdateSystemSettingDto) {
+    if (this.protectedSettingKeys.has(dto.key)) {
+      throw new ConflictException('Tham số này được quản lý qua module cấu hình riêng');
+    }
     const existing = await this.prisma.systemSetting.findUnique({ where: { key: dto.key } });
     if (existing) {
       return this.prisma.systemSetting.update({

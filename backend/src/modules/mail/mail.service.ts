@@ -1,89 +1,218 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import { buildDkPharmaEmailTemplate, BuildEmailOptions } from './templates/email-template';
+import { MailConfigService, normalizeEmailAddress } from './mail-config.service';
+import { MailDeliveryResult } from './mail-config.types';
 
 export interface SendDkPharmaEmailDto extends Omit<BuildEmailOptions, 'actionUrl'> {
   to: string | string[];
+  cc?: string | string[];
+  bcc?: string | string[];
+  replyTo?: string;
   subject: string;
   actionPath?: string; // e.g. '/work-orders?id=xxx' or '/fabrication/xxx'
   threadKey?: string; // e.g. 'REQ-2026-0001', 'WO-0012', 'GC-2026-0005'
   isFirstInThread?: boolean; // True if this email initializes the conversation thread
   inReplyTo?: string;
   references?: string | string[];
+  bypassTestRedirect?: boolean; // Used by explicit test-send endpoint
+}
+
+export interface SmtpOverrideInput {
+  host?: string;
+  port?: number;
+  secure?: boolean;
+  user?: string;
+  pass?: string;
 }
 
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private transporter: nodemailer.Transporter | null = null;
-  private isConfigured = false;
-  private readonly fromEmail: string;
-  private readonly fromAddress: string;
-  private readonly frontendUrl: string;
+  private transporterVersion = -1;
+  private transporterSignature = '';
 
-  constructor() {
-    const host = process.env.SMTP_HOST || 'smtp.gmail.com';
-    const port = parseInt(process.env.SMTP_PORT || '587', 10);
-    const secure = process.env.SMTP_SECURE === 'true' || port === 465;
-    const user = process.env.SMTP_USER || '';
-    const pass = process.env.SMTP_PASS || '';
-    const fromName = process.env.SMTP_FROM_NAME || 'DK Pharma - Quản Lý Thiết Bị';
-    const fromEmail = process.env.SMTP_FROM_EMAIL || user || 'cmms.dkpharma@gmail.com';
+  constructor(private readonly mailConfigService: MailConfigService) {}
 
-    this.fromEmail = fromEmail;
-    this.fromAddress = `"${fromName}" <${fromEmail}>`;
-    this.frontendUrl = (process.env.APP_FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+  private buildTransporterSignature(host: string, port: number, secure: boolean, user: string, pass: string): string {
+    return `${host}|${port}|${secure}|${user}|${pass.length}:${pass.slice(0, 2)}:${pass.slice(-2)}`;
+  }
 
-    if (process.env.NODE_ENV === 'development' && process.env.LOCAL_REVIEW_MODE === 'true') {
-      this.logger.log('[MAIL] Disabled for local review.');
-      return;
+  private async getTransporterState() {
+    const effective = await this.mailConfigService.getEffectiveConfig();
+    const { send } = effective.config;
+    const pass = effective.smtpPassword;
+    const hasCredentials = Boolean(send.host && send.user && pass);
+
+    if (!send.enabled) {
+      return {
+        effective,
+        transporter: null,
+        mode: 'disabled' as const,
+      };
     }
 
-    if (host && user && pass) {
+    if (send.simulationMode) {
+      return {
+        effective,
+        transporter: null,
+        mode: 'simulation' as const,
+      };
+    }
+
+    if (!hasCredentials) {
+      return {
+        effective,
+        transporter: null,
+        mode: 'unconfigured' as const,
+      };
+    }
+
+    const signature = this.buildTransporterSignature(send.host, send.port, send.secure, send.user, pass);
+    if (!this.transporter || this.transporterVersion !== effective.version || this.transporterSignature !== signature) {
       try {
-        this.transporter = nodemailer.createTransport({
+        if (this.transporter && typeof this.transporter.close === 'function') {
+          this.transporter.close();
+        }
+      } catch {
+        // Ignore close errors
+      }
+      this.transporter = nodemailer.createTransport({
+        host: send.host,
+        port: send.port,
+        secure: send.secure,
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+        auth: {
+          user: send.user,
+          pass,
+        },
+      });
+      this.transporterVersion = effective.version;
+      this.transporterSignature = signature;
+      this.logger.log(`[MAIL] SMTP Transporter initialized for ${send.host}:${send.port} (${send.user})`);
+    }
+
+    return {
+      effective,
+      transporter: this.transporter,
+      mode: 'live' as const,
+    };
+  }
+
+  /**
+   * Verify SMTP connection status (supports optional unsaved form overrides)
+   */
+  async verifyConnection(
+    override?: SmtpOverrideInput,
+  ): Promise<{
+    success: boolean;
+    mode: 'live' | 'simulation' | 'disabled' | 'unconfigured';
+    message: string;
+  }> {
+    const effective = await this.mailConfigService.getEffectiveConfig();
+    const { send } = effective.config;
+
+    const host = (override?.host ?? send.host ?? '').trim();
+    const port = Number(override?.port ?? send.port) || 587;
+    const secure = typeof override?.secure === 'boolean' ? override.secure : port === 465 ? true : send.secure;
+    const user = (override?.user ?? send.user ?? '').trim();
+    const pass = override?.pass && override.pass.length > 0 ? override.pass : effective.smtpPassword;
+
+    if (!override) {
+      if (!send.enabled) {
+        return {
+          success: false,
+          mode: 'disabled',
+          message: 'Hệ thống gửi Email tự động đang bị tắt trong Cài đặt hệ thống.',
+        };
+      }
+      if (send.simulationMode) {
+        return {
+          success: false,
+          mode: 'simulation',
+          message: 'Hệ thống đang chạy ở Chế độ Giả lập (Simulation Mode — chỉ ghi log, không gửi SMTP thật).',
+        };
+      }
+    }
+
+    if (!host || !user || !pass) {
+      return {
+        success: false,
+        mode: 'unconfigured',
+        message: 'Chưa cấu hình đầy đủ máy chủ SMTP (Host, Tài khoản hoặc Mật khẩu/App Password đang trống).',
+      };
+    }
+
+    const tempTransporter = override
+      ? nodemailer.createTransport({
           host,
           port,
           secure,
-          auth: {
-            user,
-            pass,
-          },
-        });
-        this.isConfigured = true;
-        this.logger.log(`[MAIL] SMTP Transporter configured for host: ${host}:${port} (${user})`);
-      } catch (err) {
-        this.logger.error('[MAIL] Failed to initialize nodemailer transporter:', err);
-      }
-    } else {
-      this.logger.warn('[MAIL] SMTP credentials not provided (SMTP_USER or SMTP_PASS is empty). MailService will operate in Simulation / Log Mode.');
-    }
-  }
+          connectionTimeout: 10000,
+          greetingTimeout: 10000,
+          auth: { user, pass },
+        })
+      : (await this.getTransporterState()).transporter;
 
-  /**
-   * Verify SMTP connection status
-   */
-  async verifyConnection(): Promise<{ success: boolean; message: string }> {
-    if (!this.transporter || !this.isConfigured) {
+    if (!tempTransporter) {
       return {
         success: false,
-        message: 'SMTP chưa được cấu hình tài khoản (SMTP_USER hoặc SMTP_PASS trống trong .env)',
+        mode: 'unconfigured',
+        message: 'Không thể khởi tạo kết nối SMTP với cấu hình hiện tại.',
       };
     }
+
     try {
-      await this.transporter.verify();
-      return { success: true, message: 'Kết nối SMTP thành công' };
+      await tempTransporter.verify();
+      return {
+        success: true,
+        mode: 'live',
+        message: `Kết nối SMTP thành công tới ${host}:${port} (${user})`,
+      };
     } catch (err: any) {
       this.logger.error('[MAIL] SMTP verification failed:', err);
-      return { success: false, message: `Lỗi kết nối SMTP: ${err.message}` };
+      return {
+        success: false,
+        mode: 'live',
+        message: `Lỗi kết nối SMTP (${host}:${port}): ${err?.message || 'Không xác định'}`,
+      };
+    } finally {
+      if (override && typeof tempTransporter.close === 'function') {
+        try {
+          tempTransporter.close();
+        } catch {}
+      }
     }
   }
 
+  private normalizeRecipientArray(input?: string | string[]): string[] {
+    if (!input) return [];
+    const arr = Array.isArray(input) ? input : [input];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of arr) {
+      const normalized = normalizeEmailAddress(item);
+      if (!normalized) continue;
+      const lower = normalized.toLowerCase();
+      if (!seen.has(lower)) {
+        seen.add(lower);
+        out.push(normalized);
+      }
+    }
+    return out;
+  }
+
   /**
-   * Send basic email with RFC Threading headers
+   * Send basic email with RFC Threading headers & detailed delivery status
    */
-  async sendMail(options: {
+  async sendMailDetailed(options: {
     to: string | string[];
+    cc?: string | string[];
+    bcc?: string | string[];
+    replyTo?: string;
     subject: string;
     html: string;
     text?: string;
@@ -91,23 +220,78 @@ export class MailService {
     inReplyTo?: string;
     references?: string | string[];
     headers?: Record<string, string>;
-  }): Promise<boolean> {
-    const recipients = Array.isArray(options.to) ? options.to.filter(Boolean) : [options.to];
-    if (recipients.length === 0) {
-      this.logger.warn('[MAIL] No valid recipients provided. Skipped.');
-      return false;
+    bypassTestRedirect?: boolean;
+  }): Promise<MailDeliveryResult> {
+    const state = await this.getTransporterState();
+    const { send } = state.effective.config;
+
+    if (state.mode === 'disabled') {
+      this.logger.log(`[MAIL DISABLED] Skipped email | Subject: ${options.subject}`);
+      return {
+        success: false,
+        skipped: true,
+        message: 'Hệ thống gửi Email đang bị tắt trong Cài đặt hệ thống.',
+      };
     }
 
-    if (!this.transporter || !this.isConfigured) {
-      this.logger.log(`[MAIL SIMULATION] To: ${recipients.join(', ')} | Subject: ${options.subject} | In-Reply-To: ${options.inReplyTo || 'none'}`);
-      return true;
+    let to = this.normalizeRecipientArray(options.to);
+    let cc = this.normalizeRecipientArray(options.cc);
+    let bcc = this.normalizeRecipientArray(options.bcc);
+
+    if (to.length === 0 && cc.length > 0) {
+      to = cc;
+      cc = [];
     }
+
+    if (to.length === 0 && bcc.length === 0) {
+      this.logger.warn('[MAIL] No valid recipients provided. Skipped.');
+      return {
+        success: false,
+        skipped: true,
+        message: 'Không có địa chỉ email người nhận hợp lệ.',
+      };
+    }
+
+    let finalSubject = options.subject;
+    let redirectedTo: string | undefined;
+
+    const redirectAddress = !options.bypassTestRedirect ? normalizeEmailAddress(send.testRedirectEmail) : null;
+    if (redirectAddress) {
+      const originalList = [...to, ...cc, ...bcc].join(', ');
+      finalSubject = `[REDIRECT] ${options.subject}`;
+      to = [redirectAddress];
+      cc = [];
+      bcc = [];
+      redirectedTo = redirectAddress;
+      this.logger.log(`[MAIL REDIRECT] Redirecting email (${originalList}) -> ${redirectAddress}`);
+    }
+
+    if (state.mode === 'simulation' || state.mode === 'unconfigured' || !state.transporter) {
+      const modeLabel = state.mode === 'simulation' ? 'Chế độ Giả lập (Simulation Mode)' : 'Chưa cấu hình SMTP';
+      this.logger.log(
+        `[MAIL SIMULATION] To: ${to.join(', ')}${cc.length ? ` | CC: ${cc.join(', ')}` : ''}${bcc.length ? ` | BCC: ${bcc.join(', ')}` : ''} | Subject: ${finalSubject} | In-Reply-To: ${options.inReplyTo || 'none'}`,
+      );
+      return {
+        success: false,
+        simulated: true,
+        redirectedTo,
+        message: `${modeLabel}: Email chỉ được ghi vào log hệ thống và chưa gửi thật tới ${to.join(', ')}.`,
+      };
+    }
+
+    const fromEmail = normalizeEmailAddress(send.fromEmail) || normalizeEmailAddress(send.user) || 'cmms.dkpharma@gmail.com';
+    const safeFromName = (send.fromName || 'DK Pharma - Quản Lý Thiết Bị').replace(/["\r\n]/g, '').trim();
+    const fromAddress = `"${safeFromName}" <${fromEmail}>`;
+    const replyTo = normalizeEmailAddress(options.replyTo || send.replyTo) || undefined;
 
     try {
       const mailOptions: nodemailer.SendMailOptions = {
-        from: this.fromAddress,
-        to: recipients,
-        subject: options.subject,
+        from: fromAddress,
+        to,
+        cc: cc.length > 0 ? cc : undefined,
+        bcc: bcc.length > 0 ? bcc : undefined,
+        replyTo,
+        subject: finalSubject,
         html: options.html,
         text: options.text,
         messageId: options.messageId,
@@ -116,22 +300,65 @@ export class MailService {
         headers: options.headers,
       };
 
-      const info = await this.transporter.sendMail(mailOptions);
+      const info = await state.transporter.sendMail(mailOptions);
 
-      this.logger.log(`[MAIL SENT] MessageId: ${info.messageId} to ${recipients.join(', ')} | Thread In-Reply-To: ${options.inReplyTo || 'root'}`);
-      return true;
+      this.logger.log(
+        `[MAIL SENT] MessageId: ${info.messageId} | To: ${to.join(', ')}${cc.length ? ` | CC: ${cc.join(', ')}` : ''}${bcc.length ? ` | BCC: ${bcc.length}` : ''} | Thread In-Reply-To: ${options.inReplyTo || 'root'}`,
+      );
+      return {
+        success: true,
+        simulated: false,
+        redirectedTo,
+        messageId: info.messageId,
+        message: redirectedTo
+          ? `Đã gửi email (chuyển hướng kiểm thử) tới ${redirectedTo}`
+          : `Đã gửi email thành công tới ${to.join(', ')}`,
+      };
     } catch (err: any) {
-      this.logger.error(`[MAIL ERROR] Failed to send email to ${recipients.join(', ')}:`, err);
-      return false;
+      this.logger.error(`[MAIL ERROR] Failed to send email to ${to.join(', ')}:`, err);
+      return {
+        success: false,
+        simulated: false,
+        redirectedTo,
+        message: `Gửi email thất bại: ${err?.message || 'Lỗi SMTP không xác định'}`,
+      };
     }
   }
 
   /**
-   * Send high-level DK Pharma branded email with automatic conversation threading
+   * Backwards-compatible boolean wrapper
    */
-  async sendDkPharmaEmail(dto: SendDkPharmaEmailDto): Promise<boolean> {
+  async sendMail(options: {
+    to: string | string[];
+    cc?: string | string[];
+    bcc?: string | string[];
+    replyTo?: string;
+    subject: string;
+    html: string;
+    text?: string;
+    messageId?: string;
+    inReplyTo?: string;
+    references?: string | string[];
+    headers?: Record<string, string>;
+    bypassTestRedirect?: boolean;
+  }): Promise<boolean> {
+    const result = await this.sendMailDetailed(options);
+    return result.success;
+  }
+
+  /**
+   * Send high-level DK Pharma branded email with automatic conversation threading & detailed delivery status
+   */
+  async sendDkPharmaEmailDetailed(dto: SendDkPharmaEmailDto): Promise<MailDeliveryResult> {
+    const effective = await this.mailConfigService.getEffectiveConfig();
+    const { send } = effective.config;
+    const frontendUrl = (send.appFrontendUrl || 'http://localhost:5174').replace(/\/$/, '');
+    const fromEmail = normalizeEmailAddress(send.fromEmail) || normalizeEmailAddress(send.user) || 'cmms.dkpharma@gmail.com';
+
     const actionUrl = dto.actionPath
-      ? (dto.actionPath.startsWith('http') ? dto.actionPath : `${this.frontendUrl}${dto.actionPath.startsWith('/') ? '' : '/'}${dto.actionPath}`)
+      ? dto.actionPath.startsWith('http')
+        ? dto.actionPath
+        : `${frontendUrl}${dto.actionPath.startsWith('/') ? '' : '/'}${dto.actionPath}`
       : undefined;
 
     const html = buildDkPharmaEmailTemplate({
@@ -144,6 +371,7 @@ export class MailService {
       notes: dto.notes,
       actionText: dto.actionText,
       actionUrl,
+      companyName: dto.companyName,
     });
 
     const plainText = [
@@ -161,13 +389,13 @@ export class MailService {
           ]
         : []),
       ...(dto.notes ? ['GHI CHÚ / CHỈ DẪN:', dto.notes, ''] : []),
-      actionUrl ? `Xem chi tiết trên hệ thống: ${actionUrl}` : '',
+      actionUrl ? `Xem chi tiết trên hệ thống: ${actionUrl}` : undefined,
       '',
       '='.repeat(40),
       'Hệ thống Quản lý Thiết bị - Công ty Cổ phần Dược Khoa',
       'Email này được gửi tự động từ hệ thống DK Pharma CMMS.',
     ]
-      .filter((line) => line !== undefined)
+      .filter((line): line is string => line !== undefined)
       .join('\n');
 
     // Anti-spam & transactional notification standard RFC headers
@@ -179,31 +407,36 @@ export class MailService {
     };
 
     // Sender domain resolution (matches fromEmail to avoid SPF/DKIM mismatch spam flags)
-    const senderDomain = this.fromEmail.includes('@') ? this.fromEmail.split('@')[1].trim().toLowerCase() : 'gmail.com';
+    const senderDomain = fromEmail.includes('@') ? fromEmail.split('@')[1].trim().toLowerCase() : 'gmail.com';
 
     let messageId: string | undefined = undefined;
     let inReplyTo: string | undefined = dto.inReplyTo;
     let references: string[] | undefined = Array.isArray(dto.references)
       ? dto.references
       : dto.references
-      ? [dto.references]
-      : undefined;
+        ? [dto.references]
+        : undefined;
 
-    // Automatic threading calculation based on threadKey
+    // Automatic RFC 5322 conversation threading based on threadKey
     if (dto.threadKey) {
       const cleanKey = dto.threadKey.trim().replace(/[^a-zA-Z0-9_-]/g, '-').toLowerCase();
       const rootMessageId = `<cmms-thread-${cleanKey}@${senderDomain}>`;
 
       customHeaders['X-Entity-Ref-ID'] = dto.threadKey;
 
-      if (!dto.isFirstInThread) {
+      if (dto.isFirstInThread) {
+        messageId = rootMessageId;
+      } else {
         inReplyTo = inReplyTo || rootMessageId;
         references = references || [rootMessageId];
       }
     }
 
-    return this.sendMail({
+    return this.sendMailDetailed({
       to: dto.to,
+      cc: dto.cc,
+      bcc: dto.bcc,
+      replyTo: dto.replyTo,
       subject: dto.subject,
       html,
       text: plainText,
@@ -211,6 +444,15 @@ export class MailService {
       inReplyTo,
       references,
       headers: Object.keys(customHeaders).length > 0 ? customHeaders : undefined,
+      bypassTestRedirect: dto.bypassTestRedirect,
     });
+  }
+
+  /**
+   * Backwards-compatible boolean wrapper
+   */
+  async sendDkPharmaEmail(dto: SendDkPharmaEmailDto): Promise<boolean> {
+    const result = await this.sendDkPharmaEmailDetailed(dto);
+    return result.success;
   }
 }

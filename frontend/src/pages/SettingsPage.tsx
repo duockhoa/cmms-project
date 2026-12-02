@@ -3,7 +3,7 @@ import { api } from '../services/api';
 import { 
   Settings, Layers, MapPin, Cpu, Shield, Users, 
   ListChecks, UserCheck, Gauge, AlertTriangle, RefreshCw,
-  LucideIcon, Sliders, BookOpen, Activity, Zap, Calendar
+  LucideIcon, Sliders, BookOpen, Activity, Zap, Calendar, Mail
 } from 'lucide-react';
 
 import { PageHeader, Tabs } from '../components/common';
@@ -15,6 +15,7 @@ const StandardTechnicalSpecsTab = lazy(() => import('../components/settings/Stan
 const StandardParametersTab = lazy(() => import('../components/settings/StandardParametersTab').then(module => ({ default: module.StandardParametersTab })));
 const ChecklistLibraryTab = lazy(() => import('../components/settings/ChecklistLibraryTab').then(module => ({ default: module.ChecklistLibraryTab })));
 const SystemSettingsTab = lazy(() => import('../components/settings/SystemSettingsTab').then(module => ({ default: module.SystemSettingsTab })));
+const MailSettingsTab = lazy(() => import('../components/settings/MailSettingsTab').then(module => ({ default: module.MailSettingsTab })));
 const UtilitySettingsTab = lazy(() => import('../components/settings/UtilitySettingsTab').then(module => ({ default: module.UtilitySettingsTab })));
 const RolesSettingsTab = lazy(() => import('../components/settings/RolesSettingsTab').then(module => ({ default: module.RolesSettingsTab })));
 const UsersSettingsTab = lazy(() => import('../components/settings/UsersSettingsTab').then(module => ({ default: module.UsersSettingsTab })));
@@ -36,6 +37,7 @@ export type SettingsTabId =
   | 'checklist-library'
   | 'utility-settings'
   | 'system-settings'
+  | 'mail-settings'
   | 'users'
   | 'roles'
   | 'technicians'
@@ -113,6 +115,11 @@ const SETTINGS_GROUPS: NavGroup[] = [
         id: 'system-settings',
         label: 'Tham số hệ thống',
         icon: Settings,
+      },
+      {
+        id: 'mail-settings',
+        label: 'Cấu hình Email & Nhận tin',
+        icon: Mail,
       },
     ],
   },
@@ -293,7 +300,8 @@ export const SettingsPage: React.FC = () => {
             {activeTab === 'maintenance-plans' && <MaintenancePlansSettingsTab />}
             {activeTab === 'checklist-library' && <ChecklistLibraryTab />}
             {activeTab === 'utility-settings' && <UtilitySettingsTab />}
-            {activeTab === 'system-settings' && <SystemSettingsTab />}
+            {activeTab === 'system-settings' && <SystemSettingsTab onNavigateTab={setActiveTab} />}
+            {activeTab === 'mail-settings' && <MailSettingsTab />}
             {activeTab === 'users' && <UsersSettingsTab />}
             {activeTab === 'roles' && <RolesSettingsTab />}
             {activeTab === 'technicians' && <TechniciansSettingsTab />}

@@ -1,10 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { Settings, Save, RefreshCw, AlertCircle, CheckCircle2, Zap, Droplets, Mail, Send, Info } from 'lucide-react';
+import { Settings, Save, RefreshCw, AlertCircle, CheckCircle2, Zap, Mail, Send, Info, ArrowRight } from 'lucide-react';
 import { formatVN } from '../../utils/formatters';
 import { useToast } from '../common/Toast';
+import type { SettingsTabId } from '../../pages/SettingsPage';
 
-export const SystemSettingsTab: React.FC = () => {
+interface SystemSettingsTabProps {
+  onNavigateTab?: (tab: SettingsTabId) => void;
+}
+
+export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigateTab }) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState<Record<string, string>>({
@@ -22,7 +27,11 @@ export const SystemSettingsTab: React.FC = () => {
   const [meterCurrents, setMeterCurrents] = useState<Record<string, string>>({});
 
   // Mail notification status & testing
-  const [mailStatus, setMailStatus] = useState<{ success: boolean; message: string } | null>(null);
+  const [mailStatus, setMailStatus] = useState<{
+    success: boolean;
+    mode?: 'live' | 'simulation' | 'disabled' | 'unconfigured';
+    message: string;
+  } | null>(null);
   const [checkingMail, setCheckingMail] = useState(false);
   const [testEmail, setTestEmail] = useState('');
   const [sendingTestMail, setSendingTestMail] = useState(false);
@@ -56,8 +65,10 @@ export const SystemSettingsTab: React.FC = () => {
       const res = await api.testSendMail({ email: testEmail.trim() });
       if (res.success) {
         toast.success('Thành công', res.message || `Đã gửi email thử nghiệm tới ${testEmail}`);
+      } else if (res.simulated) {
+        toast.warning('Chế độ Giả lập', res.message || 'Hệ thống đang chạy chế độ giả lập (Simulation Mode).');
       } else {
-        toast.warning('Thông báo', res.message || 'Hệ thống đang chạy chế độ giả lập (Simulation Mode).');
+        toast.error('Không gửi được mail', res.message || 'Kiểm tra lại cấu hình SMTP.');
       }
       checkMailConnection();
     } catch (err: any) {
@@ -419,7 +430,12 @@ export const SystemSettingsTab: React.FC = () => {
                         }}
                         title={mailStatus.message}
                       >
-                        <AlertCircle size={13} color="#d97706" /> Giả lập log (Simulation Mode)
+                        <AlertCircle size={13} color="#d97706" />{' '}
+                        {mailStatus.mode === 'disabled'
+                          ? 'Đang tắt gửi Email'
+                          : mailStatus.mode === 'simulation'
+                            ? 'Giả lập log (Simulation Mode)'
+                            : 'Chưa kết nối được SMTP'}
                       </span>
                     )
                   ) : null}
@@ -453,10 +469,22 @@ export const SystemSettingsTab: React.FC = () => {
                   borderLeft: '4px solid #0284c7',
                 }}
               >
-                <p style={{ margin: '0 0 10px 0', fontSize: '12.5px', color: '#334155', lineHeight: 1.5 }}>
-                  Hệ thống tự động kích hoạt thông báo HTML nhận diện thương hiệu Dược Khoa theo <strong>Kiến trúc hướng sự kiện (EDA)</strong> cho 5 luồng nghiệp vụ:
-                  <em> Báo sự cố mới, Điều chuyển & Phân công kỹ thuật, Đề nghị nghiệm thu xưởng, Thẩm định GMP phòng QA, và Cảnh báo chạm ngưỡng tồn kho tối thiểu.</em>
-                </p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                  <p style={{ margin: 0, fontSize: '12.5px', color: '#334155', lineHeight: 1.5, flex: '1 1 320px' }}>
+                    Hệ thống tự động kích hoạt thông báo HTML nhận diện thương hiệu Dược Khoa theo <strong>Kiến trúc hướng sự kiện (EDA)</strong> cho 5 phân hệ nghiệp vụ:
+                    <em> Yêu cầu sự cố, Phiếu bảo trì &amp; QA, Gia công chế tạo, Bảo trì định kỳ và Cảnh báo tồn kho.</em>
+                  </p>
+                  {onNavigateTab && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => onNavigateTab('mail-settings')}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', whiteSpace: 'nowrap' }}
+                    >
+                      Cấu hình Gửi/Nhận &amp; Người dùng <ArrowRight size={14} />
+                    </button>
+                  )}
+                </div>
 
                 {mailStatus && !mailStatus.success && (
                   <div
@@ -475,7 +503,7 @@ export const SystemSettingsTab: React.FC = () => {
                   >
                     <Info size={15} style={{ flexShrink: 0, marginTop: '1px' }} />
                     <span>
-                      {mailStatus.message}. Để gửi email thật về hòm thư, quản trị viên cấu hình <code>SMTP_USER</code> và <code>SMTP_PASS</code> trong file <code>backend/.env</code>.
+                      {mailStatus.message} Bạn có thể thiết lập trực tiếp thông số SMTP, quy tắc nhận và danh sách người dùng nhận email tại mục <strong>Cấu hình Email &amp; Nhận tin</strong>.
                     </span>
                   </div>
                 )}

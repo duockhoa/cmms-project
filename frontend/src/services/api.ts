@@ -1032,6 +1032,47 @@ export const api = {
     return request('/mail/status');
   },
 
+  verifyMailSmtp: (data?: { host?: string; port?: number; secure?: boolean; user?: string; pass?: string }) => {
+    return request('/mail/verify', {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    });
+  },
+
+  getMailConfig: () => {
+    return request('/mail/config');
+  },
+
+  updateMailConfig: (data: any) => {
+    return request('/mail/config', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getMailUsers: () => {
+    return request('/mail/users');
+  },
+
+  updateUserMailPreference: (
+    userId: string,
+    data: { enabled?: boolean; overrideEmail?: string | null; disabledCategories?: string[] },
+  ) => {
+    return request(`/mail/users/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  },
+
+  bulkUpdateUserMailPreferences: (
+    items: Array<{ userId: string; enabled?: boolean; overrideEmail?: string | null; disabledCategories?: string[] }>,
+  ) => {
+    return request('/mail/users/bulk', {
+      method: 'PUT',
+      body: JSON.stringify({ items }),
+    });
+  },
+
   testSendMail: (data: { email: string; name?: string }) => {
     return request('/mail/test-send', {
       method: 'POST',
