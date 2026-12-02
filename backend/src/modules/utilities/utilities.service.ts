@@ -37,6 +37,7 @@ export class UtilitiesService {
       orderBy: [{ type: 'asc' }, { code: 'asc' }],
       include: {
         readings: {
+          where: { isVoided: false },
           take: 1,
           orderBy: { recordedAt: 'desc' },
         },
@@ -78,6 +79,7 @@ export class UtilitiesService {
       },
       include: {
         readings: {
+          where: { isVoided: false },
           take: 10,
           orderBy: { recordedAt: 'desc' },
         },
@@ -193,6 +195,7 @@ export class UtilitiesService {
       where: { id },
       include: {
         readings: {
+          where: { isVoided: false },
           orderBy: { recordedAt: 'desc' },
           take: 1,
         },
@@ -444,6 +447,7 @@ export class UtilitiesService {
     const existingBaseline = await this.prisma.utilityReading.findFirst({
       where: {
         pointId: point.id,
+        isVoided: false,
         recordedAt: {
           gte: cycle.startDate,
           lte: new Date(cycle.startDate.getTime() + 60 * 60 * 1000),
@@ -500,6 +504,7 @@ export class UtilitiesService {
       const existingCurrentReading = await this.prisma.utilityReading.findFirst({
         where: {
           pointId: point.id,
+          isVoided: false,
           recordedAt: {
             gt: new Date(cycle.startDate.getTime() + 60 * 60 * 1000),
             lte: cycle.endDate,
@@ -843,13 +848,9 @@ export class UtilitiesService {
       orderBy: [{ recordedAt: 'asc' }, { id: 'asc' }],
     });
 
-    if (subsequentReadings.length === 0) {
-      return { updatedCount: 0, readingsCount: 0 };
-    }
-
     let updatedCount = 0;
 
-    // 3. Duyệt tuần tự để tính lại previousValue và consumption
+    // 3. Duyệt tuần tự để tính lại previousValue và consumption cho các bản ghi hợp lệ phía sau
     for (let i = 0; i < subsequentReadings.length; i++) {
       const reading = subsequentReadings[i];
       const prevReading = i === 0 ? anchor : subsequentReadings[i - 1];
@@ -858,6 +859,14 @@ export class UtilitiesService {
       let targetConsumption: number | null = null;
       let isAbnormal = reading.isAbnormal;
       let notes = reading.notes;
+
+      const stripDecreaseWarning = (rawNotes?: string | null) => {
+        if (!rawNotes || !rawNotes.includes('Chỉ số giảm bất thường')) return rawNotes;
+        const cleaned = rawNotes
+          .replace(/(?:\s*\|\s*)?Chỉ số giảm bất thường \([^)]*\) - Cần xác minh/g, '')
+          .trim();
+        return cleaned || null;
+      };
 
       if (!prevReading) {
         // Bản ghi đầu tiên trong lịch sử điểm đo
@@ -871,6 +880,10 @@ export class UtilitiesService {
           targetPrevVal = reading.previousValue ?? reading.readingValue;
           const diff = Math.max(0, reading.readingValue - targetPrevVal);
           targetConsumption = Number((diff * multiplier).toFixed(2));
+        }
+        if (notes?.includes('Chỉ số giảm bất thường')) {
+          notes = stripDecreaseWarning(notes);
+          isAbnormal = false;
         }
       } else {
         targetPrevVal = prevReading.readingValue;
@@ -886,6 +899,10 @@ export class UtilitiesService {
         } else {
           const diff = reading.readingValue - targetPrevVal;
           targetConsumption = Number((diff * multiplier).toFixed(2));
+          if (notes?.includes('Chỉ số giảm bất thường')) {
+            notes = stripDecreaseWarning(notes);
+            isAbnormal = targetPrevVal > 0 && diff > targetPrevVal * 1.5;
+          }
         }
       }
 
@@ -914,7 +931,8 @@ export class UtilitiesService {
       }
     }
 
-    // 4. Cập nhật lại lastReadingValue và lastReadingAt của điểm đo theo bản ghi mới nhất
+    // 4. Luôn đồng bộ lại lastReadingValue và lastReadingAt của điểm đo theo bản ghi hợp lệ mới nhất
+    // (kể cả khi bản ghi vừa hủy là bản ghi mới nhất hoặc bản ghi duy nhất)
     const latestReading = await tx.utilityReading.findFirst({
       where: { pointId, isVoided: false },
       orderBy: [{ recordedAt: 'desc' }, { id: 'desc' }],
@@ -926,6 +944,14 @@ export class UtilitiesService {
         data: {
           lastReadingValue: latestReading.readingValue,
           lastReadingAt: latestReading.recordedAt,
+        },
+      });
+    } else if (point.type !== 'SYSTEM_AUX') {
+      await tx.utilityPoint.update({
+        where: { id: pointId },
+        data: {
+          lastReadingValue: 0,
+          lastReadingAt: null,
         },
       });
     }
@@ -1255,6 +1281,10 @@ export class UtilitiesService {
       throw new NotFoundException('Không tìm thấy bản ghi số điện/nước.');
     }
 
+    if (reading.isVoided) {
+      throw new BadRequestException('Không thể chỉnh sửa bản ghi đã bị đánh dấu hủy.');
+    }
+
     const newReadingValue =
       data.readingValue !== undefined
         ? (this.parseLocaleNumber(data.readingValue) ?? reading.readingValue)
@@ -1328,7 +1358,15 @@ export class UtilitiesService {
     const details: any[] = [];
 
     for (const point of points) {
-      if (point.readings.length === 0) continue;
+      if (point.readings.length === 0) {
+        if (point.type !== 'SYSTEM_AUX' && (point.lastReadingValue !== 0 || point.lastReadingAt !== null)) {
+          await this.prisma.utilityPoint.update({
+            where: { id: point.id },
+            data: { lastReadingValue: 0, lastReadingAt: null },
+          });
+        }
+        continue;
+      }
 
       totalPointsProcessed++;
       const multiplier = point.multiplier || 1.0;
@@ -1785,49 +1823,50 @@ export class UtilitiesService {
       const isSupply = Boolean(point.isSupplyMeter);
       const isRecycled = Boolean(point.isRecycledWater);
       const isExcluded = Boolean(point.isExcludedFromTotal);
+      const cons = Number(r.consumption || 0);
 
       if (point.type === 'ELECTRICITY') {
         if (isSupply) {
           // 1. Nguồn Tổng Cấp Điện (ghi nhận đầy đủ tất cả các đồng hồ tổng)
-          totalElectricitySupplyPeriod += r.consumption;
-          if (isToday) totalElectricitySupplyToday += r.consumption;
+          totalElectricitySupplyPeriod += cons;
+          if (isToday) totalElectricitySupplyToday += cons;
 
           const m = electricitySupplyMetersMap.get(point.id);
           if (m) {
-            m.period += r.consumption;
-            if (isToday) m.today += r.consumption;
+            m.period += cons;
+            if (isToday) m.today += cons;
           }
         } else if (!isExcluded) {
           // 2. Tiêu Thụ Điện Nội Bộ (Các Phân Xưởng)
-          totalElectricityConsumptionPeriod += r.consumption;
-          if (isToday) totalElectricityConsumptionToday += r.consumption;
+          totalElectricityConsumptionPeriod += cons;
+          if (isToday) totalElectricityConsumptionToday += cons;
         }
 
         const shouldCount = hasElecSupplyMeters ? isSupply : !isExcluded;
         if (shouldCount && dailyBreakdown[dateKey]) {
-          dailyBreakdown[dateKey].electricity += r.consumption;
+          dailyBreakdown[dateKey].electricity += cons;
         }
       } else if (point.type === 'WATER') {
         if (isSupply) {
           // 3. Nguồn Tổng Cấp Nước (ghi nhận đầy đủ tất cả các đồng hồ tổng)
-          totalWaterSupplyPeriod += r.consumption;
-          if (isToday) totalWaterSupplyToday += r.consumption;
+          totalWaterSupplyPeriod += cons;
+          if (isToday) totalWaterSupplyToday += cons;
 
           const m = waterSupplyMetersMap.get(point.id);
           if (m) {
-            m.period += r.consumption;
-            if (isToday) m.today += r.consumption;
+            m.period += cons;
+            if (isToday) m.today += cons;
           }
         } else if (!isRecycled && !isExcluded) {
           // 4. Tiêu Thụ Nước Nội Bộ (Các Phân Xưởng, không tính nước tái sinh & đối chứng)
-          totalWaterConsumptionPeriod += r.consumption;
-          if (isToday) totalWaterConsumptionToday += r.consumption;
+          totalWaterConsumptionPeriod += cons;
+          if (isToday) totalWaterConsumptionToday += cons;
         }
 
         if (!isRecycled && !isExcluded) {
           const shouldCount = hasWaterSupplyMeters ? isSupply : true;
           if (shouldCount && dailyBreakdown[dateKey]) {
-            dailyBreakdown[dateKey].water += r.consumption;
+            dailyBreakdown[dateKey].water += cons;
           }
         }
       }

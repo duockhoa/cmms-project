@@ -546,23 +546,34 @@ export const useUtilitiesPage = () => {
       'Chỉ số mới',
       'Sản lượng tiêu thụ',
       'Đơn vị',
+      'Trạng thái',
       'Người ghi',
-      'Ghi chú',
+      'Ghi chú / Lý do hủy',
     ];
 
-    const rows = filteredReadings.map((r) => [
-      new Date(r.recordedAt).toLocaleString('vi-VN'),
-      `"${r.point?.code || ''}"`,
-      `"${r.point?.name || ''}"`,
-      `"${r.point?.location || ''}"`,
-      r.point?.type === 'ELECTRICITY' ? 'Điện' : 'Nước',
-      r.previousValue,
-      r.readingValue,
-      r.consumption ?? r.consumptionDelta ?? ((r.readingValue || 0) - (r.previousValue || 0)),
-      r.point?.unit || '',
-      `"${r.recordedByName || r.recordedByUser?.name || r.recordedBy?.name || ''}"`,
-      `"${(r.notes || '').replace(/"/g, '""')}"`,
-    ]);
+    const rows = filteredReadings.map((r) => {
+      const isVoided = Boolean(r.isVoided);
+      const consumptionVal = isVoided
+        ? 0
+        : (r.consumption ?? r.consumptionDelta ?? ((r.readingValue || 0) - (r.previousValue || 0)));
+      const noteText = isVoided
+        ? `Đã hủy${r.voidReason ? `: ${r.voidReason}` : ''}${r.voidedByName ? ` (Bởi: ${r.voidedByName})` : ''}`
+        : (r.notes || '');
+      return [
+        new Date(r.recordedAt).toLocaleString('vi-VN'),
+        `"${r.point?.code || ''}"`,
+        `"${r.point?.name || ''}"`,
+        `"${r.point?.location || ''}"`,
+        r.point?.type === 'ELECTRICITY' ? 'Điện' : 'Nước',
+        r.previousValue,
+        r.readingValue,
+        consumptionVal,
+        r.point?.unit || '',
+        isVoided ? '"Đã hủy (không tính)"' : '"Hợp lệ"',
+        `"${r.recordedByName || r.recordedByUser?.name || r.recordedBy?.name || ''}"`,
+        `"${noteText.replace(/"/g, '""')}"`,
+      ];
+    });
 
     const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
     return {

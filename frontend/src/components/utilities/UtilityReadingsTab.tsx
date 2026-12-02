@@ -386,9 +386,15 @@ export const UtilityReadingsTab: React.FC<UtilityTabProps> = ({ model }) => {
                       </div>
                       <div className="mobile-val-delta">
                         <span className="val-lbl">Tiêu thụ</span>
-                        <span className="val-txt-delta" style={{ textDecoration: isVoided ? 'line-through' : undefined }}>
-                          +{(r.consumption ?? r.consumptionDelta ?? ((r.readingValue || 0) - (r.previousValue || 0)))?.toLocaleString()} {r.point?.unit}
-                        </span>
+                        {isVoided ? (
+                          <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#dc2626' }}>
+                            KHÔNG TÍNH
+                          </span>
+                        ) : (
+                          <span className="val-txt-delta">
+                            +{(r.consumption ?? r.consumptionDelta ?? ((r.readingValue || 0) - (r.previousValue || 0)))?.toLocaleString()} {r.point?.unit}
+                          </span>
+                        )}
                       </div>
                     </div>
 
