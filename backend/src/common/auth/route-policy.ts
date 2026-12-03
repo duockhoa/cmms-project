@@ -56,7 +56,8 @@ routes('WorkOrdersController', {
   'createExecutionLog start startWithAssessment pause resume complete startSession stopSession': 'work_orders:execute',
   'updateStatus escalate classify': 'work_orders:edit',
   'submitHandover': ['work_orders:execute', 'work_orders:edit'],
-  'acceptHandover rejectHandover qaVerify qaReject verify close': 'work_orders:close',
+  'acceptHandover rejectHandover verify close': 'work_orders:close',
+  'qaVerify qaReject': 'work_orders:qa_verify',
   cancel: 'work_orders:cancel', addItem: ['inventory:out', 'work_orders:edit'], materialReturn: 'inventory:in', remove: 'work_orders:delete',
 });
 routes('SchedulesController', {
@@ -65,7 +66,7 @@ routes('SchedulesController', {
 });
 routes('FabricationController', {
   'getStats findAll findOne getHistory getProgressLogs getActiveSession getWorkSessions': 'fabrication:view', create: 'fabrication:create',
-  'createProgressLog deleteProgressLog startSession stopSession': 'fabrication:edit', update: ['fabrication:edit', 'fabrication:close'], remove: 'fabrication:delete',
+  'createProgressLog deleteProgressLog startSession stopSession': 'fabrication:edit', update: ['fabrication:edit', 'fabrication:assign', 'fabrication:close'], remove: 'fabrication:delete',
 });
 routes('InventoryController', {
   'getInventoryReport findAllReceipts findReceiptOne findAll findOne getItemTransactions': 'inventory:view', create: 'inventory:create', update: 'inventory:edit',

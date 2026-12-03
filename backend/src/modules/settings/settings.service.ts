@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, OnModuleInit, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { normalizeDataScope, setRbacFallbackConfig } from '../../common/utils/rbac.helper';
 import {
   CreateCategoryDto,
   UpdateCategoryDto,
@@ -10,9 +11,54 @@ import {
   UpdateSystemSettingDto,
 } from './dto/settings.dto';
 
+export async function syncRbacFallbackFromDb(prisma: PrismaService) {
+  const rows = await prisma.systemSetting.findMany({
+    where: {
+      key: { in: ['DEFAULT_UNASSIGNED_ROLE_ID', 'LEGACY_ROLE_FALLBACK_ENABLED'] },
+    },
+  });
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+  const legacyRaw = map.get('LEGACY_ROLE_FALLBACK_ENABLED');
+  const legacyRoleFallbackEnabled = legacyRaw === undefined ? true : legacyRaw !== 'false';
+  const defaultRoleId = (map.get('DEFAULT_UNASSIGNED_ROLE_ID') || '').trim();
+
+  let defaultRolePermissions: string[] = [];
+  let defaultRoleDataScope = null;
+
+  if (defaultRoleId) {
+    const role = await prisma.role.findUnique({ where: { id: defaultRoleId } });
+    if (role && role.isActive) {
+      try {
+        const parsed = JSON.parse(role.permissions);
+        if (Array.isArray(parsed)) {
+          defaultRolePermissions = parsed.filter((p): p is string => typeof p === 'string');
+        }
+      } catch {
+        defaultRolePermissions = [];
+      }
+      defaultRoleDataScope = normalizeDataScope(role.dataScope);
+    }
+  }
+
+  setRbacFallbackConfig({
+    legacyRoleFallbackEnabled,
+    defaultRolePermissions,
+    defaultRoleDataScope,
+  });
+}
+
 @Injectable()
-export class SettingsService {
+export class SettingsService implements OnModuleInit {
+  private readonly logger = new Logger(SettingsService.name);
   constructor(private prisma: PrismaService) {}
+
+  async onModuleInit() {
+    try {
+      await syncRbacFallbackFromDb(this.prisma);
+    } catch (err) {
+      this.logger.warn('[RBAC] Unable to load fallback settings on init; keeping defaults.');
+    }
+  }
 
   // ── Equipment Categories ──────────────────────────────────────
   async getAllCategories() {
@@ -168,15 +214,19 @@ export class SettingsService {
       throw new ConflictException('Tham số này được quản lý qua module cấu hình riêng');
     }
     const existing = await this.prisma.systemSetting.findUnique({ where: { key: dto.key } });
-    if (existing) {
-      return this.prisma.systemSetting.update({
-        where: { key: dto.key },
-        data: { value: dto.value },
-      });
-    } else {
-      return this.prisma.systemSetting.create({
-        data: dto,
-      });
+    const result = existing
+      ? await this.prisma.systemSetting.update({
+          where: { key: dto.key },
+          data: { value: dto.value },
+        })
+      : await this.prisma.systemSetting.create({
+          data: dto,
+        });
+
+    if (dto.key === 'DEFAULT_UNASSIGNED_ROLE_ID' || dto.key === 'LEGACY_ROLE_FALLBACK_ENABLED') {
+      await syncRbacFallbackFromDb(this.prisma);
     }
+
+    return result;
   }
 }

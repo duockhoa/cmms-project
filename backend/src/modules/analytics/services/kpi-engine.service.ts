@@ -4,7 +4,7 @@ import { AnalyticsDateWindowService } from './analytics-date-window.service';
 import { AnalyticsScopeService, UserContext } from './analytics-scope.service';
 import { AnalyticsQueryService } from './analytics-query.service';
 import { KpiQueryDto } from '../dto/kpi-query.dto';
-import { getUserDepartments } from '../../../common/utils/rbac.helper';
+import { getUserDepartments, resolveDataScope } from '../../../common/utils/rbac.helper';
 import {
   COMPLETED_WORK_ORDER_STATUSES,
   WORK_ORDER_CLASSIFICATION,
@@ -122,13 +122,14 @@ export class KpiEngineService {
       timezone
     );
 
+    const effectiveScope = user ? resolveDataScope(user as any) : 'ALL';
     let serverScope: any = {};
     if (user) {
-      const managerDepts = user.role === 'MANAGER' ? getUserDepartments(user) : [];
-      if (user.role === 'MANAGER' && managerDepts.length > 0) {
+      const deptList = effectiveScope === 'DEPARTMENT' ? getUserDepartments(user) : [];
+      if (effectiveScope === 'DEPARTMENT' && deptList.length > 0) {
         serverScope = {
           request: {
-            department: managerDepts.length === 1 ? managerDepts[0] : { in: managerDepts },
+            department: deptList.length === 1 ? deptList[0] : { in: deptList },
           },
         };
       } else {
@@ -136,9 +137,9 @@ export class KpiEngineService {
       }
     }
 
-    // 1. Calculate Equipment Count (Denominator for Availability) - Only for ADMIN where Availability is computed
+    // 1. Calculate Equipment Count (Denominator for Availability) - Only when user has ALL plant scope
     let nValidEquipment = 0;
-    const skipEquipmentCount = user?.role === 'TECHNICIAN' || user?.role === 'MANAGER';
+    const skipEquipmentCount = effectiveScope === 'OWN' || effectiveScope === 'DEPARTMENT';
 
     if (!skipEquipmentCount) {
       const eqScope = transformScopeForEquipment(serverScope);
@@ -202,16 +203,16 @@ export class KpiEngineService {
     if (dto.equipmentId) reqWhere.equipmentId = dto.equipmentId;
 
     if (user) {
-      if (user.role === 'TECHNICIAN') {
+      if (effectiveScope === 'OWN') {
         reqWhere.workOrders = {
           some: serverScope,
         };
-      } else if (user.role === 'MANAGER') {
-        const managerDepts = getUserDepartments(user);
-        if (managerDepts.length === 1) {
-          reqWhere.department = managerDepts[0];
-        } else if (managerDepts.length > 1) {
-          reqWhere.department = { in: managerDepts };
+      } else if (effectiveScope === 'DEPARTMENT') {
+        const scopedDepts = getUserDepartments(user);
+        if (scopedDepts.length === 1) {
+          reqWhere.department = scopedDepts[0];
+        } else if (scopedDepts.length > 1) {
+          reqWhere.department = { in: scopedDepts };
         }
       }
     }
@@ -399,7 +400,7 @@ export class KpiEngineService {
 
     // D. Calendar-Based Availability
     let availabilityMetric: KpiMetricDetail;
-    if (user?.role === 'TECHNICIAN') {
+    if (effectiveScope === 'OWN') {
       availabilityMetric = {
         value: null,
         unit: 'percent',
@@ -407,7 +408,7 @@ export class KpiEngineService {
         status: 'N/A',
         note: 'Không đủ quan hệ định danh để xác định đầy đủ Corrective downtime theo kỹ thuật viên.',
       };
-    } else if (user?.role === 'MANAGER') {
+    } else if (effectiveScope === 'DEPARTMENT') {
       availabilityMetric = {
         value: null,
         unit: 'percent',
@@ -505,10 +506,9 @@ export class KpiEngineService {
       sampleCount: validCreationCount,
     };
 
-    // TECHNICIAN Role Metrics Policy:
-    // Schema lacks assignedTechnicianId FK on Corrective WorkOrders.
+    // OWN Scope Metrics Policy:
     // Incomplete dataset -> ALL aggregate metrics return N/A instead of false 100%/0% values.
-    if (user?.role === 'TECHNICIAN') {
+    if (effectiveScope === 'OWN') {
       const techNaNote = 'Không thể xác định đầy đủ phạm vi Work Order (thiếu quan hệ khóa ngoại ID cho Corrective Work Order).';
       mttrMetric = {
         value: null,
@@ -568,9 +568,9 @@ export class KpiEngineService {
       };
     }
 
-    // MANAGER Role Preventive Scope Gap Handling:
-    // Schema lacks department on Equipment/Schedule. Manager cannot scope Preventive WOs.
-    if (user?.role === 'MANAGER') {
+    // DEPARTMENT Scope Preventive Gap Handling:
+    // Schema lacks department on Equipment/Schedule. Department scope cannot cover all Preventive WOs.
+    if (effectiveScope === 'DEPARTMENT') {
       const mgrRatioNote = 'Schema hiện tại chưa có trường department trên Equipment/Schedule. Manager không thể scope đầy đủ Preventive Work Orders.';
       prevRatioMetric = {
         value: null,

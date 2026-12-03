@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { Settings, Save, RefreshCw, AlertCircle, CheckCircle2, Zap, Mail, Send, Info, ArrowRight } from 'lucide-react';
+import { Settings, Save, RefreshCw, AlertCircle, CheckCircle2, Zap, Mail, Send, Info, ArrowRight, Shield } from 'lucide-react';
 import { formatVN } from '../../utils/formatters';
 import { useToast } from '../common/Toast';
 import type { SettingsTabId } from '../../pages/SettingsPage';
@@ -19,7 +19,10 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
     'WARNING_LEAD_DAYS': '7',
     'COMPANY_NAME': 'CÔNG TY CỔ PHẦN DƯỢC KHOA (DKPHARMA)',
     'SYSTEM_ABBREVIATION': 'DK.QLTB',
+    'DEFAULT_UNASSIGNED_ROLE_ID': '',
+    'LEGACY_ROLE_FALLBACK_ENABLED': 'true',
   });
+  const [availableRoles, setAvailableRoles] = useState<any[]>([]);
   const currentMonth = new Date().getMonth() + 1;
   const currentYear = new Date().getFullYear();
   const [supplyMeters, setSupplyMeters] = useState<any[]>([]);
@@ -81,10 +84,12 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
   const loadSettings = async () => {
     setLoading(true);
     try {
-      const [data, periodRes] = await Promise.all([
+      const [data, periodRes, rolesRes] = await Promise.all([
         api.getSystemSettings(),
         api.getUtilityPeriodBaselines({ month: currentMonth, year: currentYear }),
+        api.getRoles().catch(() => []),
       ]);
+      setAvailableRoles(Array.isArray(rolesRes) ? rolesRes.filter((r: any) => r.isActive !== false) : []);
 
       if (Array.isArray(data)) {
         const map: Record<string, string> = {};
@@ -285,6 +290,56 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
                 <option value="true">Bật - Tự động gán KTV phụ trách xưởng</option>
                 <option value="false">Tắt - Phân công thủ công khi duyệt</option>
               </select>
+            </div>
+
+            <div style={{ height: '1px', backgroundColor: 'var(--border-color, #e2e8f0)' }} />
+
+            {/* RBAC Default Fallback Policy */}
+            <div style={{ margin: 0 }}>
+              <label className="form-label" style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px', color: '#0f172a' }}>
+                <Shield size={16} color="#2563eb" />
+                Phân quyền mặc định cho tài khoản chưa gán Nhóm quyền (RBAC Fallback)
+              </label>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+                <div>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>
+                    Nhóm quyền mặc định (áp dụng khi user chưa được gán Nhóm quyền)
+                  </label>
+                  <select
+                    className="form-input"
+                    value={settings['DEFAULT_UNASSIGNED_ROLE_ID'] || ''}
+                    onChange={(e) => setSettings({ ...settings, DEFAULT_UNASSIGNED_ROLE_ID: e.target.value })}
+                  >
+                    <option value="">-- Không chọn nhóm mặc định --</option>
+                    {availableRoles.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                  <small style={{ color: 'var(--text-secondary)', fontSize: '11.5px', marginTop: '5px', display: 'block' }}>
+                    Nếu chọn, mọi tài khoản mới đồng bộ từ HRM chưa gán nhóm sẽ tự hưởng đúng bộ quyền &amp; phạm vi dữ liệu của Nhóm quyền này (không dùng mảng quyền cứng trong code).
+                  </small>
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>
+                    Chế độ fallback theo vai trò cũ (MANAGER / TECHNICIAN)
+                  </label>
+                  <select
+                    className="form-input"
+                    value={settings['LEGACY_ROLE_FALLBACK_ENABLED'] || 'true'}
+                    onChange={(e) => setSettings({ ...settings, LEGACY_ROLE_FALLBACK_ENABLED: e.target.value })}
+                  >
+                    <option value="true">Bật - Tương thích ngược khi chưa chọn nhóm mặc định</option>
+                    <option value="false">Tắt - Bắt buộc gán Nhóm quyền RBAC (không cấp quyền ngầm)</option>
+                  </select>
+                  <small style={{ color: 'var(--text-secondary)', fontSize: '11.5px', marginTop: '5px', display: 'block' }}>
+                    Khi đã gán đầy đủ Nhóm quyền cho nhân sự, nên chuyển sang <strong>Tắt</strong> để toàn bộ hệ thống chạy 100% theo RBAC cấu hình động.
+                  </small>
+                </div>
+              </div>
             </div>
 
             {/* KHỞI TẠO CHỈ SỐ ĐẦU KỲ TỔNG CẤP ĐIỆN & NƯỚC */}

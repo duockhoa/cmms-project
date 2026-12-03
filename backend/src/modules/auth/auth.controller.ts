@@ -6,7 +6,7 @@ import { BrowserSessionService } from './browser-session.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ALL_PERMISSION_CODES } from '../../common/constants/permissions.registry';
-import { getUserDepartments, effectivePermissionCodes } from '../../common/utils/rbac.helper';
+import { getUserDepartments, effectivePermissionCodes, resolveDataScope } from '../../common/utils/rbac.helper';
 import { HrmIdentityService } from './hrm-identity.service';
 
 @ApiTags('Auth (Xác thực & Phiên làm việc)')
@@ -92,6 +92,7 @@ export class AuthController {
 
     const userDepartments = getUserDepartments(dbUser);
 
+    const resolvedScope = resolveDataScope(dbUser);
     return {
       authenticated: true,
       identity: actor.identity,
@@ -103,7 +104,10 @@ export class AuthController {
         role: actor.role || (dbUser.customRole?.isActive === false ? 'USER' : dbUser.role),
         customRole: dbUser.customRole ? {
           name: dbUser.customRole.name,
+          dataScope: dbUser.customRole.dataScope || null,
         } : null,
+        dataScopeOverride: dbUser.dataScopeOverride || null,
+        dataScope: resolvedScope,
         status: dbUser.status,
         isActive: dbUser.isActive,
         department: dbUser.department,
@@ -113,11 +117,12 @@ export class AuthController {
       },
       permissions: permissions,
       scope: {
-        department: (dbUser.role === 'MANAGER' || permissions.includes('requests:approve'))
-          ? (userDepartments.length > 0 ? userDepartments.join(', ') : (dbUser.department || 'ALL')) 
+        level: resolvedScope,
+        department: resolvedScope === 'DEPARTMENT'
+          ? (userDepartments.length > 0 ? userDepartments.join(', ') : (dbUser.department || 'ALL'))
           : 'ALL',
         departments: userDepartments,
-        assignedOnly: dbUser.role === 'TECHNICIAN' && !permissions.includes('requests:approve'),
+        assignedOnly: resolvedScope === 'OWN',
       },
     };
   }

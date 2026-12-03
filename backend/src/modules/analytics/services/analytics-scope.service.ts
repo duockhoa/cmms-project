@@ -1,12 +1,18 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
-import { getUserDepartments } from '../../../common/utils/rbac.helper';
+import {
+  DataScopeLevel,
+  getUserDepartments,
+  resolveExplicitDataScope,
+  UserWithPermissions,
+} from '../../../common/utils/rbac.helper';
 
-export interface UserContext {
+export interface UserContext extends Partial<UserWithPermissions> {
   id: string;
   name?: string;
   role: string; // ADMIN, MANAGER, TECHNICIAN, OPERATOR
   department?: string;
   managedDepartments?: string | string[] | null;
+  dataScopeOverride?: DataScopeLevel | string | null;
   isActive: boolean;
 }
 
@@ -17,10 +23,29 @@ export class AnalyticsScopeService {
    * Prevents client filter overrides and data leaks.
    */
   buildServerEnforcedScope(user?: UserContext): any {
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || user.accessBlocked) {
       throw new ForbiddenException('Tài khoản chưa xác thực hoặc đã bị vô hiệu hóa');
     }
 
+    const explicitScope = resolveExplicitDataScope(user as UserWithPermissions);
+    if (explicitScope === 'ALL') {
+      return {};
+    }
+    if (explicitScope === 'DEPARTMENT') {
+      const depts = getUserDepartments(user);
+      if (depts.length === 1) return { department: depts[0] };
+      if (depts.length > 1) return { department: { in: depts } };
+      return {};
+    }
+    if (explicitScope === 'OWN') {
+      return {
+        schedule: {
+          assignedTechnicianId: user.id,
+        },
+      };
+    }
+
+    // Legacy fallback when no explicit dataScope is configured on user/role
     switch (user.role) {
       case 'ADMIN':
         return {};

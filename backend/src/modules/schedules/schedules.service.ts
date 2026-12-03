@@ -491,7 +491,11 @@ export class SchedulesService implements OnModuleInit {
 
       const actedUser = await this.validateActedBy(tx, dto.actedById);
       const userToCheck = actorUser || actedUser;
-      if (!isGlobalAdmin(userToCheck) && !hasPermission(userToCheck, 'schedules:cancel') && userToCheck?.role !== 'MANAGER') {
+      const hasExplicitRbac = Boolean(userToCheck?.customRole || userToCheck?.customPermissions);
+      const canCancelSchedule = hasExplicitRbac
+        ? isGlobalAdmin(userToCheck) || hasPermission(userToCheck, 'schedules:cancel')
+        : isGlobalAdmin(userToCheck) || hasPermission(userToCheck, 'schedules:cancel') || userToCheck?.role === 'MANAGER';
+      if (!canCancelSchedule) {
         throw new ForbiddenException('Bạn không có quyền đánh dấu hủy kế hoạch bảo trì này.');
       }
 
@@ -811,9 +815,19 @@ export class SchedulesService implements OnModuleInit {
   // ─── AUTO GENERATE PROCESS BATCH ───
   async processDueSchedules(actedById?: string, referenceTimeInput?: Date | string) {
     if (actedById) {
-      const user = await this.prisma.user.findUnique({ where: { id: actedById.trim() } });
-      if (!user || !user.isActive || (user.role !== 'ADMIN' && user.role !== 'MANAGER' && user.role !== 'TECHNICIAN')) {
-        throw new ForbiddenException('Truy cập bị từ chối: Chỉ người dùng hệ thống/quản trị mới có quyền thực hiện process-due');
+      const user = await this.prisma.user.findUnique({
+        where: { id: actedById.trim() },
+        include: { customRole: true },
+      });
+      if (!user || !user.isActive || user.accessBlocked) {
+        throw new ForbiddenException('Truy cập bị từ chối: Tài khoản không hợp lệ hoặc đã bị khóa.');
+      }
+      const hasExplicitRbac = Boolean(user.customRole || user.customPermissions);
+      const canProcessDue = hasExplicitRbac
+        ? isGlobalAdmin(user) || hasPermission(user, 'settings:system')
+        : isGlobalAdmin(user) || user.role === 'MANAGER' || user.role === 'TECHNICIAN';
+      if (!canProcessDue) {
+        throw new ForbiddenException('Truy cập bị từ chối: Bạn không có quyền kích hoạt xử lý lịch bảo trì đến hạn.');
       }
     }
 

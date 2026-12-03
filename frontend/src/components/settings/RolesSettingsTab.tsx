@@ -24,12 +24,18 @@ const MODULE_ICONS: Record<string, React.FC<any>> = {
   settings: Settings,
 };
 
+const DATA_SCOPE_META: Record<string, { label: string; bg: string; color: string; border: string }> = {
+  ALL: { label: 'Toàn nhà máy', bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' },
+  DEPARTMENT: { label: 'Theo phòng ban', bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
+  OWN: { label: 'Chỉ cá nhân / được giao', bg: '#fef3c7', color: '#92400e', border: '#fde68a' },
+};
+
 export const RolesSettingsTab: React.FC = () => {
   const [roles, setRoles] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editRole, setEditRole] = useState<any | null>(null);
-  const [form, setForm] = useState({ name: '', description: '', permissions: [] as string[] });
+  const [form, setForm] = useState({ name: '', description: '', dataScope: '' as '' | 'ALL' | 'DEPARTMENT' | 'OWN', permissions: [] as string[] });
   const [permSearch, setPermSearch] = useState('');
   const [selectedModuleId, setSelectedModuleId] = useState<string>('utilities');
 
@@ -54,7 +60,7 @@ export const RolesSettingsTab: React.FC = () => {
 
   const handleOpenAdd = () => {
     setEditRole(null);
-    setForm({ name: '', description: '', permissions: [] });
+    setForm({ name: '', description: '', dataScope: '', permissions: [] });
     setPermSearch('');
     setSelectedModuleId(PERMISSIONS_REGISTRY[0]?.id || 'utilities');
     setIsModalOpen(true);
@@ -75,7 +81,12 @@ export const RolesSettingsTab: React.FC = () => {
     if (parsedPerms.includes('ALL') || parsedPerms.includes('*')) {
       parsedPerms = ['ALL', ...ALL_PERMISSION_CODES];
     }
-    setForm({ name: role.name, description: role.description || '', permissions: parsedPerms });
+    setForm({
+      name: role.name,
+      description: role.description || '',
+      dataScope: (role.dataScope || '') as '' | 'ALL' | 'DEPARTMENT' | 'OWN',
+      permissions: parsedPerms,
+    });
     setPermSearch('');
     setSelectedModuleId(PERMISSIONS_REGISTRY[0]?.id || 'utilities');
     setIsModalOpen(true);
@@ -135,7 +146,11 @@ export const RolesSettingsTab: React.FC = () => {
     try {
       const isAllSelected = ALL_PERMISSION_CODES.every(c => form.permissions.includes(c));
       const permsToSave = isAllSelected ? ['ALL', ...form.permissions] : form.permissions.filter(p => p !== 'ALL');
-      const payload = { ...form, permissions: permsToSave };
+      const payload = {
+        ...form,
+        dataScope: form.dataScope || null,
+        permissions: permsToSave,
+      };
 
       if (editRole) {
         await api.updateRole(editRole.id, payload);
@@ -203,6 +218,7 @@ export const RolesSettingsTab: React.FC = () => {
             <tr>
               <th>Tên nhóm quyền</th>
               <th>Mô tả</th>
+              <th style={{ textAlign: 'center' }}>Phạm vi dữ liệu</th>
               <th style={{ textAlign: 'center' }}>Số quyền được cấp</th>
               <th style={{ textAlign: 'center' }}>Số lượng User</th>
               <th style={{ textAlign: 'center', width: '120px' }}>Hành động</th>
@@ -211,10 +227,31 @@ export const RolesSettingsTab: React.FC = () => {
           <tbody>
             {roles.map(r => {
               const permInfo = getRolePermDisplay(r);
+              const scopeMeta = r.dataScope ? DATA_SCOPE_META[r.dataScope] : null;
               return (
                 <tr key={r.id}>
                   <td style={{ fontWeight: 600 }}>{r.name}</td>
                   <td>{r.description || '---'}</td>
+                  <td style={{ textAlign: 'center' }}>
+                    {scopeMeta ? (
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          backgroundColor: scopeMeta.bg,
+                          color: scopeMeta.color,
+                          border: `1px solid ${scopeMeta.border}`,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {scopeMeta.label}
+                      </span>
+                    ) : (
+                      <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>Mặc định</span>
+                    )}
+                  </td>
                   <td style={{ textAlign: 'center' }}>
                     <span className={`badge badge-${permInfo.isAll ? 'success' : 'info'}`} style={{ fontSize: '11px', fontWeight: 600 }}>
                       {permInfo.label}
@@ -233,7 +270,7 @@ export const RolesSettingsTab: React.FC = () => {
               );
             })}
             {roles.length === 0 && (
-              <EmptyState colSpan={5} compact minHeight={150} icon={Shield} title="Chưa có nhóm quyền" />
+              <EmptyState colSpan={6} compact minHeight={150} icon={Shield} title="Chưa có nhóm quyền" />
             )}
           </tbody>
         </table>
@@ -248,7 +285,7 @@ export const RolesSettingsTab: React.FC = () => {
       >
         <form onSubmit={handleSubmit}>
           {/* Role Info Form */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px', marginBottom: '14px' }}>
             <div>
               <label className="form-label" style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}>
                 Tên nhóm quyền *
@@ -271,6 +308,21 @@ export const RolesSettingsTab: React.FC = () => {
                 value={form.description} 
                 onChange={e => setForm({...form, description: e.target.value})} 
               />
+            </div>
+            <div>
+              <label className="form-label" style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}>
+                Phạm vi dữ liệu (Data Scope)
+              </label>
+              <select
+                className="form-input"
+                value={form.dataScope}
+                onChange={e => setForm({ ...form, dataScope: e.target.value as '' | 'ALL' | 'DEPARTMENT' | 'OWN' })}
+              >
+                <option value="">Mặc định (theo quy chuẩn vai trò)</option>
+                <option value="ALL">Toàn nhà máy (ALL)</option>
+                <option value="DEPARTMENT">Theo phòng ban &amp; kiêm nhiệm (DEPARTMENT)</option>
+                <option value="OWN">Chỉ việc cá nhân / được giao (OWN)</option>
+              </select>
             </div>
           </div>
 

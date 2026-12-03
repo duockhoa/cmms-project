@@ -80,6 +80,9 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
   const { confirm } = useConfirmDialog();
   const { user, can, isAdmin } = usePermissions();
   const canDelete = isAdmin || can('fabrication:delete');
+  const canAssign = can('fabrication:assign');
+  const canEdit = can('fabrication:edit');
+  const canClose = can('fabrication:close');
 
   const [job, setJob] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1249,7 +1252,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           </h3>
 
           <div className="fabrication-action-grid" style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', justifyContent: 'center', alignItems: 'center' }}>
-            {status === 'ASSIGNED' && (
+            {canEdit && status === 'ASSIGNED' && (
               <ActionButton
                 onClick={handleSessionStart}
                 disabled={saving || deleting || sessionBusy}
@@ -1259,7 +1262,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             )}
 
-            {status === 'IN_PROGRESS' && (
+            {canEdit && status === 'IN_PROGRESS' && (
               <>
                 {mySession ? (
                   <ActionButton
@@ -1301,7 +1304,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               </>
             )}
 
-            {status === 'ON_HOLD' && (
+            {canEdit && status === 'ON_HOLD' && (
               <ActionButton
                 onClick={handleResumeWork}
                 disabled={saving || deleting}
@@ -1311,8 +1314,8 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             )}
 
-            {/* Nút Đổi người phụ trách: NẰM NGOÀI CÙNG BÊN PHẢI */}
-            {['ASSIGNED', 'IN_PROGRESS'].includes(status) && (
+            {/* Nút Đổi người phụ trách: chỉ hiển thị khi có quyền fabrication:assign */}
+            {canAssign && ['ASSIGNED', 'IN_PROGRESS'].includes(status) && (
               <ActionButton
                 onClick={() => {
                   setNewPrimaryTechId(job.assignedTechnicianId || selectedTechIds[0] || '');
@@ -1327,7 +1330,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             )}
 
-            {status === 'COMPLETED' && (
+            {canClose && status === 'COMPLETED' && (
               <>
                 <ActionButton
                   onClick={() => {
@@ -1557,7 +1560,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         <FabricationProgressLogTable
           logs={progressLogs}
           loading={loadingProgressLogs}
-          canEdit={status !== 'CLOSED' && status !== 'CANCELLED'}
+          canEdit={canEdit && status !== 'CLOSED' && status !== 'CANCELLED'}
           currentUserId={user?.id}
           isAdmin={isAdmin}
           onOpenCreateModal={() => setIsLogProgressModalOpen(true)}

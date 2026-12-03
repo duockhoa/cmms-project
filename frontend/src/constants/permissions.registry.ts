@@ -192,7 +192,12 @@ export const PERMISSIONS_REGISTRY: ModulePermissions[] = [
       {
         code: 'work_orders:close',
         name: 'Nghiệm thu & đóng phiếu',
-        description: 'Xác nhận nghiệm thu công việc và đóng phiếu sửa chữa',
+        description: 'Xác nhận nghiệm thu bàn giao tại xưởng và đóng phiếu sửa chữa',
+      },
+      {
+        code: 'work_orders:qa_verify',
+        name: 'QA thẩm định & nghiệm thu GMP',
+        description: 'Thẩm định tác động GMP, xác nhận đạt hoặc yêu cầu khắc phục hồ sơ sửa chữa (Phòng QA)',
       },
       {
         code: 'work_orders:cancel',
@@ -212,8 +217,13 @@ export const PERMISSIONS_REGISTRY: ModulePermissions[] = [
       },
       {
         code: 'fabrication:create',
-        name: 'Tạo & phân công gia công chế tạo',
-        description: 'Tạo công việc gia công, chế tạo mới và phân công trực tiếp cho kỹ thuật viên',
+        name: 'Tạo công việc gia công & chế tạo',
+        description: 'Tạo công việc gia công, chế tạo mới',
+      },
+      {
+        code: 'fabrication:assign',
+        name: 'Phân công / đổi người phụ trách gia công',
+        description: 'Phân công hoặc thay đổi kỹ thuật viên phụ trách và người phối hợp thực hiện công việc gia công',
       },
       {
         code: 'fabrication:edit',

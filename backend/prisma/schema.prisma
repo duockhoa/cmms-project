@@ -92,6 +92,7 @@ model User {
   roleId                     String?
   customRole                 Role?                       @relation(fields: [roleId], references: [id], onDelete: SetNull)
   customPermissions          String?                     @db.Text // JSON string of direct permissions override for this user
+  dataScopeOverride          String?                     @db.VarChar(32) // ALL, DEPARTMENT, OWN (null = kế thừa từ Nhóm quyền)
   incidentInitialAssessments IncidentInitialAssessment[]
 
   @@index([name])
@@ -195,6 +196,7 @@ model Role {
   name        String   @unique
   description String?
   permissions String   @db.Text // JSON string of permissions like ["equipment:read", "equipment:write"]
+  dataScope   String?  @db.VarChar(32) // ALL, DEPARTMENT, OWN (null = mặc định theo vai trò)
   isActive    Boolean  @default(true)
   users       User[]
   createdAt   DateTime @default(now())

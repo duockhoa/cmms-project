@@ -3,9 +3,9 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { hasPermission, isGlobalAdmin } from '../../../common/utils/rbac.helper';
 
 @Injectable()
 export class AnalyticsPermissionGuard implements CanActivate {
@@ -13,7 +13,7 @@ export class AnalyticsPermissionGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
-    
+
     // Extract actor ID directly from authenticated request.user (set by JwtAuthGuard)
     const userId = request.user?.id;
 
@@ -23,6 +23,7 @@ export class AnalyticsPermissionGuard implements CanActivate {
 
     let user = await this.prisma.user.findUnique({
       where: { id: userId.trim() },
+      include: { customRole: true },
     });
 
     if (!user && request.user?.email) {
@@ -33,19 +34,17 @@ export class AnalyticsPermissionGuard implements CanActivate {
             { name: request.user.name },
           ],
         },
+        include: { customRole: true },
       });
     }
 
-    if (!user || !user.isActive) {
-      // If user is validated by JWT as ADMIN, allow fallback
-      if (request.user?.role === 'ADMIN' || request.user?.roles?.includes('ADMIN')) {
-        return true;
-      }
+    if (!user || !user.isActive || user.accessBlocked) {
       throw new ForbiddenException('Tài khoản người dùng không tồn tại hoặc đã bị vô hiệu hóa');
     }
 
-    // Attach user context to request for downstream services
+    // Preserve full RBAC context (customRole + customPermissions) for downstream services
     request.user = {
+      ...request.user,
       id: user.id,
       name: user.name,
       role: user.role,
@@ -53,18 +52,36 @@ export class AnalyticsPermissionGuard implements CanActivate {
       department: user.department,
       managedDepartments: user.managedDepartments,
       isActive: user.isActive,
+      accessBlocked: user.accessBlocked,
+      customRole: user.customRole,
+      customPermissions: user.customPermissions,
+      dataScopeOverride: user.dataScopeOverride || null,
     };
 
-    // OPERATOR is strictly blocked from all Analytics & Reports endpoints
-    if (user.role === 'OPERATOR') {
+    const hasExplicitRbac = Boolean(user.customRole || user.customPermissions);
+
+    if (hasExplicitRbac) {
+      const canAccessAnalytics =
+        isGlobalAdmin(user) ||
+        hasPermission(user, 'dashboard:view') ||
+        hasPermission(user, 'reports:view') ||
+        hasPermission(user, 'operation_logs:view');
+      if (!canAccessAnalytics) {
+        throw new ForbiddenException('Bạn không có quyền truy cập Báo cáo & Phân tích.');
+      }
+    } else if (user.role === 'OPERATOR') {
+      // Legacy fallback for accounts without an assigned RBAC role
       throw new ForbiddenException('Vai trò OPERATOR không có quyền truy cập Analytics & Reports');
     }
 
-    // Check sensitive cost path access
+    // Check sensitive cost / financial path access
     const url = request.url || '';
     if (url.includes('/cost') || url.includes('/financial')) {
-      if (user.role === 'TECHNICIAN') {
-        throw new ForbiddenException('Kỹ thuật viên (TECHNICIAN) không có quyền xem dữ liệu Chi phí & Tài chính');
+      const allowedCost = hasExplicitRbac
+        ? isGlobalAdmin(user) || hasPermission(user, 'reports:view')
+        : user.role !== 'TECHNICIAN';
+      if (!allowedCost) {
+        throw new ForbiddenException('Bạn không có quyền xem dữ liệu Chi phí & Tài chính.');
       }
     }
 

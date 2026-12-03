@@ -37,7 +37,7 @@ export const WorkOrderDetailView: React.FC<WorkOrderDetailViewProps> = ({
     handleEscalateSubmit, handleLogSubmit, handlePauseSubmit, handleQaRejectSubmit,
     handleQaVerifySubmit, handleRejectHandoverSubmit, handleResume, handleStart,
     handleWorkshopAcceptSubmit, isAssignExecutorOpen, isClassifyOpen, isCompleteFormOpen,
-    isEscalateOpen, isLogFormOpen, isAssessmentModalOpen, setIsAssessmentModalOpen, isManagerOrAdmin, isPauseFormOpen, isQA,
+    isEscalateOpen, isLogFormOpen, isAssessmentModalOpen, setIsAssessmentModalOpen, isPauseFormOpen,
     isQaAcceptOpen, isQaRejectOpen, isRejectHandoverOpen, isWorkshopAcceptOpen,
     lineClearanceResult, loading, logAdjustReason, logAdjustTargetId, logContent,
     logNotes, logPhotoCategory, logPhotos, logResult, logs, pauseReason, qaComment,
@@ -52,7 +52,7 @@ export const WorkOrderDetailView: React.FC<WorkOrderDetailViewProps> = ({
     setLogAdjustTargetId, setLogContent, setLogNotes, setLogPhotoCategory,
     setLogPhotos, setLogResult, setPauseReason, setQaComment, setQaRejectReason,
     setRejectHandoverReason, setTestRunResult, setWorkshopComment, targetDeptLabel,
-    testRunResult, userUnitType, wo, workshopComment,
+    testRunResult, wo, workshopComment,
     // Work Sessions
     mySession, sessionList, isStopSessionOpen, sessionLoading,
     handleStartSession, handleOpenStopSession, handleCloseStopSession, handleStopSessionSubmit,
@@ -70,8 +70,6 @@ export const WorkOrderDetailView: React.FC<WorkOrderDetailViewProps> = ({
         canModify={canModify}
         handleResume={handleResume}
         handleStart={handleStart}
-        isManagerOrAdmin={isManagerOrAdmin}
-        isQA={isQA}
         onClose={onClose}
         onReload={loadData}
         onStatusChangeSuccess={onStatusChangeSuccess}
@@ -88,7 +86,6 @@ export const WorkOrderDetailView: React.FC<WorkOrderDetailViewProps> = ({
         setQaComment={setQaComment}
         setQaRejectReason={setQaRejectReason}
         setWorkshopComment={setWorkshopComment}
-        userUnitType={userUnitType}
         wo={wo}
         // Work Session & Assessment props
         mySession={mySession}

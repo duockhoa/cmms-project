@@ -46,16 +46,16 @@ const ActionButton = ({ onClick, disabled, icon: Icon, label, color }: any) => (
 );
 
 export const WorkOrderDetailHeader: React.FC<any> = ({
-  actionLoading, canModify, isManagerOrAdmin, isQA,
+  actionLoading, canModify,
   onClose, onReload, onStatusChangeSuccess, setIsAssignExecutorOpen, setIsClassifyOpen, setIsCompleteFormOpen,
   setIsEscalateOpen, setIsPauseFormOpen, setIsQaAcceptOpen,
   setIsQaRejectOpen, setIsRejectHandoverOpen, setIsWorkshopAcceptOpen,
-  setQaComment, setQaRejectReason, setWorkshopComment, userUnitType, wo,
+  setQaComment, setQaRejectReason, setWorkshopComment, wo,
   // Work Session & Assessment props
   mySession, sessionLoading, handleStartSession, handleOpenStopSession,
   setIsAssessmentModalOpen,
 }) => {
-  const { can, isAdmin, user: authUser } = usePermissions();
+  const { can } = usePermissions();
   const toast = useToast();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
@@ -63,19 +63,12 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
 
   const hasPendingAssessment = Boolean((wo?.requestId || wo?.request) && !wo?.initialAssessment);
 
-  const isAssigned = Boolean(
-    authUser?.id && (
-      wo.assignedTechnicianId === authUser.id ||
-      (Array.isArray(wo.assignedTechnicianIds) && wo.assignedTechnicianIds.includes(authUser.id))
-    )
-  );
-  const canCancel = !['VERIFIED', 'CLOSED', 'CANCELLED'].includes(wo.status) && (
-    isAdmin ||
-    can('work_orders:cancel') ||
-    can('ALL') ||
-    can('*') ||
-    (['PENDING', 'ASSIGNED'].includes(wo.status) && (isAssigned || isManagerOrAdmin))
-  );
+  const canAssign = can('work_orders:assign');
+  const canExecute = can('work_orders:execute');
+  const canEdit = can('work_orders:edit');
+  const canClose = can('work_orders:close');
+  const canQaVerify = can('work_orders:qa_verify');
+  const canCancel = !['VERIFIED', 'CLOSED', 'CANCELLED'].includes(wo.status) && can('work_orders:cancel');
 
   const handleConfirmCancel = async () => {
     if (!cancelReason.trim()) {
@@ -144,7 +137,7 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
           )}
 
           {/* Phiên làm việc (Session Start / Stop / Pause) */}
-          {canModify && isWorkingStatus && (
+          {canExecute && canModify && isWorkingStatus && (
             <>
               {!mySession ? (
                 <ActionButton
@@ -200,17 +193,17 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
           )}
 
           {/* Escalate */}
-          {wo?.handlingRoute === 'WORKSHOP_SELF_HANDLE' && isWorkingStatus && (userUnitType === 'WORKSHOP' || isManagerOrAdmin) && (
+          {canEdit && wo?.handlingRoute === 'WORKSHOP_SELF_HANDLE' && isWorkingStatus && (
             <ActionButton onClick={() => setIsEscalateOpen(true)} disabled={actionLoading} icon={ArrowRightLeft} label="Yêu cầu hỗ trợ" color="#ef4444" />
           )}
 
           {/* Classify - Chỉ áp dụng cho sự cố từ xưởng cần phân loại tuyến, KHÔNG áp dụng cho lịch bảo trì định kỳ */}
-          {!wo.scheduleId && !wo.title?.startsWith('[Định kỳ]') && wo.handlingRoute !== 'TECHNICAL_MAINTENANCE_SUPPORT' && wo.status === 'PENDING' && !wo.classificationResult && (userUnitType === 'TECHNICAL' || isManagerOrAdmin) && (
+          {canEdit && !wo.scheduleId && !wo.title?.startsWith('[Định kỳ]') && wo.handlingRoute !== 'TECHNICAL_MAINTENANCE_SUPPORT' && wo.status === 'PENDING' && !wo.classificationResult && (
             <ActionButton onClick={() => setIsClassifyOpen(true)} disabled={actionLoading} icon={ShieldCheck} label="Phân loại sự cố" color="#f59e0b" />
           )}
 
-          {/* Assign / Reassign Department & Executor */}
-          {wo.status === 'PENDING' && !wo.assignedTechnicianId && (
+          {/* Assign / Reassign Department & Executor — strictly gated by RBAC work_orders:assign */}
+          {canAssign && wo.status === 'PENDING' && !wo.assignedTechnicianId && (
             <ActionButton
               onClick={() => setIsAssignExecutorOpen(true)}
               disabled={actionLoading}
@@ -219,7 +212,7 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
               color="#3b82f6"
             />
           )}
-          {['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD'].includes(wo.status) && wo.assignedTechnicianId && (isManagerOrAdmin || isAdmin || can('work_orders:assign') || can('work_orders:edit') || userUnitType === 'TECHNICAL' || userUnitType === 'WORKSHOP') && (
+          {canAssign && ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD'].includes(wo.status) && wo.assignedTechnicianId && (
             <ActionButton
               onClick={() => setIsAssignExecutorOpen(true)}
               disabled={actionLoading}
@@ -230,7 +223,7 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
           )}
 
           {/* Accept/Reject Handover */}
-          {wo?.status === 'COMPLETED' && (userUnitType === 'WORKSHOP' || isManagerOrAdmin || wo?.handlingRoute === 'WORKSHOP_SELF_HANDLE') && (
+          {canClose && wo?.status === 'COMPLETED' && (
             <>
               <ActionButton
                 onClick={() => {
@@ -246,8 +239,8 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
             </>
           )}
 
-          {/* QA Verification Actions */}
-          {wo.status === 'INSPECTION' && isQA && (
+          {/* QA Verification Actions — strictly gated by RBAC work_orders:qa_verify */}
+          {canQaVerify && wo.status === 'INSPECTION' && (
             <>
               <ActionButton
                 onClick={() => {
@@ -272,7 +265,7 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
             </>
           )}
 
-          {wo.status === 'INSPECTION' && !isQA && (
+          {wo.status === 'INSPECTION' && !canQaVerify && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', backgroundColor: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '8px', color: '#b45309', fontSize: '13px' }}>
               <ShieldCheck size={18} />
               <span>Xưởng đã nghiệm thu đạt. Đang chờ <strong>Bộ phận Đảm bảo chất lượng (QA)</strong> thẩm định hoàn tất.</span>

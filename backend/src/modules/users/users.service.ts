@@ -4,7 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { JwtStrategy } from '../auth/jwt.strategy';
 import { UpdateTechnicalProfileDto } from './dto/update-technical-profile.dto';
 import { UpdateAvailabilityDto } from './dto/update-availability.dto';
-import { getUserDepartments, isGlobalAdmin, isUserInDepartment } from '../../common/utils/rbac.helper';
+import { getUserDepartments, isGlobalAdmin, isUserInDepartment, normalizeDataScope } from '../../common/utils/rbac.helper';
 
 @Injectable()
 export class UsersService {
@@ -401,6 +401,7 @@ export class UsersService {
         email: data.email,
         role: data.role || 'USER',
         roleId: data.roleId || null,
+        dataScopeOverride: normalizeDataScope(data.dataScopeOverride),
         department: data.department || depts[0] || null,
         managedDepartments: depts.length > 0 ? JSON.stringify(depts) : null,
         specialty: data.specialty || null,
@@ -423,6 +424,9 @@ export class UsersService {
     if (data.email !== undefined) updateData.email = data.email;
     if (data.role !== undefined) updateData.role = data.role;
     if (data.roleId !== undefined) updateData.roleId = data.roleId || null;
+    if (data.dataScopeOverride !== undefined) {
+      updateData.dataScopeOverride = normalizeDataScope(data.dataScopeOverride);
+    }
     if (data.department !== undefined) updateData.department = data.department;
     if (data.managedDepartments !== undefined || data.department !== undefined) {
       const depts = getUserDepartments({

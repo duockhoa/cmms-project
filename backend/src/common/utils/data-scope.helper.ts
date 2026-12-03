@@ -1,4 +1,10 @@
-import { getUserDepartments, hasPermission, isGlobalAdmin, UserWithPermissions } from './rbac.helper';
+import {
+  getUserDepartments,
+  hasPermission,
+  isGlobalAdmin,
+  resolveExplicitDataScope,
+  UserWithPermissions,
+} from './rbac.helper';
 
 const denyAllScope = () => ({ id: { in: [] } });
 
@@ -19,8 +25,29 @@ export function buildRequestScopeWhere(actor?: UserWithPermissions | null): any 
     return {};
   }
 
-  const role = (actor.customRole?.isActive === false ? 'USER' : actor.role || '').toUpperCase();
   const departments = getUserDepartments(actor);
+  const explicitScope = resolveExplicitDataScope(actor);
+
+  if (explicitScope === 'ALL') {
+    return {};
+  }
+
+  if (explicitScope === 'DEPARTMENT') {
+    if (departments.length === 0) return denyAllScope();
+    return {
+      OR: [
+        { department: matchDepartments(departments) },
+        { equipment: { department: matchDepartments(departments) } },
+      ],
+    };
+  }
+
+  if (explicitScope === 'OWN') {
+    return { reporterId: actor.id };
+  }
+
+  // Legacy fallback when no explicit dataScope is configured on the user/role
+  const role = (actor.customRole?.isActive === false ? 'USER' : actor.role || '').toUpperCase();
 
   if (role === 'MANAGER') {
     if (departments.length === 0) return denyAllScope();
@@ -55,8 +82,37 @@ export function buildWorkOrderScopeWhere(actor?: UserWithPermissions | null): an
     return {};
   }
 
-  const role = (actor.customRole?.isActive === false ? 'USER' : actor.role || '').toUpperCase();
   const departments = getUserDepartments(actor);
+  const explicitScope = resolveExplicitDataScope(actor);
+
+  if (explicitScope === 'ALL') {
+    return {};
+  }
+
+  if (explicitScope === 'DEPARTMENT') {
+    if (departments.length === 0) return denyAllScope();
+    return {
+      OR: [
+        { equipment: { department: matchDepartments(departments) } },
+        { request: { department: matchDepartments(departments) } },
+        { assignedTechnician: { department: matchDepartments(departments) } },
+      ],
+    };
+  }
+
+  if (explicitScope === 'OWN') {
+    return {
+      OR: [
+        { assignedTechnicianId: actor.id },
+        { assignedTechnicianIds: { array_contains: actor.id } },
+        { supporterIds: { array_contains: actor.id } },
+        { status: 'PENDING', assignedTechnicianId: null },
+      ],
+    };
+  }
+
+  // Legacy fallback when no explicit dataScope is configured on the user/role
+  const role = (actor.customRole?.isActive === false ? 'USER' : actor.role || '').toUpperCase();
 
   if (isDepartmentManager(actor)) {
     if (departments.length === 0) return denyAllScope();

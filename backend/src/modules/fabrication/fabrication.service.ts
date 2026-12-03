@@ -1,4 +1,5 @@
 import { fabricationScope } from '../../common/auth/resource-scope';
+import { hasPermission, isGlobalAdmin } from '../../common/utils/rbac.helper';
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateFabricationDto } from './dto/create-fabrication.dto';
@@ -253,6 +254,69 @@ export class FabricationService {
 
   async update(id: string, dto: UpdateFabricationDto, user?: any) {
     const existing = await this.findOne(id);
+
+    if (user) {
+      const normalizeIds = (raw: any): string[] => {
+        if (!raw) return [];
+        if (Array.isArray(raw)) return raw.map((x) => String(x || '').trim()).filter(Boolean);
+        if (typeof raw === 'string') {
+          try {
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed.map((x) => String(x || '').trim()).filter(Boolean) : [];
+          } catch {
+            return [];
+          }
+        }
+        return [];
+      };
+
+      const isChangingPrimaryTech =
+        dto.assignedTechnicianId !== undefined &&
+        (dto.assignedTechnicianId || null) !== (existing.assignedTechnicianId || null);
+      const existingSupporterIds = normalizeIds(existing.supporterIds);
+      const nextSupporterIds = dto.supporterIds !== undefined ? normalizeIds(dto.supporterIds) : existingSupporterIds;
+      const isChangingSupporters =
+        dto.supporterIds !== undefined &&
+        JSON.stringify([...existingSupporterIds].sort()) !== JSON.stringify([...nextSupporterIds].sort());
+
+      const isReassigning = isChangingPrimaryTech || isChangingSupporters;
+      if (isReassigning && !hasPermission(user, 'fabrication:assign')) {
+        throw new ForbiddenException('Bạn không có quyền phân công hoặc đổi người phụ trách công việc gia công.');
+      }
+
+      const isAcceptanceAction =
+        dto.status === 'CLOSED' ||
+        dto.acceptanceRating !== undefined ||
+        dto.acceptedByName !== undefined;
+      if (isAcceptanceAction && !hasPermission(user, 'fabrication:close')) {
+        throw new ForbiddenException('Bạn không có quyền nghiệm thu hoặc đóng công việc gia công.');
+      }
+
+      const hasGeneralEditFields =
+        dto.title !== undefined ||
+        dto.category !== undefined ||
+        dto.priority !== undefined ||
+        dto.description !== undefined ||
+        dto.specifications !== undefined ||
+        dto.location !== undefined ||
+        dto.targetDepartment !== undefined ||
+        dto.equipmentId !== undefined ||
+        dto.plannedStartDate !== undefined ||
+        dto.plannedEndDate !== undefined ||
+        dto.actualStartDate !== undefined ||
+        dto.actualEndDate !== undefined ||
+        dto.estimatedHours !== undefined ||
+        dto.actualHours !== undefined ||
+        dto.drawings !== undefined ||
+        dto.resultImages !== undefined ||
+        dto.resultNotes !== undefined ||
+        dto.materials !== undefined ||
+        (dto.status !== undefined && dto.status !== 'CLOSED' && !isAcceptanceAction);
+
+      if (hasGeneralEditFields && !hasPermission(user, 'fabrication:edit')) {
+        throw new ForbiddenException('Bạn không có quyền cập nhật tiến độ hoặc thông tin công việc gia công.');
+      }
+    }
 
     const updateData: any = {};
 
@@ -557,7 +621,7 @@ export class FabricationService {
       throw new NotFoundException(`Không tìm thấy công việc gia công/chế tạo với mã ${orderId}`);
     }
 
-    const isAdminUser = user?.role === 'ADMIN' || (Array.isArray(user?.roles) && user.roles.includes('ADMIN'));
+    const isAdminUser = isGlobalAdmin(user);
     // Giờ công chỉ do bấm giờ tự động ghi nhận; chỉ Admin mới được nhập tay (hiệu chỉnh)
     const hoursSpent = isAdminUser ? (Number(dto.hoursSpent) || 0) : 0;
     let progressPercent = dto.progressPercent !== undefined && dto.progressPercent !== null ? Number(dto.progressPercent) : null;
@@ -640,7 +704,7 @@ export class FabricationService {
     }
 
     const isOwner = log.userId === user?.id;
-    const isAdmin = user?.role === 'ADMIN' || (Array.isArray(user?.roles) && user.roles.includes('ADMIN'));
+    const isAdmin = isGlobalAdmin(user);
 
     if (!isOwner && !isAdmin) {
       throw new ForbiddenException('Bạn chỉ có thể xóa bản ghi do chính bạn tạo ra');
@@ -878,7 +942,7 @@ export class FabricationService {
     }
 
     const isOwner = session.userId === user?.id;
-    const isAdmin = user?.role === 'ADMIN' || (Array.isArray(user?.roles) && user.roles.includes('ADMIN'));
+    const isAdmin = isGlobalAdmin(user);
     if (!isOwner && !isAdmin) {
       throw new ForbiddenException('Bạn chỉ có thể kết thúc phiên làm việc của chính mình');
     }

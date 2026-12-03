@@ -1,5 +1,5 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
-import { api } from '../services/api';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { usePermissions } from '../hooks/usePermissions';
 import { 
   Settings, Layers, MapPin, Cpu, Shield, Users, 
   ListChecks, UserCheck, Gauge, AlertTriangle, RefreshCw,
@@ -49,6 +49,7 @@ interface NavGroup {
     id: SettingsTabId;
     label: string;
     icon: LucideIcon;
+    permissions: string[];
   }[];
 }
 
@@ -60,36 +61,43 @@ const SETTINGS_GROUPS: NavGroup[] = [
         id: 'categories',
         label: 'Phân loại thiết bị',
         icon: Cpu,
+        permissions: ['settings:view', 'settings:system'],
       },
       {
         id: 'locations',
         label: 'Vị trí & Nhà xưởng',
         icon: MapPin,
+        permissions: ['settings:view', 'settings:system'],
       },
       {
         id: 'production-lines',
         label: 'Khu vực / Dây chuyền',
         icon: Layers,
+        permissions: ['settings:view', 'settings:system'],
       },
       {
         id: 'functional-unit-library',
         label: 'Thư viện Cụm chức năng',
         icon: Cpu,
+        permissions: ['settings:view', 'settings:system', 'equipment:edit'],
       },
       {
         id: 'standard-technical-specs',
         label: 'Thư viện Thông số KT',
         icon: BookOpen,
+        permissions: ['settings:view', 'settings:system'],
       },
       {
         id: 'standard-parameters',
         label: 'Thư viện Tham số Vận hành',
         icon: Gauge,
+        permissions: ['settings:view', 'settings:system'],
       },
       {
         id: 'equipment-parameters',
         label: 'Thiết lập thông số máy',
         icon: Sliders,
+        permissions: ['settings:view', 'settings:system', 'equipment:edit'],
       },
     ],
   },
@@ -100,26 +108,31 @@ const SETTINGS_GROUPS: NavGroup[] = [
         id: 'maintenance-plans',
         label: 'Kế hoạch bảo trì định kỳ',
         icon: Calendar,
+        permissions: ['settings:view', 'settings:system', 'schedules:view'],
       },
       {
         id: 'checklist-library',
         label: 'Thư viện Checklist',
         icon: ListChecks,
+        permissions: ['settings:view', 'settings:system', 'checklists:view'],
       },
       {
         id: 'utility-settings',
         label: 'Chỉ số đầu kỳ Điện & Nước',
         icon: Zap,
+        permissions: ['settings:view', 'settings:system', 'utilities:baseline'],
       },
       {
         id: 'system-settings',
         label: 'Tham số hệ thống',
         icon: Settings,
+        permissions: ['settings:view', 'settings:system'],
       },
       {
         id: 'mail-settings',
         label: 'Cấu hình Email & Nhận tin',
         icon: Mail,
+        permissions: ['settings:system'],
       },
     ],
   },
@@ -130,45 +143,53 @@ const SETTINGS_GROUPS: NavGroup[] = [
         id: 'users',
         label: 'Người dùng & Tài khoản',
         icon: Users,
+        permissions: ['settings:users', 'settings:user_perms', 'settings:merge_users'],
       },
       {
         id: 'roles',
         label: 'Quản lý Nhóm quyền',
         icon: Shield,
+        permissions: ['settings:roles'],
       },
       {
         id: 'technicians',
         label: 'Kỹ thuật viên',
         icon: UserCheck,
+        permissions: ['settings:users', 'settings:view'],
       },
       {
         id: 'connection-logs',
         label: 'Lịch sử kết nối',
         icon: Activity,
+        permissions: ['settings:view', 'settings:users'],
       },
     ],
   },
 ];
 
 export const SettingsPage: React.FC = () => {
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const { isAdmin, canAny, loading: permsLoading } = usePermissions();
   const [activeTab, setActiveTab] = useState<SettingsTabId>('categories');
 
-  useEffect(() => {
-    api.getMe()
-      .then((res: any) => {
-        const u = res?.user || res;
-        const role = u?.role?.toUpperCase();
-        if (role === 'ADMIN' || role === 'SUPER_ADMIN' || res?.permissions?.includes('ALL')) {
-          setIsAdmin(true);
-        } else {
-          setIsAdmin(false);
-        }
-      })
-      .catch(() => setIsAdmin(false));
-  }, []);
+  const visibleGroups = useMemo(() => {
+    return SETTINGS_GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => isAdmin || canAny(item.permissions)),
+    })).filter((group) => group.items.length > 0);
+  }, [isAdmin, canAny]);
 
-  if (isAdmin === null) {
+  const visibleTabIds = useMemo(
+    () => visibleGroups.flatMap((group) => group.items.map((item) => item.id)),
+    [visibleGroups],
+  );
+
+  useEffect(() => {
+    if (visibleTabIds.length > 0 && !visibleTabIds.includes(activeTab)) {
+      setActiveTab(visibleTabIds[0]);
+    }
+  }, [visibleTabIds, activeTab]);
+
+  if (permsLoading) {
     return (
       <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-secondary)' }}>
         <RefreshCw size={28} className="animate-spin" style={{ margin: '0 auto 12px auto' }} />
@@ -177,7 +198,7 @@ export const SettingsPage: React.FC = () => {
     );
   }
 
-  if (!isAdmin) {
+  if (visibleTabIds.length === 0) {
     return (
       <div style={{ padding: '24px', maxWidth: '800px', margin: '40px auto', textAlign: 'center' }}>
         <div
@@ -245,8 +266,8 @@ export const SettingsPage: React.FC = () => {
             border: '1px solid var(--border-color, #e2e8f0)',
           }}
         >
-          {SETTINGS_GROUPS.map((group, gIdx) => (
-            <div key={group.title} style={{ marginBottom: gIdx < SETTINGS_GROUPS.length - 1 ? '16px' : '0' }}>
+          {visibleGroups.map((group, gIdx) => (
+            <div key={group.title} style={{ marginBottom: gIdx < visibleGroups.length - 1 ? '16px' : '0' }}>
               <div
                 style={{
                   fontSize: '11px',

@@ -31,13 +31,13 @@ const WORK_ORDER_ACTION_PERMISSIONS: Partial<Record<string, string>> = {
   PAUSE: 'work_orders:execute',
   RESUME: 'work_orders:execute',
   COMPLETE: 'work_orders:execute',
-  ESCALATE: 'work_orders:execute',
+  ESCALATE: 'work_orders:edit',
   CLASSIFY: 'work_orders:edit',
   HANDOVER_SUBMIT: 'work_orders:execute',
   HANDOVER_ACCEPT: 'work_orders:close',
   HANDOVER_REJECT: 'work_orders:close',
-  QA_VERIFY: 'work_orders:close',
-  QA_REJECT: 'work_orders:close',
+  QA_VERIFY: 'work_orders:qa_verify',
+  QA_REJECT: 'work_orders:qa_verify',
   VERIFY: 'work_orders:close',
   CLOSE: 'work_orders:close',
   REOPEN: 'work_orders:edit',
@@ -536,7 +536,8 @@ export class WorkOrdersService implements OnModuleInit {
 
     const user = await this.prisma.user.findUnique({ where: { id: userId }, include: { customRole: true } });
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
-    if (hasPermissionContext(user) && !hasPermission(user, 'work_orders:execute')) {
+    const hasExplicitRbac = Boolean(user.customRole || user.customPermissions);
+    if (hasExplicitRbac && !hasPermission(user, 'work_orders:execute')) {
       throw new ForbiddenException('Bạn không có quyền ghi nhật ký thực hiện phiếu sửa chữa.');
     }
     await this.findOne(workOrderId, user);
@@ -546,7 +547,13 @@ export class WorkOrdersService implements OnModuleInit {
       (Array.isArray(wo.assignedTechnicianIds as any) && (wo.assignedTechnicianIds as string[]).includes(userId)) ||
       (Array.isArray(wo.supporterIds as any) && (wo.supporterIds as string[]).includes(userId));
 
-    if (wo.handlingRoute === HandlingRoute.WORKSHOP_SELF_HANDLE) {
+    if (hasExplicitRbac) {
+      const canLogAny = isGlobalAdmin(user) || hasPermission(user, 'work_orders:edit');
+      const canLogWorkshopSelf = wo.handlingRoute === HandlingRoute.WORKSHOP_SELF_HANDLE && hasPermission(user, 'work_orders:execute');
+      if (!isAssigned && !canLogAny && !canLogWorkshopSelf) {
+        throw new ForbiddenException('Bạn không phải kỹ thuật viên được phân công cho phiếu bảo trì này.');
+      }
+    } else if (wo.handlingRoute === HandlingRoute.WORKSHOP_SELF_HANDLE) {
       if (unitType !== PerformerUnitType.WORKSHOP && user.role !== 'ADMIN' && user.role !== 'MANAGER' && !isAssigned) {
         throw new ForbiddenException('Bạn không thuộc bộ phận Xưởng hoặc chưa được phân công cho WO này.');
       }
@@ -613,9 +620,17 @@ export class WorkOrdersService implements OnModuleInit {
       throw new ForbiddenException('Bạn không có quyền thực hiện thao tác này trên phiếu sửa chữa.');
     }
 
-    let resolvedActorUser = null;
+    let resolvedActorUser: any = null;
     if (actorContext?.id) {
-      resolvedActorUser = await this.prisma.user.findUnique({ where: { id: actorContext.id } });
+      resolvedActorUser = await this.prisma.user.findUnique({
+        where: { id: actorContext.id },
+        include: { customRole: true },
+      });
+    }
+
+    const effectiveActor = resolvedActorUser || actorContext;
+    if (requiredPermission && effectiveActor && (effectiveActor.customRole || effectiveActor.customPermissions) && !hasPermission(effectiveActor, requiredPermission)) {
+      throw new ForbiddenException('Bạn không có quyền thực hiện thao tác này trên phiếu sửa chữa.');
     }
 
     const updatedWo = await this.prisma.$transaction(async (tx) => {
@@ -631,35 +646,50 @@ export class WorkOrdersService implements OnModuleInit {
 
       WorkOrderStateMachine.assertTransition(wo.status as WorkOrderStatus, targetStatus);
 
-      if (actorContext && actorContext.role !== 'ADMIN' && actorContext.role !== 'MANAGER') {
+      if (actorContext) {
         const user = resolvedActorUser;
-        if (!user) throw new NotFoundException('Không tìm thấy người dùng');
-        const unitType = this.getPerformerUnitType(user);
-
+        const hasExplicitRbac = Boolean(user && (user.customRole || user.customPermissions));
         const isAssigned = wo.assignedTechnicianId === actorContext.id ||
           (Array.isArray(wo.assignedTechnicianIds as any) && (wo.assignedTechnicianIds as string[]).includes(actorContext.id)) ||
           (Array.isArray(wo.supporterIds as any) && (wo.supporterIds as string[]).includes(actorContext.id));
 
-        if (wo.handlingRoute === HandlingRoute.WORKSHOP_SELF_HANDLE) {
-          const isAllowedSelf = unitType === PerformerUnitType.WORKSHOP ||
-            isAssigned ||
-            actionName === 'QA_VERIFY' || actionName === 'QA_REJECT' ||
-            actionName === 'HANDOVER_ACCEPT' || actionName === 'HANDOVER_REJECT';
-          if (!isAllowedSelf) {
-            throw new ForbiddenException('Bạn không thuộc Xưởng hoặc không được giao xử lý WO này.');
+        if (hasExplicitRbac) {
+          const isNonExecutionAction = [
+            'QA_VERIFY', 'QA_REJECT', 'VERIFY',
+            'HANDOVER_ACCEPT', 'HANDOVER_REJECT',
+            'ESCALATE', 'CLASSIFY', 'ASSIGN', 'CLOSE', 'REOPEN',
+          ].includes(actionName);
+          const canExecuteAny = isGlobalAdmin(user) || hasPermission(user, 'work_orders:edit');
+          const canExecuteWorkshopSelf = wo.handlingRoute === HandlingRoute.WORKSHOP_SELF_HANDLE && hasPermission(user, 'work_orders:execute');
+
+          if (!isNonExecutionAction && !isAssigned && !canExecuteAny && !canExecuteWorkshopSelf) {
+            throw new ForbiddenException('Bạn không được phân công thực hiện phiếu bảo trì này.');
           }
-        } else {
-          const isQaAction = actionName === 'QA_VERIFY' || actionName === 'QA_REJECT' || actionName === 'VERIFY';
-          const isHandoverAction = actionName === 'HANDOVER_ACCEPT' || actionName === 'HANDOVER_REJECT';
-          const isTechnicalOrMaintenance = unitType === PerformerUnitType.TECHNICAL || unitType === PerformerUnitType.MAINTENANCE;
-          if (!isAssigned &&
-            !isTechnicalOrMaintenance &&
-            actionName !== 'ESCALATE' &&
-            actionName !== 'CLASSIFY' &&
-            actionName !== 'ASSIGN' &&
-            !isHandoverAction &&
-            !isQaAction) {
-            throw new ForbiddenException('Bạn không phải Cơ điện được phân công cho WO này.');
+        } else if (actorContext.role !== 'ADMIN' && actorContext.role !== 'MANAGER') {
+          if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+          const unitType = this.getPerformerUnitType(user);
+
+          if (wo.handlingRoute === HandlingRoute.WORKSHOP_SELF_HANDLE) {
+            const isAllowedSelf = unitType === PerformerUnitType.WORKSHOP ||
+              isAssigned ||
+              actionName === 'QA_VERIFY' || actionName === 'QA_REJECT' ||
+              actionName === 'HANDOVER_ACCEPT' || actionName === 'HANDOVER_REJECT';
+            if (!isAllowedSelf) {
+              throw new ForbiddenException('Bạn không thuộc Xưởng hoặc không được giao xử lý WO này.');
+            }
+          } else {
+            const isQaAction = actionName === 'QA_VERIFY' || actionName === 'QA_REJECT' || actionName === 'VERIFY';
+            const isHandoverAction = actionName === 'HANDOVER_ACCEPT' || actionName === 'HANDOVER_REJECT';
+            const isTechnicalOrMaintenance = unitType === PerformerUnitType.TECHNICAL || unitType === PerformerUnitType.MAINTENANCE;
+            if (!isAssigned &&
+              !isTechnicalOrMaintenance &&
+              actionName !== 'ESCALATE' &&
+              actionName !== 'CLASSIFY' &&
+              actionName !== 'ASSIGN' &&
+              !isHandoverAction &&
+              !isQaAction) {
+              throw new ForbiddenException('Bạn không phải Cơ điện được phân công cho WO này.');
+            }
           }
         }
       }
@@ -1224,12 +1254,19 @@ export class WorkOrdersService implements OnModuleInit {
     const actorId = actorContext?.id;
     if (!actorId) throw new BadRequestException('Yêu cầu định danh người thực hiện phân loại');
 
-    const user = await this.prisma.user.findUnique({ where: { id: actorId } });
+    const user = await this.prisma.user.findUnique({ where: { id: actorId }, include: { customRole: true } });
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
-    const unitType = this.getPerformerUnitType(user);
+    const hasExplicitRbac = Boolean(user.customRole || user.customPermissions);
 
-    if (unitType !== PerformerUnitType.TECHNICAL && user.role !== 'ADMIN' && user.role !== 'MANAGER' && !user.department?.toLowerCase().includes('xưởng')) {
-      throw new ForbiddenException('Bạn không có quyền thực hiện phân loại Work Order này.');
+    if (hasExplicitRbac) {
+      if (!isGlobalAdmin(user) && !hasPermission(user, 'work_orders:edit')) {
+        throw new ForbiddenException('Bạn không có quyền thực hiện phân loại Work Order này.');
+      }
+    } else {
+      const unitType = this.getPerformerUnitType(user);
+      if (unitType !== PerformerUnitType.TECHNICAL && user.role !== 'ADMIN' && user.role !== 'MANAGER' && !user.department?.toLowerCase().includes('xưởng')) {
+        throw new ForbiddenException('Bạn không có quyền thực hiện phân loại Work Order này.');
+      }
     }
 
     const wo = await this.prisma.workOrder.findUnique({ where: { id } });
@@ -1259,16 +1296,20 @@ export class WorkOrdersService implements OnModuleInit {
     );
   }
 
-  async assignExecutor(id: string, dto: AssignWorkOrderDto, actorContext?: { id: string; role: string }) {
-    if (actorContext && actorContext.role !== 'ADMIN' && actorContext.role !== 'MANAGER') {
-      const user = await this.prisma.user.findUnique({ where: { id: actorContext.id } });
-      if (!user) {
+  async assignExecutor(id: string, dto: AssignWorkOrderDto, actorContext?: UserWithPermissions & { id: string; role: string }) {
+    if (actorContext) {
+      let actor: UserWithPermissions | null = actorContext;
+      if (actorContext.customRole === undefined && actorContext.customPermissions === undefined) {
+        actor = await this.prisma.user.findUnique({
+          where: { id: actorContext.id },
+          include: { customRole: true },
+        });
+      }
+      if (!actor) {
         throw new ForbiddenException('Người dùng không tồn tại.');
       }
-      const isTech = this.getPerformerUnitType(user) === PerformerUnitType.TECHNICAL;
-      const isWorkshop = this.getPerformerUnitType(user) === PerformerUnitType.WORKSHOP;
-      if (!isTech && !isWorkshop) {
-        throw new ForbiddenException('Bạn không có quyền phân công người thực hiện cho phiếu bảo trì này.');
+      if (!hasPermission(actor, 'work_orders:assign')) {
+        throw new ForbiddenException('Bạn không có quyền phân công hoặc đổi người phụ trách cho phiếu bảo trì này.');
       }
     }
 

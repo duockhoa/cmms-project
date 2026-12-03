@@ -40,6 +40,7 @@ export const UsersSettingsTab: React.FC = () => {
     managedDepartments: '',
     role: 'USER',
     roleId: '',
+    dataScopeOverride: '',
     specialty: '',
     isActive: true,
   });
@@ -124,6 +125,7 @@ export const UsersSettingsTab: React.FC = () => {
   };
 
   const handleOpenAdd = () => {
+    setSelectedUser(null);
     setUserForm({
       name: '',
       email: '',
@@ -131,6 +133,7 @@ export const UsersSettingsTab: React.FC = () => {
       managedDepartments: '',
       role: 'USER',
       roleId: '',
+      dataScopeOverride: '',
       specialty: '',
       isActive: true,
     });
@@ -149,6 +152,7 @@ export const UsersSettingsTab: React.FC = () => {
       managedDepartments: managedList,
       role: user.role || 'USER',
       roleId: user.roleId || '',
+      dataScopeOverride: user.dataScopeOverride || '',
       specialty: user.specialty || '',
       isActive: user.isActive !== undefined ? user.isActive : true,
     });
@@ -423,24 +427,40 @@ export const UsersSettingsTab: React.FC = () => {
                           )}
                         </div>
 
-                        {getCustomPermsCount(u) > 0 && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <span 
-                              className="badge" 
-                              style={{ 
-                                fontSize: '10.5px', 
-                                backgroundColor: '#dbeafe', 
-                                color: '#1d4ed8', 
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '3px'
-                              }}
-                              onClick={() => setPermissionsModalUser(u)}
-                              title="Nhấn để xem & chỉnh sửa quyền riêng"
-                            >
-                              <Key size={10} /> +{getCustomPermsCount(u)} quyền riêng
-                            </span>
+                        {(getCustomPermsCount(u) > 0 || u.dataScopeOverride) && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                            {getCustomPermsCount(u) > 0 && (
+                              <span 
+                                className="badge" 
+                                style={{ 
+                                  fontSize: '10.5px', 
+                                  backgroundColor: '#dbeafe', 
+                                  color: '#1d4ed8', 
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '3px'
+                                }}
+                                onClick={() => setPermissionsModalUser(u)}
+                                title="Nhấn để xem & chỉnh sửa quyền riêng"
+                              >
+                                <Key size={10} /> +{getCustomPermsCount(u)} quyền riêng
+                              </span>
+                            )}
+                            {u.dataScopeOverride && (
+                              <span
+                                className="badge"
+                                style={{
+                                  fontSize: '10.5px',
+                                  backgroundColor: '#ecfdf5',
+                                  color: '#047857',
+                                  border: '1px solid #a7f3d0',
+                                }}
+                                title="Phạm vi dữ liệu riêng (ghi đè phạm vi từ Nhóm quyền)"
+                              >
+                                Phạm vi: {u.dataScopeOverride === 'ALL' ? 'Toàn nhà máy' : u.dataScopeOverride === 'DEPARTMENT' ? 'Phòng ban' : 'Cá nhân'}
+                              </span>
+                            )}
                           </div>
                         )}
                       </div>
@@ -608,6 +628,22 @@ export const UsersSettingsTab: React.FC = () => {
                 {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="form-label" style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}>
+              Phạm vi dữ liệu riêng (Data Scope Override)
+            </label>
+            <select
+              className="form-input"
+              value={userForm.dataScopeOverride}
+              onChange={e => setUserForm({ ...userForm, dataScopeOverride: e.target.value })}
+            >
+              <option value="">-- Kế thừa từ Nhóm quyền --</option>
+              <option value="ALL">Toàn nhà máy (ALL)</option>
+              <option value="DEPARTMENT">Theo phòng ban &amp; kiêm nhiệm (DEPARTMENT)</option>
+              <option value="OWN">Chỉ việc cá nhân / được giao (OWN)</option>
+            </select>
           </div>
 
           <div>

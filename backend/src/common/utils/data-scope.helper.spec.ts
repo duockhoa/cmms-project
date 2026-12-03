@@ -1,6 +1,13 @@
 import { ALL_PERMISSION_CODES } from '../constants/permissions.registry';
 import { buildRequestScopeWhere, buildWorkOrderScopeWhere } from './data-scope.helper';
-import { isGlobalAdmin, UserWithPermissions } from './rbac.helper';
+import {
+  hasPermission,
+  isGlobalAdmin,
+  resetRbacFallbackConfig,
+  resolveDataScope,
+  setRbacFallbackConfig,
+  UserWithPermissions,
+} from './rbac.helper';
 
 const actor = (overrides: Partial<UserWithPermissions> = {}): UserWithPermissions => ({
   id: 'user-1',
@@ -85,6 +92,51 @@ describe('data scope helpers', () => {
         { supporterIds: { array_contains: 'user-1' } },
         { status: 'PENDING', assignedTechnicianId: null },
       ],
+    });
+  });
+
+  describe('explicit Role.dataScope, User.dataScopeOverride and configurable RBAC fallback', () => {
+    afterEach(() => {
+      resetRbacFallbackConfig();
+    });
+
+    it('grants plant-wide scope to non-admin role configured with dataScope=ALL', () => {
+      const qaUser = actor({
+        role: 'USER',
+        department: 'QA',
+        customRole: { id: 'r-qa', name: 'QA', isActive: true, permissions: '["work_orders:view","work_orders:qa_verify"]', dataScope: 'ALL' },
+      });
+      expect(resolveDataScope(qaUser)).toBe('ALL');
+      expect(buildRequestScopeWhere(qaUser)).toEqual({});
+      expect(buildWorkOrderScopeWhere(qaUser)).toEqual({});
+    });
+
+    it('lets user.dataScopeOverride take precedence over customRole.dataScope', () => {
+      const overridden = actor({
+        role: 'USER',
+        department: 'PX2',
+        dataScopeOverride: 'OWN',
+        customRole: { id: 'r-all', name: 'Planner', isActive: true, permissions: '["requests:view"]', dataScope: 'ALL' },
+      });
+      expect(resolveDataScope(overridden)).toBe('OWN');
+      expect(buildRequestScopeWhere(overridden)).toEqual({ reporterId: 'user-1' });
+    });
+
+    it('applies configured default unassigned role and can disable legacy role fallback', () => {
+      const legacyTech = actor({ role: 'TECHNICIAN' });
+      expect(hasPermission(legacyTech, 'work_orders:execute')).toBe(true);
+
+      setRbacFallbackConfig({ legacyRoleFallbackEnabled: false, defaultRolePermissions: [], defaultRoleDataScope: null });
+      expect(hasPermission(legacyTech, 'work_orders:execute')).toBe(false);
+
+      setRbacFallbackConfig({
+        legacyRoleFallbackEnabled: false,
+        defaultRolePermissions: ['equipment:view', 'requests:create'],
+        defaultRoleDataScope: 'DEPARTMENT',
+      });
+      expect(hasPermission(legacyTech, 'equipment:view')).toBe(true);
+      expect(hasPermission(legacyTech, 'work_orders:execute')).toBe(false);
+      expect(resolveDataScope(legacyTech)).toBe('DEPARTMENT');
     });
   });
 });

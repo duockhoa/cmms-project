@@ -1,5 +1,58 @@
 import { ALL_PERMISSION_CODES } from '../constants/permissions.registry';
 
+export type DataScopeLevel = 'ALL' | 'DEPARTMENT' | 'OWN';
+
+export const VALID_DATA_SCOPES: readonly DataScopeLevel[] = ['ALL', 'DEPARTMENT', 'OWN'] as const;
+
+export function normalizeDataScope(raw?: string | null): DataScopeLevel | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const upper = raw.trim().toUpperCase();
+  if (upper === 'ALL' || upper === 'DEPARTMENT' || upper === 'OWN') {
+    return upper;
+  }
+  return null;
+}
+
+export interface RbacFallbackRuntimeConfig {
+  legacyRoleFallbackEnabled: boolean;
+  defaultRolePermissions: string[];
+  defaultRoleDataScope: DataScopeLevel | null;
+}
+
+let rbacFallbackConfig: RbacFallbackRuntimeConfig = {
+  legacyRoleFallbackEnabled: true,
+  defaultRolePermissions: [],
+  defaultRoleDataScope: null,
+};
+
+export function setRbacFallbackConfig(next: Partial<RbacFallbackRuntimeConfig>) {
+  rbacFallbackConfig = {
+    legacyRoleFallbackEnabled:
+      typeof next.legacyRoleFallbackEnabled === 'boolean'
+        ? next.legacyRoleFallbackEnabled
+        : rbacFallbackConfig.legacyRoleFallbackEnabled,
+    defaultRolePermissions: Array.isArray(next.defaultRolePermissions)
+      ? next.defaultRolePermissions.filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
+      : rbacFallbackConfig.defaultRolePermissions,
+    defaultRoleDataScope:
+      next.defaultRoleDataScope !== undefined
+        ? normalizeDataScope(next.defaultRoleDataScope)
+        : rbacFallbackConfig.defaultRoleDataScope,
+  };
+}
+
+export function getRbacFallbackConfig(): RbacFallbackRuntimeConfig {
+  return { ...rbacFallbackConfig, defaultRolePermissions: [...rbacFallbackConfig.defaultRolePermissions] };
+}
+
+export function resetRbacFallbackConfig() {
+  rbacFallbackConfig = {
+    legacyRoleFallbackEnabled: true,
+    defaultRolePermissions: [],
+    defaultRoleDataScope: null,
+  };
+}
+
 export interface UserWithPermissions {
   id: string;
   name?: string | null;
@@ -8,11 +61,13 @@ export interface UserWithPermissions {
   accessBlocked?: boolean;
   department?: string | null;
   managedDepartments?: string | string[] | null;
+  dataScopeOverride?: DataScopeLevel | string | null;
   customRole?: {
     id?: string;
     isActive?: boolean;
     name?: string;
     permissions?: string | string[] | null;
+    dataScope?: DataScopeLevel | string | null;
   } | null;
   customPermissions?: string | string[] | null;
 }
@@ -121,28 +176,72 @@ export function extractEffectivePermissions(user: UserWithPermissions | null | u
     perms.add('*');
   }
 
-  // Backward compatibility: If user has no customRole/customPermissions, fallback to standard role permissions
+  // Configurable default Role or legacy fallback when user has no customRole / customPermissions
   if (!user.customRole && !user.customPermissions && perms.size === 0) {
-    if (user.role === 'TECHNICIAN') {
-      perms.add('work_orders:view');
-      perms.add('work_orders:execute');
-      perms.add('requests:view');
-      perms.add('requests:create');
-      perms.add('equipment:view');
-      perms.add('checklists:view');
-      perms.add('checklists:execute');
-    } else if (user.role === 'MANAGER') {
-      perms.add('work_orders:view');
-      perms.add('work_orders:assign');
-      perms.add('work_orders:close');
-      perms.add('requests:view');
-      perms.add('requests:approve');
-      perms.add('requests:reject');
-      perms.add('equipment:view');
+    if (rbacFallbackConfig.defaultRolePermissions.length > 0) {
+      for (const perm of rbacFallbackConfig.defaultRolePermissions) {
+        perms.add(perm);
+      }
+    } else if (rbacFallbackConfig.legacyRoleFallbackEnabled) {
+      if (user.role === 'TECHNICIAN') {
+        perms.add('work_orders:view');
+        perms.add('work_orders:execute');
+        perms.add('requests:view');
+        perms.add('requests:create');
+        perms.add('equipment:view');
+        perms.add('checklists:view');
+        perms.add('checklists:execute');
+      } else if (user.role === 'MANAGER') {
+        perms.add('work_orders:view');
+        perms.add('work_orders:assign');
+        perms.add('work_orders:close');
+        perms.add('requests:view');
+        perms.add('requests:approve');
+        perms.add('requests:reject');
+        perms.add('equipment:view');
+      }
     }
   }
 
   return perms;
+}
+
+/**
+ * Trả về mức phạm vi dữ liệu (Data Scope) được cấu hình tường minh trên User / Role / Default Role.
+ * Trả về `null` nếu chưa cấu hình rõ để caller dùng fallback tương thích ngược.
+ */
+export function resolveExplicitDataScope(user?: UserWithPermissions | null): DataScopeLevel | null {
+  if (!user || user.isActive === false || user.accessBlocked) return null;
+  if (isGlobalAdmin(user)) return 'ALL';
+
+  const userOverride = normalizeDataScope(user.dataScopeOverride);
+  if (userOverride) return userOverride;
+
+  if (user.customRole?.isActive !== false) {
+    const roleScope = normalizeDataScope(user.customRole?.dataScope);
+    if (roleScope) return roleScope;
+  }
+
+  if (!user.customRole && rbacFallbackConfig.defaultRoleDataScope) {
+    return rbacFallbackConfig.defaultRoleDataScope;
+  }
+
+  return null;
+}
+
+/**
+ * Xác định mức phạm vi dữ liệu hiệu lực (ALL | DEPARTMENT | OWN) cho người dùng.
+ * Ưu tiên cấu hình tường minh (user override -> customRole -> default role), fallback theo vai trò cũ nếu chưa cấu hình.
+ */
+export function resolveDataScope(user?: UserWithPermissions | null): DataScopeLevel {
+  const explicit = resolveExplicitDataScope(user);
+  if (explicit) return explicit;
+
+  const role = (user?.customRole?.isActive === false ? 'USER' : user?.role || '').toUpperCase();
+  if (role === 'ADMIN' || role === 'SUPER_ADMIN') return 'ALL';
+  if (role === 'MANAGER') return 'DEPARTMENT';
+  if (role === 'TECHNICIAN') return 'OWN';
+  return getUserDepartments(user).length > 0 ? 'DEPARTMENT' : 'OWN';
 }
 
 /**

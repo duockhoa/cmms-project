@@ -132,7 +132,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       isActive: dbUser.isActive, accessBlocked: dbUser.accessBlocked || false,
       managedDepartments: dbUser.managedDepartments || null,
       roleId: dbUser.roleId || null, customRole: dbUser.customRole || null,
-      customPermissions: dbUser.customPermissions || null, identity,
+      customPermissions: dbUser.customPermissions || null,
+      dataScopeOverride: dbUser.dataScopeOverride || null,
+      identity,
       localUser: dbUser,
     };
   }

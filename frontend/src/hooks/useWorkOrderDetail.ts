@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../services/api';
 import { useToast } from '../components/common/Toast';
-import { getPerformerUnitType } from '../components/work-orders/detail/workOrderDetail.utils';
+import { usePermissions } from './usePermissions';
 
 interface UseWorkOrderDetailOptions {
   workOrderId: string;
@@ -87,7 +87,7 @@ export const useWorkOrderDetail = ({
   const [isStopSessionOpen, setIsStopSessionOpen] = useState(false);
   const [sessionLoading, setSessionLoading] = useState(false);
 
-  const userUnitType = getPerformerUnitType(currentUser);
+  const { can, isAdmin } = usePermissions();
 
   const loadSessionsData = async (woId: string) => {
     try {
@@ -242,19 +242,15 @@ export const useWorkOrderDetail = ({
     }
   }, [workOrderId]);
 
-  // Permission Checks: hỗ trợ cả assignedTechnicianId, assignedTechnicianIds, supporterIds
+  // Permission Checks: thuần RBAC + phân công thực tế (hỗ trợ assignedTechnicianId, assignedTechnicianIds, supporterIds)
   const isAssigned = wo?.assignedTechnicianId === currentUser?.id ||
     (Array.isArray(wo?.assignedTechnicianIds) && wo?.assignedTechnicianIds.includes(currentUser?.id)) ||
     (Array.isArray(wo?.supporterIds) && wo?.supporterIds.includes(currentUser?.id));
-  const isManagerOrAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'MANAGER';
-  const isQA = isManagerOrAdmin ||
-    (currentUser?.department || '').toLowerCase().includes('qa') ||
-    (currentUser?.department || '').toLowerCase().includes('chất lượng') ||
-    (currentUser?.department || '').toLowerCase().includes('quality');
-  const isWorkshopUser = userUnitType === 'WORKSHOP' || isManagerOrAdmin;
+  const canExecute = can('work_orders:execute');
+  const canEdit = can('work_orders:edit');
 
   // Can execute standard repair logs
-  const canModify = isAssigned || isManagerOrAdmin || (wo?.handlingRoute === 'WORKSHOP_SELF_HANDLE' && userUnitType === 'WORKSHOP');
+  const canModify = isAssigned || isAdmin || canEdit || (wo?.handlingRoute === 'WORKSHOP_SELF_HANDLE' && canExecute);
 
   // Upload handler helper
   const uploadPhotos = async (files: FileList | File[], logId: string, category: 'BEFORE' | 'DURING' | 'AFTER' | 'OTHER') => {
@@ -735,7 +731,7 @@ export const useWorkOrderDetail = ({
     handleEscalateSubmit, handleLogSubmit, handlePauseSubmit, handleQaRejectSubmit,
     handleQaVerifySubmit, handleRejectHandoverSubmit, handleResume, handleStart,
     handleWorkshopAcceptSubmit, isAssignExecutorOpen, isClassifyOpen, isCompleteFormOpen,
-    isEscalateOpen, isLogFormOpen, isAssessmentModalOpen, setIsAssessmentModalOpen, isManagerOrAdmin, isPauseFormOpen, isQA,
+    isEscalateOpen, isLogFormOpen, isAssessmentModalOpen, setIsAssessmentModalOpen, isPauseFormOpen,
     isQaAcceptOpen, isQaRejectOpen, isRejectHandoverOpen, isWorkshopAcceptOpen,
     lineClearanceResult, loading, logAdjustReason, logAdjustTargetId, logContent,
     logNotes, logPhotoCategory, logPhotos, logResult, logs, pauseReason, qaComment,
@@ -750,7 +746,7 @@ export const useWorkOrderDetail = ({
     setLogAdjustTargetId, setLogContent, setLogNotes, setLogPhotoCategory,
     setLogPhotos, setLogResult, setPauseReason, setQaComment, setQaRejectReason,
     setRejectHandoverReason, setTestRunResult, setWorkshopComment, targetDeptLabel,
-    testRunResult, userUnitType, wo, workshopComment,
+    testRunResult, wo, workshopComment,
     // Work Sessions
     mySession, sessionList, isStopSessionOpen, sessionLoading,
     handleStartSession, handleOpenStopSession, handleCloseStopSession, handleStopSessionSubmit,
