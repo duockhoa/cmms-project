@@ -5,6 +5,10 @@ import { useOperationLogForm } from '../hooks/useOperationLogForm';
 import { OperationLogQrScanner } from '../components/operation-logs/OperationLogQrScanner';
 import { OperationLogInputForm } from '../components/operation-logs/OperationLogInputForm';
 import { OeeShiftInputForm } from '../components/operation-logs/OeeShiftInputForm';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 export function OperationLogFormPage() {
   const [searchParams] = useSearchParams();
@@ -48,133 +52,80 @@ export function OperationLogFormPage() {
 
   if (loading) {
     return (
-      <div style={{ textAlign: 'center', padding: '80px 20px', color: 'var(--text-secondary)' }}>
-        <RefreshCw size={32} className="animate-spin" style={{ margin: '0 auto 12px auto' }} />
-        <div style={{ fontSize: '14px' }}>Đang nạp thông số thiết bị từ hệ thống...</div>
+      <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
+        <RefreshCw className="h-7 w-7 animate-spin text-primary" />
+        <span className="text-sm">Đang nạp thông số thiết bị...</span>
       </div>
     );
   }
 
   if (!equipment) {
     return (
-      <div style={{ maxWidth: '640px', margin: '40px auto', padding: '0 20px' }}>
-        <div className="card" style={{ padding: '32px', textAlign: 'center' }}>
-          <AlertTriangle size={36} color="var(--danger, #dc2626)" style={{ margin: '0 auto 12px auto' }} />
-          <h3 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
-            Không tìm thấy thiết bị
-          </h3>
-          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
-            Mã QR hoặc đường dẫn thiết bị không tồn tại trong hệ thống.
-          </p>
-          <button className="btn btn-secondary" onClick={() => navigate('/operation-logs')}>
-            <ArrowLeft size={15} /> Quay lại Sổ vận hành
-          </button>
-        </div>
+      <div className="mx-auto my-10 max-w-xl px-4">
+        <Card>
+          <CardContent className="p-8 text-center space-y-3">
+            <AlertTriangle className="mx-auto h-9 w-9 text-destructive" />
+            <h3 className="text-base font-bold text-foreground">Không tìm thấy thiết bị</h3>
+            <p className="text-xs text-muted-foreground">
+              Mã QR hoặc đường dẫn thiết bị không tồn tại trong hệ thống.
+            </p>
+            <Button variant="outline" onClick={() => navigate('/operation-logs')} className="gap-1.5">
+              <ArrowLeft className="h-4 w-4" /> Quay lại Sổ vận hành
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div style={{ maxWidth: '720px', margin: '30px auto', padding: '0 16px' }}>
-      <button
+    <div className="mx-auto my-6 max-w-2xl px-4 space-y-4">
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={() => navigate(-1)}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          background: 'none',
-          border: 'none',
-          color: 'var(--text-secondary, #64748b)',
-          fontSize: '13px',
-          fontWeight: 600,
-          cursor: 'pointer',
-          marginBottom: '16px',
-          padding: 0,
-        }}
+        className="gap-1.5 px-2 text-muted-foreground"
       >
-        <ArrowLeft size={16} /> Quay lại
-      </button>
+        <ArrowLeft className="h-4 w-4" /> Quay lại
+      </Button>
 
       {!isVerified && modeParam !== 'oee' ? (
-        <OperationLogQrScanner
-          equipment={equipment}
-          scanError={scanError}
-        />
+        <OperationLogQrScanner equipment={equipment} scanError={scanError} />
       ) : (
-        <>
-          {/* Thanh chuyển đổi giữa Ghi nhận OEE Ca sản xuất và Thông số Kỹ thuật */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '8px',
-              padding: '6px',
-              backgroundColor: '#e2e8f0',
-              borderRadius: '10px',
-              marginBottom: '16px',
-            }}
-          >
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-muted p-1">
             <button
               type="button"
               onClick={() => setActiveFormTab('OEE')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                padding: '10px 14px',
-                borderRadius: '8px',
-                border: 'none',
-                fontWeight: 700,
-                fontSize: '13px',
-                cursor: 'pointer',
-                backgroundColor: activeFormTab === 'OEE' ? '#2563eb' : 'transparent',
-                color: activeFormTab === 'OEE' ? '#ffffff' : '#475569',
-                boxShadow: activeFormTab === 'OEE' ? '0 2px 8px rgba(37, 99, 235, 0.25)' : 'none',
-                transition: 'all 0.15s ease',
-              }}
+              className={cn(
+                'flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs sm:text-sm font-semibold transition-all',
+                activeFormTab === 'OEE'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
             >
-              <Gauge size={16} />
-              <span>Ghi nhận OEE theo ca</span>
+              <Gauge className="h-4 w-4" />
+              <span>Ghi nhận OEE ca</span>
               {equipment.isCritical && (
-                <span
-                  style={{
-                    fontSize: '10px',
-                    padding: '1px 6px',
-                    borderRadius: '999px',
-                    backgroundColor: activeFormTab === 'OEE' ? '#fde047' : '#fef08a',
-                    color: '#854d0e',
-                    fontWeight: 800,
-                  }}
-                >
+                <Badge variant="warning" className="text-[10px] px-1.5 py-0">
                   Trọng yếu
-                </span>
+                </Badge>
               )}
             </button>
 
             <button
               type="button"
               onClick={() => setActiveFormTab('PARAMS')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                padding: '10px 14px',
-                borderRadius: '8px',
-                border: 'none',
-                fontWeight: 700,
-                fontSize: '13px',
-                cursor: 'pointer',
-                backgroundColor: activeFormTab === 'PARAMS' ? '#ffffff' : 'transparent',
-                color: activeFormTab === 'PARAMS' ? '#0f172a' : '#475569',
-                boxShadow: activeFormTab === 'PARAMS' ? '0 1px 4px rgba(0, 0, 0, 0.08)' : 'none',
-                transition: 'all 0.15s ease',
-              }}
+              className={cn(
+                'flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs sm:text-sm font-semibold transition-all',
+                activeFormTab === 'PARAMS'
+                  ? 'bg-card text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
             >
-              <Sliders size={16} />
-              <span>Thông số Kỹ thuật ({parameters.length})</span>
+              <Sliders className="h-4 w-4" />
+              <span>Thông số ({parameters.length})</span>
             </button>
           </div>
 
@@ -209,7 +160,7 @@ export function OperationLogFormPage() {
               cancelReorder={cancelReorder}
             />
           )}
-        </>
+        </div>
       )}
     </div>
   );

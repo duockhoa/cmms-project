@@ -1,10 +1,23 @@
 import React from 'react';
-import { Plus, Search, Eye, FileDown } from 'lucide-react';
+import { Plus, Eye } from 'lucide-react';
 import { TableSkeleton } from '../common/Skeleton';
-import { EmptyState } from '../common/EmptyState';
+import { EmptyState, FilterBar, SearchInput } from '../common';
+import { Pagination } from '../common/Pagination';
 import { useInventoryReceipts } from '../../hooks/useInventoryReceipts';
 import { CreateReceiptModal } from './modals/CreateReceiptModal';
 import { ReceiptDetailModal } from './modals/ReceiptDetailModal';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface ReceiptsTabProps {
   inventoryItems?: any[];
@@ -40,198 +53,120 @@ export const ReceiptsTab: React.FC<ReceiptsTabProps> = ({ onRefreshInventory }) 
   } = useInventoryReceipts(onRefreshInventory);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      {/* Action & Filter Bar */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
+    <div className="space-y-4">
+      <FilterBar
+        hasActiveFilters={Boolean(search || startDate || endDate)}
+        onReset={resetFilters}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', width: '260px' }}>
-            <Search
-              size={15}
-              style={{ position: 'absolute', left: '10px', top: '10px', color: '#94a3b8' }}
-            />
-            <input
-              type="text"
-              className="form-input"
-              style={{ paddingLeft: '32px', height: '36px', fontSize: '13px' }}
-              placeholder="Tìm theo mã phiếu, NCC, hóa đơn..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <input
-              type="date"
-              className="form-input"
-              style={{ height: '36px', fontSize: '12.5px', width: '135px' }}
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              title="Từ ngày"
-            />
-            <span style={{ color: '#94a3b8' }}>-</span>
-            <input
-              type="date"
-              className="form-input"
-              style={{ height: '36px', fontSize: '12.5px', width: '135px' }}
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              title="Đến ngày"
-            />
-          </div>
-
-          {(search || startDate || endDate) && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={resetFilters}
-            >
-              Đặt lại
-            </button>
-          )}
+        <div className="w-full sm:w-[260px]">
+          <SearchInput
+            placeholder="Tìm mã phiếu, NCC, hóa đơn..."
+            value={search}
+            onChange={setSearch}
+          />
         </div>
 
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={openCreateModal}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}
-        >
-          <Plus size={16} /> Tạo phiếu nhập kho
-        </button>
-      </div>
+        <div className="flex items-center gap-1.5">
+          <Input
+            type="date"
+            className="w-36 h-9 text-xs"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            title="Từ ngày"
+          />
+          <span className="text-muted-foreground">-</span>
+          <Input
+            type="date"
+            className="w-36 h-9 text-xs"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            title="Đến ngày"
+          />
+        </div>
 
-      {/* Receipts Table */}
-      <div className="table-wrapper">
-        <table className="custom-table">
-          <thead>
-            <tr>
-              <th style={{ width: '140px' }}>Mã phiếu</th>
-              <th style={{ width: '120px' }}>Ngày nhập</th>
-              <th style={{ minWidth: '180px' }}>Nhà cung cấp</th>
-              <th style={{ width: '130px' }}>Số hóa đơn</th>
-              <th style={{ width: '110px', textAlign: 'center' }}>Số mặt hàng</th>
-              <th style={{ width: '140px', textAlign: 'right' }}>Tổng tiền (VNĐ)</th>
-              <th style={{ width: '150px' }}>Người lập phiếu</th>
-              <th style={{ width: '90px', textAlign: 'center' }}>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Button onClick={openCreateModal} className="gap-1.5 ml-auto">
+          <Plus className="h-4 w-4" /> Tạo phiếu nhập kho
+        </Button>
+      </FilterBar>
+
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="w-[140px]">Mã phiếu</TableHead>
+              <TableHead className="w-[115px]">Ngày nhập</TableHead>
+              <TableHead>Nhà cung cấp</TableHead>
+              <TableHead>Số hóa đơn</TableHead>
+              <TableHead className="text-center">Số mặt hàng</TableHead>
+              <TableHead className="text-right">Tổng tiền</TableHead>
+              <TableHead>Người lập</TableHead>
+              <TableHead className="w-[85px] text-center">Thao tác</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loading ? (
               <TableSkeleton rows={5} columns={8} />
             ) : receipts.length === 0 ? (
               <EmptyState
                 colSpan={8}
                 title="Chưa có phiếu nhập kho nào"
-                description="Bấm 'Tạo phiếu nhập kho' để nhập hàng mới theo lô từ Nhà cung cấp."
+                description="Bấm 'Tạo phiếu nhập kho' để nhập hàng mới từ Nhà cung cấp."
                 compact
                 minHeight={180}
               />
             ) : (
               receipts.map((rc) => (
-                <tr key={rc.id}>
-                  <td style={{ fontWeight: 700, fontFamily: 'monospace', color: '#2563eb' }}>
+                <TableRow key={rc.id}>
+                  <TableCell className="font-mono text-xs font-semibold text-primary">
                     {rc.receiptCode}
-                  </td>
-                  <td style={{ fontSize: '12.5px' }}>
+                  </TableCell>
+                  <TableCell className="text-xs">
                     {rc.receivedDate ? new Date(rc.receivedDate).toLocaleDateString('vi-VN') : '---'}
-                  </td>
-                  <td style={{ fontWeight: 600, color: '#1e293b' }}>
-                    {rc.supplierName || <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>Mua lẻ / Nội bộ</span>}
-                  </td>
-                  <td style={{ fontSize: '12.5px', color: '#475569' }}>
+                  </TableCell>
+                  <TableCell className="font-medium text-foreground">
+                    {rc.supplierName || (
+                      <span className="italic text-muted-foreground font-normal">Mua lẻ / Nội bộ</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
                     {rc.invoiceNumber || '---'}
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <span
-                      style={{
-                        fontSize: '11.5px',
-                        padding: '2px 8px',
-                        borderRadius: '10px',
-                        backgroundColor: '#eff6ff',
-                        color: '#1d4ed8',
-                        fontWeight: 700,
-                      }}
-                    >
-                      {(rc.items || []).length} mục
-                    </span>
-                  </td>
-                  <td style={{ textAlign: 'right', fontWeight: 700, color: '#0f766e' }}>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Badge variant="info">{(rc.items || []).length} mục</Badge>
+                  </TableCell>
+                  <TableCell className="text-right font-semibold text-teal-700 dark:text-teal-400">
                     {(rc.totalAmount || 0).toLocaleString('vi-VN')} đ
-                  </td>
-                  <td style={{ fontSize: '12px', color: '#334155' }}>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
                     {rc.createdBy?.name || 'Thủ kho'}
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <button
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Button
                       type="button"
-                      className="btn btn-secondary btn-sm"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1 px-2 text-xs"
                       onClick={() => openDetail(rc.id)}
-                      style={{
-                        padding: '3px 8px',
-                        fontSize: '12px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '3px',
-                      }}
-                      title="Xem chi tiết & In phiếu"
                     >
-                      <Eye size={13} /> Xem
-                    </button>
-                  </td>
-                </tr>
+                      <Eye className="h-3.5 w-3.5" /> Xem
+                    </Button>
+                  </TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginTop: '14px',
-            fontSize: '13px',
-          }}
-        >
-          <span style={{ color: '#64748b' }}>
-            Tổng cộng: <strong>{total}</strong> phiếu nhập
-          </span>
-          <div style={{ display: 'flex', gap: '6px' }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              Trang trước
-            </button>
-            <span style={{ padding: '4px 8px', color: '#334155', fontWeight: 600 }}>
-              {page} / {totalPages}
-            </span>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              Trang sau
-            </button>
-          </div>
-        </div>
-      )}
+      <Pagination
+        currentPage={page}
+        totalPages={totalPages}
+        totalItems={total}
+        pageSize={20}
+        itemName="phiếu nhập"
+        onPageChange={setPage}
+      />
 
-      {/* MODAL TẠO PHIẾU NHẬP */}
       <CreateReceiptModal
         isOpen={isCreateOpen}
         onClose={closeCreateModal}
@@ -240,7 +175,6 @@ export const ReceiptsTab: React.FC<ReceiptsTabProps> = ({ onRefreshInventory }) 
         catalogItems={catalogItems}
       />
 
-      {/* MODAL CHI TIẾT & IN PHIẾU */}
       <ReceiptDetailModal
         isOpen={isDetailOpen}
         onClose={closeDetail}

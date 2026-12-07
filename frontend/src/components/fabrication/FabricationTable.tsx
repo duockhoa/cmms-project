@@ -1,11 +1,22 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, Trash2, Clock, User, MapPin } from 'lucide-react';
-import { StatusBadge } from '../common/Badge';
+import { Eye, Trash2, User } from 'lucide-react';
+import { PriorityBadge, StatusBadge } from '../common/Badge';
 import { TableSkeleton } from '../common/Skeleton';
 import { EmptyState } from '../common';
 import { FabricationJobItem } from '../../hooks/useFabricationPage';
 import { usePermissions } from '../../hooks/usePermissions';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface FabricationTableProps {
   jobs: FabricationJobItem[];
@@ -23,6 +34,7 @@ export const FabricationTable: React.FC<FabricationTableProps> = ({
   const navigate = useNavigate();
   const { can, isAdmin } = usePermissions();
   const canDelete = isAdmin || can('fabrication:delete');
+
   const getCategoryLabel = (cat: string) => {
     switch (cat) {
       case 'FABRICATION':
@@ -40,20 +52,16 @@ export const FabricationTable: React.FC<FabricationTableProps> = ({
     }
   };
 
-  const getCategoryBadgeStyle = (cat: string) => {
+  const getCategoryVariant = (cat: string): 'info' | 'success' | 'warning' | 'secondary' => {
     switch (cat) {
       case 'FABRICATION':
-        return { backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' };
+        return 'info';
       case 'NEW_MAKING':
-        return { backgroundColor: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0' };
-      case 'MODIFICATION':
-        return { backgroundColor: '#fdf4ff', color: '#86198f', border: '1px solid #f5d0fe' };
+        return 'success';
       case 'INSTALLATION':
-        return { backgroundColor: '#fff7ed', color: '#c2410c', border: '1px solid #fed7aa' };
-      case 'INFRASTRUCTURE':
-        return { backgroundColor: '#f8fafc', color: '#475569', border: '1px solid #cbd5e1' };
+        return 'warning';
       default:
-        return { backgroundColor: '#f1f5f9', color: '#64748b', border: '1px solid #e2e8f0' };
+        return 'secondary';
     }
   };
 
@@ -66,205 +74,141 @@ export const FabricationTable: React.FC<FabricationTableProps> = ({
   };
 
   return (
-    <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-      <div className="table-wrapper">
-        <table className="custom-table">
-          <thead>
-            <tr>
-              <th style={{ width: '110px' }}>Mã phiếu</th>
-              <th style={{ minWidth: '220px' }}>Tên công việc / Sản phẩm</th>
-              <th style={{ width: '140px' }}>Phân loại</th>
-              <th style={{ width: '150px' }}>Khu vực / Bộ phận</th>
-              <th style={{ width: '110px' }}>Hạn hoàn thành</th>
-              <th style={{ width: '100px' }}>Giờ công</th>
-              <th style={{ width: '120px' }}>Vật tư (VNĐ)</th>
-              <th style={{ width: '120px' }}>Trạng thái</th>
-              <th style={{ width: '100px', textAlign: 'center' }}>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <TableSkeleton columns={9} rows={5} />
-            ) : jobs.length === 0 ? (
-              <EmptyState
-                colSpan={9}
-                compact
-                minHeight={160}
-                title="Chưa có công việc gia công hoặc chế tạo nào"
-                description="Bấm 'Tạo công việc' để phân công trực tiếp cho đội cơ điện"
-              />
-            ) : (
-              jobs.map((job) => (
-                <tr key={job.id} style={{ transition: 'background-color 0.15s ease' }}>
-                  {/* 1. Mã phiếu */}
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() => handleRowClick(job)}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        padding: 0,
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                        color: '#2563eb',
-                        fontWeight: 700,
-                        fontSize: '13px',
-                      }}
-                      title="Mở chi tiết phiếu"
-                    >
+    <Card className="overflow-hidden">
+      <Table>
+        <TableHeader>
+          <TableRow className="bg-muted/40 hover:bg-muted/40">
+            <TableHead className="w-[120px]">Mã phiếu</TableHead>
+            <TableHead>Tên công việc / Sản phẩm</TableHead>
+            <TableHead>Phân loại</TableHead>
+            <TableHead>Khu vực / Bộ phận</TableHead>
+            <TableHead>Hạn hoàn thành</TableHead>
+            <TableHead>Giờ công</TableHead>
+            <TableHead className="text-right">Vật tư</TableHead>
+            <TableHead>Trạng thái</TableHead>
+            <TableHead className="w-[115px] text-center">Thao tác</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading ? (
+            <TableSkeleton columns={9} rows={5} />
+          ) : jobs.length === 0 ? (
+            <EmptyState
+              colSpan={9}
+              compact
+              minHeight={160}
+              title="Chưa có công việc gia công hoặc chế tạo nào"
+              description="Bấm 'Tạo công việc' để phân công trực tiếp cho đội cơ điện"
+            />
+          ) : (
+            jobs.map((job) => {
+              let supportersCount = 0;
+              try {
+                const sup = job.supporterIds
+                  ? typeof job.supporterIds === 'string'
+                    ? JSON.parse(job.supporterIds)
+                    : job.supporterIds
+                  : [];
+                if (Array.isArray(sup)) supportersCount = sup.length;
+              } catch {
+                supportersCount = 0;
+              }
+
+              return (
+                <TableRow key={job.id} className="cursor-pointer" onClick={() => handleRowClick(job)}>
+                  <TableCell>
+                    <div className="font-mono text-xs font-semibold text-primary hover:underline">
                       {job.orderCode}
-                    </button>
-                    <div style={{ marginTop: '2px' }}>
-                      <StatusBadge status={job.priority} />
                     </div>
-                  </td>
-
-                  {/* 2. Tên công việc & mô tả */}
-                  <td>
-                    <div
-                      onClick={() => handleRowClick(job)}
-                      style={{
-                        fontWeight: 700,
-                        fontSize: '13.5px',
-                        color: 'var(--text-primary)',
-                        marginBottom: '3px',
-                        cursor: 'pointer',
-                      }}
-                      title="Mở trang chi tiết & báo cáo"
-                    >
-                      {job.title}
+                    <div className="mt-1">
+                      <PriorityBadge priority={job.priority} />
                     </div>
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        color: 'var(--text-secondary)',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
-                      title={job.description}
-                    >
-                      {job.description}
-                    </div>
-                    {job.equipment && (
-                      <span style={{ fontSize: '11px', color: '#2563eb', display: 'inline-flex', alignItems: 'center', gap: '3px', marginTop: '3px', marginRight: '8px' }}>
-                        Máy: {job.equipment.name}
-                      </span>
-                    )}
-                    {job.assignedTechnician && (
-                      <div style={{ fontSize: '11.5px', color: '#475569', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '4px' }}>
-                        <User size={12} color="#64748b" />
-                        <span style={{ fontWeight: 600 }}>{job.assignedTechnician.name}</span>
-                        {(() => {
-                          try {
-                            const sup = job.supporterIds ? (typeof job.supporterIds === 'string' ? JSON.parse(job.supporterIds) : job.supporterIds) : [];
-                            if (Array.isArray(sup) && sup.length > 0) {
-                              return (
-                                <span style={{ fontSize: '10.5px', color: '#2563eb', backgroundColor: '#eff6ff', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
-                                  +{sup.length} người phối hợp
-                                </span>
-                              );
-                            }
-                          } catch {}
-                          return null;
-                        })()}
-                      </div>
-                    )}
-                  </td>
+                  </TableCell>
 
-                  {/* 3. Phân loại */}
-                  <td>
-                    <span
-                      style={{
-                        fontSize: '11.5px',
-                        fontWeight: 600,
-                        padding: '3px 8px',
-                        borderRadius: '6px',
-                        display: 'inline-block',
-                        ...getCategoryBadgeStyle(job.category),
-                      }}
-                    >
-                      {getCategoryLabel(job.category)}
-                    </span>
-                  </td>
-
-                  {/* 4. Khu vực / Bộ phận */}
-                  <td>
-                    <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#1e293b' }}>
-                      {job.location || 'Chưa định vị'}
-                    </div>
-                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                      {job.targetDepartment || 'Toàn xưởng'}
-                    </div>
-                  </td>
-
-                  {/* 5. Hạn hoàn thành */}
-                  <td style={{ fontSize: '12px' }}>
-                    {job.plannedEndDate ? (
-                      <span style={{ fontWeight: 600, color: '#334155' }}>
-                        {new Date(job.plannedEndDate).toLocaleDateString('vi-VN')}
-                      </span>
-                    ) : (
-                      <span style={{ color: 'var(--text-muted)' }}>---</span>
-                    )}
-                  </td>
-
-                  {/* 7. Giờ công */}
-                  <td style={{ fontSize: '12px' }}>
-                    <div>
-                      TT: <strong style={{ color: '#2563eb' }}>{job.actualHours || 0}h</strong>
-                    </div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                      DK: {job.estimatedHours || 0}h
-                    </div>
-                  </td>
-
-                  {/* 8. Chi phí vật tư */}
-                  <td style={{ fontSize: '12.5px', fontWeight: 600, color: '#0f766e' }}>
-                    {job.totalCost ? `${job.totalCost.toLocaleString('vi-VN')} đ` : '0 đ'}
-                  </td>
-
-                  {/* 9. Trạng thái */}
-                  <td>
-                    <StatusBadge status={job.status} />
-                  </td>
-
-                  {/* 10. Thao tác */}
-                  <td style={{ textAlign: 'center' }}>
-                    <div style={{ display: 'inline-flex', gap: '6px' }}>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => handleRowClick(job)}
-                        style={{ fontSize: '11.5px', padding: '4px 8px', display: 'flex', alignItems: 'center', gap: '3px' }}
-                        title="Ghi nhận tiến độ & Báo cáo nghiệm thu"
-                      >
-                        <Eye size={13} /> Chi tiết
-                      </button>
-                      {canDelete && (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDeleteJob(job.id);
-                          }}
-                          style={{ fontSize: '11.5px', padding: '4px 6px', color: '#ef4444' }}
-                          title="Xóa phiếu"
-                        >
-                          <Trash2 size={13} />
-                        </button>
+                  <TableCell className="max-w-[280px]">
+                    <div className="font-medium text-foreground line-clamp-1">{job.title}</div>
+                    <div className="text-xs text-muted-foreground line-clamp-1">{job.description}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+                      {job.equipment && (
+                        <span className="font-medium text-primary">Máy: {job.equipment.name}</span>
+                      )}
+                      {job.assignedTechnician && (
+                        <span className="inline-flex items-center gap-1 text-muted-foreground">
+                          <User className="h-3 w-3" />
+                          <strong className="text-foreground">{job.assignedTechnician.name}</strong>
+                          {supportersCount > 0 && (
+                            <Badge variant="info" className="text-[10px] px-1.5 py-0">
+                              +{supportersCount}
+                            </Badge>
+                          )}
+                        </span>
                       )}
                     </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                  </TableCell>
+
+                  <TableCell>
+                    <Badge variant={getCategoryVariant(job.category)}>
+                      {getCategoryLabel(job.category)}
+                    </Badge>
+                  </TableCell>
+
+                  <TableCell className="text-xs">
+                    <div className="font-medium text-foreground">{job.location || 'Chưa định vị'}</div>
+                    <div className="text-muted-foreground">{job.targetDepartment || 'Toàn xưởng'}</div>
+                  </TableCell>
+
+                  <TableCell className="text-xs font-medium text-foreground">
+                    {job.plannedEndDate
+                      ? new Date(job.plannedEndDate).toLocaleDateString('vi-VN')
+                      : '---'}
+                  </TableCell>
+
+                  <TableCell className="text-xs">
+                    <div>
+                      TT: <strong className="text-primary">{job.actualHours || 0}h</strong>
+                    </div>
+                    <div className="text-muted-foreground">DK: {job.estimatedHours || 0}h</div>
+                  </TableCell>
+
+                  <TableCell className="text-right text-xs font-semibold text-teal-700 dark:text-teal-400">
+                    {job.totalCost ? `${job.totalCost.toLocaleString('vi-VN')} đ` : '0 đ'}
+                  </TableCell>
+
+                  <TableCell>
+                    <StatusBadge status={job.status} />
+                  </TableCell>
+
+                  <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                    <div className="inline-flex items-center justify-center gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 gap-1 px-2 text-xs"
+                        onClick={() => handleRowClick(job)}
+                      >
+                        <Eye className="h-3.5 w-3.5" /> Chi tiết
+                      </Button>
+                      {canDelete && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive hover:text-destructive"
+                          onClick={() => onDeleteJob(job.id)}
+                          title="Xóa phiếu"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })
+          )}
+        </TableBody>
+      </Table>
+    </Card>
   );
 };

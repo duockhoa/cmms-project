@@ -1,48 +1,42 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { StatusBadge } from '../../common/Badge';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 export const OperationLogDetailHeader: React.FC<any> = ({
-  equipment, isSidebarCollapsed, onToggleSidebar,
+  equipment,
+  isSidebarCollapsed,
+  onToggleSidebar,
 }) => (
-      <div className="op-detail-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flex: 1 }}>
-          {onToggleSidebar && (
-            <button
-              type="button"
-              onClick={onToggleSidebar}
-              className="btn btn-secondary btn-sm op-desktop-toggle"
-              title={isSidebarCollapsed ? "Hiện danh sách thiết bị" : "Thu gọn danh sách để mở rộng bảng"}
-              style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '5px 8px', fontSize: '11.5px' }}
-            >
-              {isSidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-              {isSidebarCollapsed ? 'Hiện danh sách máy' : 'Toàn màn hình'}
-            </button>
-          )}
+  <div className="op-detail-header">
+    <div className="flex flex-1 flex-wrap items-center gap-2">
+      {onToggleSidebar && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onToggleSidebar}
+          className="op-desktop-toggle h-7 gap-1 px-2 text-xs"
+          title={isSidebarCollapsed ? 'Hiện danh sách thiết bị' : 'Thu gọn danh sách'}
+        >
+          {isSidebarCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+          {isSidebarCollapsed ? 'Hiện danh sách' : 'Toàn màn hình'}
+        </Button>
+      )}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            <span
-              style={{
-                fontWeight: 700,
-                fontSize: '11.5px',
-                backgroundColor: 'rgba(37, 99, 235, 0.1)',
-                color: '#2563eb',
-                padding: '2px 8px',
-                borderRadius: '4px',
-              }}
-            >
-              {equipment.code}
-            </span>
-            <span style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {equipment.name}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '11.5px', color: 'var(--text-secondary)', flexWrap: 'wrap' }}>
-            <span>Xưởng: <strong style={{ color: 'var(--text-primary)' }}>{equipment.location}</strong></span>
-            <span>Loại: <strong style={{ color: 'var(--text-primary)' }}>{equipment.category}</strong></span>
-            <StatusBadge status={equipment.status} />
-          </div>
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="info" className="font-mono text-xs">
+          {equipment.code}
+        </Badge>
+        <span className="text-sm font-bold text-foreground">{equipment.name}</span>
       </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span>Xưởng: <strong className="text-foreground">{equipment.location}</strong></span>
+        <span>Loại: <strong className="text-foreground">{equipment.category}</strong></span>
+        <StatusBadge status={equipment.status} />
+      </div>
+    </div>
+  </div>
 );

@@ -1,10 +1,41 @@
-import React, { Suspense, useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import React, { Suspense, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { StatusBadge } from '../components/common/Badge';
-import { Plus, MoreHorizontal, Eye, Trash2, Edit, Printer, CheckSquare, FileSpreadsheet, Layers } from 'lucide-react';
+import {
+  Plus,
+  MoreHorizontal,
+  Eye,
+  Trash2,
+  Edit,
+  Printer,
+  CheckSquare,
+  FileSpreadsheet,
+  Layers,
+} from 'lucide-react';
 import { EquipmentDetailPage } from './EquipmentDetailPage';
 import { EquipmentFormModal } from '../components/equipment/EquipmentFormModal';
+import { TableSkeleton } from '../components/common/Skeleton';
+import { Pagination } from '../components/common/Pagination';
+import { EmptyState, ExportButton, FilterBar, PageHeader, SearchInput } from '../components/common';
+import { useEquipmentPage } from '../hooks/useEquipmentPage';
+import { usePermissions } from '../hooks/usePermissions';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 const EquipmentImportModal = React.lazy(() =>
   import('../components/equipment/EquipmentImportModal').then((m) => ({ default: m.EquipmentImportModal }))
@@ -12,11 +43,6 @@ const EquipmentImportModal = React.lazy(() =>
 const FunctionalUnitImportModal = React.lazy(() =>
   import('../components/equipment/FunctionalUnitImportModal').then((m) => ({ default: m.FunctionalUnitImportModal }))
 );
-import { TableSkeleton } from '../components/common/Skeleton';
-import { Pagination } from '../components/common/Pagination';
-import { EmptyState, ExportButton, FilterBar, PageHeader, SearchInput } from '../components/common';
-import { useEquipmentPage } from '../hooks/useEquipmentPage';
-import { usePermissions } from '../hooks/usePermissions';
 
 export const EquipmentPage: React.FC = () => {
   const { can } = usePermissions();
@@ -54,150 +80,96 @@ export const EquipmentPage: React.FC = () => {
     handlePrintSelected,
     handlePrintSingle,
     equipmentModal,
-    activeActionMenu,
-    setActiveActionMenu,
     exportEquipment,
     handleFormSubmit,
     handleDelete,
     loadEquipment,
   } = useEquipmentPage();
 
-  const [menuAnchor, setMenuAnchor] = useState<{ top: number; right: number; openUpwards?: boolean } | null>(null);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isUnitImportModalOpen, setIsUnitImportModalOpen] = useState(false);
-
-  useEffect(() => {
-    if (!activeActionMenu) return;
-    const handleClose = () => {
-      setActiveActionMenu(null);
-      setMenuAnchor(null);
-    };
-    document.addEventListener('click', handleClose);
-    window.addEventListener('scroll', handleClose, true);
-    window.addEventListener('resize', handleClose);
-    return () => {
-      document.removeEventListener('click', handleClose);
-      window.removeEventListener('scroll', handleClose, true);
-      window.removeEventListener('resize', handleClose);
-    };
-  }, [activeActionMenu, setActiveActionMenu]);
-
-  const activeItem = equipment.find((item) => item.id === activeActionMenu);
-
-  const toggleActionMenu = (e: React.MouseEvent, itemId: string) => {
-    e.stopPropagation();
-    if (activeActionMenu === itemId) {
-      setActiveActionMenu(null);
-      setMenuAnchor(null);
-    } else {
-      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const openUpwards = spaceBelow < 185;
-      setMenuAnchor({
-        top: openUpwards ? rect.top - 6 : rect.bottom + 4,
-        right: Math.max(10, window.innerWidth - rect.right),
-        openUpwards,
-      });
-      setActiveActionMenu(itemId);
-    }
-  };
 
   if (id) {
     return <EquipmentDetailPage item={{ id }} onBack={() => navigate('/equipment')} />;
   }
 
   return (
-    <div>
+    <div className="space-y-4">
       <PageHeader
         title="Quản lý thiết bị"
-        actions={
-          <>
-          <ExportButton
-            onExport={exportEquipment}
-            filename={`Danh_sach_thiet_bi_${new Date().toISOString().slice(0, 10)}.csv`}
-            label="Xuất Excel"
-          />
-          {/* Nút in các thiết bị được chọn (nếu có chọn) */}
-          {(selectedIds.size > 0 || isSelectAllTotal) && (
-            <button 
-              className="btn btn-secondary" 
-              onClick={handlePrintSelected}
-              disabled={isPrintingAll}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', borderColor: '#2563eb', color: '#2563eb', fontWeight: 600 }}
-              title="Chỉ in tem cho các thiết bị đang được đánh dấu chọn"
-            >
-              <CheckSquare size={15} />
-              <span>In Đã Chọn ({isSelectAllTotal ? total : selectedIds.size})</span>
-            </button>
-          )}
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            <ExportButton
+              onExport={exportEquipment}
+              filename={`Danh_sach_thiet_bi_${new Date().toISOString().slice(0, 10)}.csv`}
+              label="Xuất Excel"
+            />
 
-          {/* Nút In Toàn Bộ Tất Cả Thiết Bị */}
-          <button 
-            className="btn btn-secondary" 
-            onClick={() => handlePrintAll(false)}
-            disabled={isPrintingAll || total === 0}
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '6px',
-              backgroundColor: 'var(--bg-secondary)',
-              color: 'var(--text-primary)',
-              fontWeight: 600
-            }}
-            title="In mã QR cho TOÀN BỘ thiết bị trong cơ sở dữ liệu trên khổ giấy A4"
-          >
-            <Printer size={15} color="#2563eb" />
-            <span>
-              {isPrintingAll ? 'Đang chuẩn bị tem...' : `In Tất Cả QR (${total} Thiết Bị)`}
-            </span>
-          </button>
+            {(selectedIds.size > 0 || isSelectAllTotal) && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handlePrintSelected}
+                disabled={isPrintingAll}
+                className="gap-1.5 border-primary/40 text-primary"
+              >
+                <CheckSquare className="h-4 w-4" />
+                In đã chọn ({isSelectAllTotal ? total : selectedIds.size})
+              </Button>
+            )}
 
-          {/* Nếu có bộ lọc thì cho phép in toàn bộ theo kết quả lọc */}
-          {hasActiveFilter && (
-            <button 
-              className="btn btn-secondary" 
-              onClick={() => handlePrintAll(true)}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handlePrintAll(false)}
               disabled={isPrintingAll || total === 0}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}
-              title="In tất cả thiết bị khớp với kết quả tìm kiếm/bộ lọc hiện tại"
+              className="gap-1.5"
             >
-              <Printer size={14} />
-              <span>In Kết Quả Lọc ({total})</span>
-            </button>
-          )}
+              <Printer className="h-4 w-4 text-primary" />
+              {isPrintingAll ? 'Đang chuẩn bị...' : `In QR (${total})`}
+            </Button>
 
-          {can('equipment:create') && (
-            <>
-              <button
-                className="btn btn-secondary"
-                onClick={() => setIsImportModalOpen(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                title="Tải biểu mẫu và nhập thiết bị hàng loạt từ Excel"
+            {hasActiveFilter && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handlePrintAll(true)}
+                disabled={isPrintingAll || total === 0}
+                className="gap-1.5"
               >
-                <FileSpreadsheet size={15} color="#16a34a" />
-                <span>Import Excel</span>
-              </button>
+                <Printer className="h-3.5 w-3.5" /> In kết quả lọc ({total})
+              </Button>
+            )}
 
-              <button
-                className="btn btn-secondary"
-                onClick={() => setIsUnitImportModalOpen(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                title="Tải biểu mẫu và nhập cụm chức năng theo thiết bị từ Excel"
-              >
-                <Layers size={15} color="#2563eb" />
-                <span>Import Cụm CN</span>
-              </button>
+            {can('equipment:create') && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsImportModalOpen(true)}
+                  className="gap-1.5"
+                >
+                  <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> Import Excel
+                </Button>
 
-              <button className="btn btn-primary" onClick={() => equipmentModal.open()}>
-                <Plus size={16} /> Thêm thiết bị
-              </button>
-            </>
-          )}
-          </>
-        }
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsUnitImportModalOpen(true)}
+                  className="gap-1.5"
+                >
+                  <Layers className="h-4 w-4 text-primary" /> Import Cụm CN
+                </Button>
+
+                <Button size="sm" onClick={() => equipmentModal.open()} className="gap-1.5">
+                  <Plus className="h-4 w-4" /> Thêm thiết bị
+                </Button>
+              </>
+            )}
+          </div>
+        )}
       />
 
-      {/* Filter Bar */}
       <FilterBar
         hasActiveFilters={Boolean(search || categoryFilter || departmentFilter || statusFilter)}
         onReset={() => {
@@ -208,29 +180,41 @@ export const EquipmentPage: React.FC = () => {
           setPage(1);
         }}
       >
-        <div className="filter-search">
+        <div className="w-full sm:w-[260px]">
           <SearchInput
-            placeholder="Tìm theo tên, số serial, vị trí..."
+            placeholder="Tìm theo tên, mã, serial, vị trí..."
             value={search}
             onChange={(value) => handleFilterChange(setSearch, value)}
           />
         </div>
 
-        <select className="form-select filter-item" value={categoryFilter} onChange={(e) => handleFilterChange(setCategoryFilter, e.target.value)}>
+        <select
+          className="form-select w-full sm:w-[175px]"
+          value={categoryFilter}
+          onChange={(e) => handleFilterChange(setCategoryFilter, e.target.value)}
+        >
           <option value="">Tất cả loại</option>
           {categoriesList.map((cat: any) => (
             <option key={cat.id} value={cat.name}>{cat.name}</option>
           ))}
         </select>
 
-        <select className="form-select filter-item" value={departmentFilter} onChange={(e) => handleFilterChange(setDepartmentFilter, e.target.value)}>
+        <select
+          className="form-select w-full sm:w-[175px]"
+          value={departmentFilter}
+          onChange={(e) => handleFilterChange(setDepartmentFilter, e.target.value)}
+        >
           <option value="">Tất cả bộ phận</option>
           {departmentsList.map((dept: string) => (
             <option key={dept} value={dept}>{dept}</option>
           ))}
         </select>
 
-        <select className="form-select filter-item" value={statusFilter} onChange={(e) => handleFilterChange(setStatusFilter, e.target.value)}>
+        <select
+          className="form-select w-full sm:w-[175px]"
+          value={statusFilter}
+          onChange={(e) => handleFilterChange(setStatusFilter, e.target.value)}
+        >
           <option value="">Tất cả trạng thái</option>
           <option value="OPERATIONAL">Hoạt động tốt</option>
           <option value="INCIDENT">Sự cố / Hỏng</option>
@@ -239,255 +223,169 @@ export const EquipmentPage: React.FC = () => {
         </select>
       </FilterBar>
 
-      {/* Table */}
-      <div>
-        {/* Selection Banner: Chọn toàn bộ thiết bị qua nhiều trang */}
-        {isAllPageSelected && total > equipment.length && (
-          <div style={{
-            backgroundColor: '#eff6ff',
-            border: '1px solid #bfdbfe',
-            borderRadius: '8px',
-            padding: '10px 16px',
-            marginBottom: '12px',
-            fontSize: '13px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            color: '#1e40af',
-            boxShadow: '0 1px 3px rgba(37, 99, 235, 0.08)'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span>Đang chọn <strong>{equipment.length}</strong> thiết bị trên trang {page}.</span>
-              {isSelectAllTotal ? (
-                <span style={{ color: '#16a34a', fontWeight: 700 }}>
-                  ✓ Đã chọn TOÀN BỘ {total} thiết bị trong hệ thống.
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsSelectAllTotal(true)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#2563eb',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textDecoration: 'underline',
-                    padding: 0
-                  }}
-                >
-                  Chọn tất cả {total} thiết bị trong danh sách
-                </button>
-              )}
-            </div>
-            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+      {isAllPageSelected && total > equipment.length && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-foreground">
+            <span>
+              Đang chọn <strong>{equipment.length}</strong> thiết bị trên trang {page}.
+            </span>
+            {isSelectAllTotal ? (
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                Đã chọn toàn bộ {total} thiết bị.
+              </span>
+            ) : (
               <button
                 type="button"
-                onClick={() => handlePrintAll(hasActiveFilter)}
-                style={{
-                  backgroundColor: '#2563eb',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '6px',
-                  padding: '5px 12px',
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px'
-                }}
+                onClick={() => setIsSelectAllTotal(true)}
+                className="font-semibold text-primary underline underline-offset-2"
               >
-                <Printer size={13} />
-                In Tem QR Cho Tất Cả {total} Thiết Bị
+                Chọn tất cả {total} thiết bị
               </button>
-              <button
-                type="button"
-                onClick={() => { setSelectedIds(new Set()); setIsSelectAllTotal(false); }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#64748b',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                  textDecoration: 'underline'
-                }}
-              >
-                Bỏ chọn
-              </button>
-            </div>
+            )}
           </div>
-        )}
-
-        <div className="table-wrapper" style={{ minHeight: equipment.length > 0 ? '220px' : 'auto' }}>
-          <table className="custom-table">
-            <thead>
-              <tr>
-                <th style={{ width: '40px', textAlign: 'center' }}>
-                  <input 
-                    type="checkbox" 
-                    checked={isAllPageSelected}
-                    onChange={toggleSelectAll}
-                    style={{ cursor: 'pointer', width: '15px', height: '15px' }}
-                    title="Chọn tất cả thiết bị trên trang này"
-                  />
-                </th>
-                <th>Mã</th>
-                <th>Tên thiết bị</th>
-                <th>Loại</th>
-                <th>Bộ phận</th>
-                <th>Vị trí</th>
-                <th>Trạng thái</th>
-                <th>Bảo trì tiếp</th>
-                <th style={{ textAlign: 'center' }}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <TableSkeleton columns={9} rows={6} />
-              ) : equipment.length === 0 ? (
-                <EmptyState
-                  colSpan={9}
-                  compact
-                  minHeight={150}
-                  title="Không có thiết bị phù hợp"
-                  action={{ label: 'Thêm thiết bị', onClick: () => equipmentModal.open(), icon: Plus }}
-                />
-              ) : equipment.map((item) => (
-                  <tr 
-                    key={item.id} 
-                    onClick={() => navigate(`/equipment/${item.id}`)}
-                    style={{ cursor: 'pointer' }}
-                    onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-secondary)'}
-                    onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                  >
-                    <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                      <input 
-                        type="checkbox" 
-                        checked={selectedIds.has(item.id)}
-                        onChange={(e) => toggleSelectOne(item.id, e as any)}
-                        style={{ cursor: 'pointer', width: '15px', height: '15px' }}
-                      />
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{item.code}</div>
-                      {item.oldCode && (
-                        <div style={{ fontSize: '11.5px', color: 'var(--accent-blue, #2563eb)', fontWeight: 600 }}>
-                          {item.oldCode}
-                        </div>
-                      )}
-                      {item.accountingCode && (
-                        <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                          KT: {item.accountingCode}
-                        </div>
-                      )}
-                    </td>
-                    <td style={{ fontWeight: 600 }}>{item.name}</td>
-                    <td>{item.category}</td>
-                    <td>
-                      <span style={{ fontSize: '13px', color: item.department ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                        {item.department || '---'}
-                      </span>
-                    </td>
-                    <td>{item.location}</td>
-                    <td><StatusBadge status={item.status} /></td>
-                    <td style={{ color: 'var(--text-secondary)' }}>
-                      {item.schedules?.[0]?.nextDueDate 
-                        ? new Date(item.schedules[0].nextDueDate).toLocaleDateString('vi-VN') 
-                        : 'Chưa lập lịch'}
-                    </td>
-                    <td 
-                      style={{ textAlign: 'center' }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button 
-                        className="btn btn-secondary btn-sm" 
-                        onClick={(e) => toggleActionMenu(e, item.id)}
-                        style={{ padding: '4px 8px' }}
-                        title="Tùy chọn thao tác"
-                      >
-                        <MoreHorizontal size={14} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="flex items-center gap-2">
+            <Button size="sm" className="h-7 gap-1.5 px-2.5 text-xs" onClick={() => handlePrintAll(hasActiveFilter)}>
+              <Printer className="h-3.5 w-3.5" /> In QR ({total})
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs text-muted-foreground"
+              onClick={() => {
+                setSelectedIds(new Set());
+                setIsSelectAllTotal(false);
+              }}
+            >
+              Bỏ chọn
+            </Button>
           </div>
-
-          {/* Responsive Pagination */}
-          <Pagination
-            currentPage={page}
-            totalPages={totalPages}
-            totalItems={total}
-            pageSize={limit}
-            itemName="thiết bị"
-            onPageChange={setPage}
-          />
         </div>
-
-      {/* Floating Action Menu rendered outside table wrapper to avoid clipping */}
-      {activeActionMenu && activeItem && menuAnchor && createPortal(
-        <div 
-          className="action-dropdown" 
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            position: 'fixed',
-            top: menuAnchor.openUpwards ? undefined : `${menuAnchor.top}px`,
-            bottom: menuAnchor.openUpwards ? `${window.innerHeight - menuAnchor.top}px` : undefined,
-            right: `${menuAnchor.right}px`,
-            backgroundColor: 'var(--bg-card, #ffffff)',
-            border: '1px solid var(--border-color, #e2e8f0)',
-            borderRadius: 'var(--radius-sm, 6px)',
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-            zIndex: 9999,
-            display: 'flex',
-            flexDirection: 'column',
-            width: '145px',
-            padding: '4px 0',
-          }}
-        >
-          <button
-            type="button"
-            className="action-menu-item"
-            onClick={() => { navigate(`/equipment/${activeItem.id}`); setActiveActionMenu(null); setMenuAnchor(null); }}
-          >
-            <Eye size={13} /> Xem chi tiết
-          </button>
-          <button
-            type="button"
-            className="action-menu-item"
-            onClick={() => { handlePrintSingle(activeItem); setActiveActionMenu(null); setMenuAnchor(null); }}
-          >
-            <Printer size={13} /> In tem QR
-          </button>
-          <button
-            type="button"
-            className="action-menu-item"
-            onClick={() => { equipmentModal.open(activeItem); setActiveActionMenu(null); setMenuAnchor(null); }}
-          >
-            <Edit size={13} /> Chỉnh sửa
-          </button>
-          <button
-            type="button"
-            className="action-menu-item action-menu-item--danger"
-            onClick={() => { handleDelete(activeItem.id); setActiveActionMenu(null); setMenuAnchor(null); }}
-          >
-            <Trash2 size={13} /> Xóa
-          </button>
-        </div>,
-        document.body
       )}
 
-      {/* Modal Add/Edit Equipment */}
-      <EquipmentFormModal 
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="w-[42px] text-center">
+                <input
+                  type="checkbox"
+                  checked={isAllPageSelected}
+                  onChange={toggleSelectAll}
+                  className="h-4 w-4 cursor-pointer"
+                  title="Chọn tất cả thiết bị trên trang này"
+                />
+              </TableHead>
+              <TableHead className="w-[130px]">Mã</TableHead>
+              <TableHead>Tên thiết bị</TableHead>
+              <TableHead>Loại</TableHead>
+              <TableHead>Bộ phận</TableHead>
+              <TableHead>Vị trí</TableHead>
+              <TableHead>Trạng thái</TableHead>
+              <TableHead>Bảo trì tiếp</TableHead>
+              <TableHead className="w-[70px] text-center">Thao tác</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableSkeleton columns={9} rows={6} />
+            ) : equipment.length === 0 ? (
+              <EmptyState
+                colSpan={9}
+                compact
+                minHeight={150}
+                title="Không có thiết bị phù hợp"
+                action={{ label: 'Thêm thiết bị', onClick: () => equipmentModal.open(), icon: Plus }}
+              />
+            ) : (
+              equipment.map((item) => (
+                <TableRow
+                  key={item.id}
+                  onClick={() => navigate(`/equipment/${item.id}`)}
+                  className="cursor-pointer"
+                >
+                  <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(item.id)}
+                      onChange={(e) => toggleSelectOne(item.id, e as any)}
+                      className="h-4 w-4 cursor-pointer"
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <div className="font-mono text-xs font-semibold text-foreground">{item.code}</div>
+                    {item.oldCode && (
+                      <div className="text-[11px] font-medium text-primary">{item.oldCode}</div>
+                    )}
+                    {item.accountingCode && (
+                      <div className="text-[10.5px] text-muted-foreground">KT: {item.accountingCode}</div>
+                    )}
+                  </TableCell>
+                  <TableCell className="font-medium text-foreground">{item.name}</TableCell>
+                  <TableCell className="text-muted-foreground">{item.category}</TableCell>
+                  <TableCell>
+                    <span className={item.department ? 'text-foreground' : 'text-muted-foreground'}>
+                      {item.department || '---'}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{item.location}</TableCell>
+                  <TableCell>
+                    <StatusBadge status={item.status} />
+                  </TableCell>
+                  <TableCell className="text-muted-foreground text-xs">
+                    {item.schedules?.[0]?.nextDueDate
+                      ? new Date(item.schedules[0].nextDueDate).toLocaleDateString('vi-VN')
+                      : 'Chưa lập lịch'}
+                  </TableCell>
+                  <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuItem onClick={() => navigate(`/equipment/${item.id}`)}>
+                          <Eye className="mr-2 h-3.5 w-3.5" /> Xem chi tiết
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handlePrintSingle(item)}>
+                          <Printer className="mr-2 h-3.5 w-3.5" /> In tem QR
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => equipmentModal.open(item)}>
+                          <Edit className="mr-2 h-3.5 w-3.5" /> Chỉnh sửa
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => handleDelete(item.id)}
+                        >
+                          <Trash2 className="mr-2 h-3.5 w-3.5" /> Xóa
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+
+      <Pagination
+        currentPage={page}
+        totalPages={totalPages}
+        totalItems={total}
+        pageSize={limit}
+        itemName="thiết bị"
+        onPageChange={setPage}
+      />
+
+      <EquipmentFormModal
         isOpen={equipmentModal.isOpen}
-        onClose={() => equipmentModal.close()} 
-        onSubmit={handleFormSubmit} 
+        onClose={() => equipmentModal.close()}
+        onSubmit={handleFormSubmit}
         initialData={equipmentModal.data}
       />
 
-      {/* Modal Import Equipment */}
       {isImportModalOpen && (
         <Suspense fallback={null}>
           <EquipmentImportModal
@@ -498,7 +396,6 @@ export const EquipmentPage: React.FC = () => {
         </Suspense>
       )}
 
-      {/* Modal Import Functional Units by Equipment */}
       {isUnitImportModalOpen && (
         <Suspense fallback={null}>
           <FunctionalUnitImportModal

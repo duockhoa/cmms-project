@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Printer, Download } from 'lucide-react';
 import QRCode from 'qrcode';
 import { printSingleQRTag } from '../../utils/qrPrintHelper';
+import { Button } from '@/components/ui/button';
 
 interface QRCodeTabProps {
   data: any;
@@ -19,11 +20,11 @@ export const QRCodeTab: React.FC<QRCodeTabProps> = ({ data }) => {
       width: 300,
       margin: 1,
       errorCorrectionLevel: 'M',
-    }).then((url) => {
-      if (isMounted) setQrDataUrl(url);
-    }).catch((err) => {
-      console.error('Lỗi tạo mã QR offline:', err);
-    });
+    })
+      .then((url) => {
+        if (isMounted) setQrDataUrl(url);
+      })
+      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -49,80 +50,36 @@ export const QRCodeTab: React.FC<QRCodeTabProps> = ({ data }) => {
   };
 
   return (
-    <div style={{ padding: '24px 0', display: 'flex', justifyContent: 'center' }}>
-      <div className="card" style={{ 
-        width: '320px', 
-        padding: '20px', 
-        textAlign: 'center', 
-        display: 'flex', 
-        flexDirection: 'column', 
-        alignItems: 'center', 
-        backgroundColor: 'var(--bg-secondary)',
-        border: '1px solid var(--border-color)',
-        borderRadius: '12px'
-      }}>
-        <h3 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 14px 0', color: 'var(--text-primary)' }}>
-          Mã QR nhận diện thiết bị
-        </h3>
+    <div className="flex justify-center py-6">
+      <div className="flex w-80 flex-col items-center rounded-xl border border-border bg-muted/30 p-5 text-center space-y-4">
+        <h3 className="text-sm font-semibold text-foreground">Mã QR nhận diện thiết bị</h3>
 
-        {/* Khung Tem QR chuẩn in tinh gọn giống bên tiện ích */}
-        <div style={{ 
-          border: '2px solid #0f172a',
-          borderRadius: '8px',
-          padding: '14px',
-          backgroundColor: '#ffffff',
-          width: '240px',
-          boxSizing: 'border-box',
-          marginBottom: '16px'
-        }}>
-          <div style={{ fontSize: '11px', fontWeight: 800, color: '#b91c1c', letterSpacing: '1px', marginBottom: '4px' }}>
+        {/* Print-ready white label card */}
+        <div className="w-60 rounded-lg border-2 border-slate-900 bg-white p-3.5 text-slate-900">
+          <div className="mb-1 text-[11px] font-extrabold tracking-wider text-red-700">
             DK PHARMA CMMS
           </div>
-          <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>
-            {data.name}
-          </div>
+          <div className="mb-1.5 text-xs font-bold text-slate-900">{data.name}</div>
           {qrDataUrl ? (
-            <img 
-              src={qrDataUrl}
-              alt={`QR ${code}`}
-              style={{ width: '140px', height: '140px', margin: '0 auto 6px auto', display: 'block' }}
-            />
+            <img src={qrDataUrl} alt={`QR ${code}`} className="mx-auto mb-1.5 h-36 w-36" />
           ) : (
-            <div style={{ width: '140px', height: '140px', margin: '0 auto 6px auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '12px' }}>
+            <div className="mx-auto mb-1.5 flex h-36 w-36 items-center justify-center text-xs text-slate-400">
               Đang tạo QR...
             </div>
           )}
-          <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', fontFamily: 'monospace' }}>
-            [ {code} ]
-          </div>
+          <div className="font-mono text-xs font-extrabold text-slate-900">[ {code} ]</div>
           {data.location && (
-            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-              📍 {data.location}
-            </div>
+            <div className="mt-0.5 text-[11px] text-slate-600">{data.location}</div>
           )}
         </div>
 
-        {/* Nút hành động tinh gọn: Tải ảnh & In Tem Ngay */}
-        <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
-          <button 
-            type="button"
-            className="btn btn-secondary btn-sm" 
-            style={{ flex: 1, fontSize: '12px', padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-            onClick={handleDownload}
-            disabled={!qrDataUrl}
-          >
-            <Download size={14} />
-            <span>Tải ảnh</span>
-          </button>
-          <button 
-            type="button"
-            className="btn btn-primary btn-sm" 
-            style={{ flex: 1, fontSize: '12px', padding: '8px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-            onClick={handlePrint}
-          >
-            <Printer size={14} />
-            <span>In Tem Ngay</span>
-          </button>
+        <div className="grid w-full grid-cols-2 gap-2">
+          <Button variant="outline" size="sm" onClick={handleDownload} disabled={!qrDataUrl} className="gap-1.5">
+            <Download className="h-3.5 w-3.5" /> Tải ảnh
+          </Button>
+          <Button size="sm" onClick={handlePrint} className="gap-1.5">
+            <Printer className="h-3.5 w-3.5" /> In tem ngay
+          </Button>
         </div>
       </div>
     </div>

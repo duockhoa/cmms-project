@@ -15,15 +15,36 @@ import {
   Edit2,
   Cpu,
   Save,
-  Check,
 } from 'lucide-react';
 import { useToast } from '../components/common/Toast';
-import { EmptyState, PageHeader, FilterBar, SearchInput, ExportButton, KpiCard, SearchableSelect } from '../components/common';
-import { Tabs, TabItem } from '../components/common/Tabs';
+import {
+  EmptyState,
+  PageHeader,
+  FilterBar,
+  SearchInput,
+  ExportButton,
+  KpiCard,
+  SearchableSelect,
+} from '../components/common';
+import { TableSkeleton } from '../components/common/Skeleton';
+import { Tabs } from '../components/common/Tabs';
 import { ReceiptsTab } from '../components/inventory/ReceiptsTab';
 import { IssuesTab } from '../components/inventory/IssuesTab';
 import { StockReportTab } from '../components/inventory/StockReportTab';
 import { useRealtimeSync } from '../hooks/useRealtimeSync';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 const DEFAULT_CATEGORIES = [
   'Linh kiện tiêu hao',
@@ -45,14 +66,11 @@ export const SparePartsPage: React.FC = () => {
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const toast = useToast();
 
-  // Active Tab State
   const [activeTab, setActiveTab] = useState<'inventory' | 'receipts' | 'issues' | 'report'>('inventory');
 
-  // Modals state
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
-  const [equipmentFilterText, setEquipmentFilterText] = useState('');
 
   const initialForm = {
     name: '',
@@ -72,9 +90,7 @@ export const SparePartsPage: React.FC = () => {
 
   useEffect(() => {
     const q = searchParams.get('search');
-    if (q !== null) {
-      setSearch(q);
-    }
+    if (q !== null) setSearch(q);
   }, [searchParams]);
 
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -86,8 +102,8 @@ export const SparePartsPage: React.FC = () => {
       setLoading(true);
       const res = await api.getInventory({ search });
       setInventory(res || []);
-    } catch (err) {
-      console.error(err);
+    } catch {
+      // handled silently
     } finally {
       setLoading(false);
     }
@@ -97,19 +113,17 @@ export const SparePartsPage: React.FC = () => {
     loadData();
   }, [search]);
 
-  // Real-time synchronization via WebSocket
   useRealtimeSync(['INVENTORY'], loadData);
 
   useEffect(() => {
-    // Nạp danh sách thiết bị để chọn liên kết BOM
-    api.getEquipment()
+    api
+      .getEquipment()
       .then((data) => setEquipments(data || []))
-      .catch((err) => console.error('Lỗi nạp danh sách thiết bị:', err));
+      .catch(() => {});
   }, []);
 
   const openAddModal = () => {
     setFormData(initialForm);
-    setEquipmentFilterText('');
     setIsAddOpen(true);
   };
 
@@ -132,7 +146,6 @@ export const SparePartsPage: React.FC = () => {
       location: item.location || 'Kho Cơ điện',
       equipmentIds: existingEqIds,
     });
-    setEquipmentFilterText('');
     setIsEditOpen(true);
   };
 
@@ -259,72 +272,57 @@ export const SparePartsPage: React.FC = () => {
     });
   }, [inventory, selectedCategory, stockFilter]);
 
-  const handleExportInventory = () => {
-    return {
-      filename: `Kho_phu_tung_${new Date().toISOString().slice(0, 10)}.csv`,
-      headers: [
-        { key: 'itemCode', label: 'Mã phụ tùng' },
-        { key: 'name', label: 'Tên phụ tùng' },
-        { key: 'specs', label: 'Quy cách & Model' },
-        { key: 'category', label: 'Nhóm vật tư' },
-        { key: 'location', label: 'Vị trí kho' },
-        { key: 'quantity', label: 'Tồn kho' },
-        { key: 'unit', label: 'Đơn vị' },
-        { key: 'unitPrice', label: 'Đơn giá (VNĐ)' },
-      ],
-      data: inventory,
-    };
-  };
+  const handleExportInventory = () => ({
+    filename: `Kho_phu_tung_${new Date().toISOString().slice(0, 10)}.csv`,
+    headers: [
+      { key: 'itemCode', label: 'Mã phụ tùng' },
+      { key: 'name', label: 'Tên phụ tùng' },
+      { key: 'specs', label: 'Quy cách & Model' },
+      { key: 'category', label: 'Nhóm vật tư' },
+      { key: 'location', label: 'Vị trí kho' },
+      { key: 'quantity', label: 'Tồn kho' },
+      { key: 'unit', label: 'Đơn vị' },
+      { key: 'unitPrice', label: 'Đơn giá (VNĐ)' },
+    ],
+    data: inventory,
+  });
 
   const renderFormContent = (isEdit: boolean) => (
-    <div>
-      {/* 1. Thông tin cơ bản */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '14px', marginBottom: '14px' }}>
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600 }}>Tên phụ tùng / Vật tư *</label>
-          <input
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="sm:col-span-2 space-y-1.5">
+          <Label>Tên phụ tùng / Vật tư <span className="text-destructive">*</span></Label>
+          <Input
             type="text"
-            className="form-input"
             required
             placeholder="VD: Vòng bi, Dây đai, Đồng hồ nhiệt, Sensor..."
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
           />
         </div>
-
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600 }}>Mã phụ tùng</label>
-          <input
+        <div className="space-y-1.5">
+          <Label>Mã phụ tùng</Label>
+          <Input
             type="text"
-            className="form-input"
-            placeholder={isEdit ? 'Mã phụ tùng' : 'Tự động tạo (VT-xxxx)'}
+            placeholder={isEdit ? 'Mã phụ tùng' : 'Tự động (VT-xxxx)'}
             value={formData.itemCode}
             onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })}
           />
-          <small style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            {isEdit ? 'Mã định danh trong kho' : 'Để trống để tự tạo mã liên tiếp'}
-          </small>
         </div>
       </div>
 
-      {/* 2. Quy cách & Nhóm vật tư */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '14px', marginBottom: '14px' }}>
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600 }}>Quy cách / Model / Thông số kỹ thuật</label>
-          <input
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label>Quy cách / Model / Thông số</Label>
+          <Input
             type="text"
-            className="form-input"
-            placeholder="VD: 220V - 1pha, 0-1300oC, phi 5, SKF 6205, M8x30..."
+            placeholder="VD: 220V, SKF 6205, M8x30..."
             value={formData.specs}
             onChange={(e) => setFormData({ ...formData, specs: e.target.value })}
           />
-          <small style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            Thông số chi tiết, kích cỡ, tiêu chuẩn kỹ thuật
-          </small>
         </div>
-
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600 }}>Nhóm phụ tùng *</label>
+        <div className="space-y-1.5">
+          <Label>Nhóm phụ tùng <span className="text-destructive">*</span></Label>
           <select
             className="form-select"
             value={formData.category}
@@ -336,10 +334,9 @@ export const SparePartsPage: React.FC = () => {
             <option value="CUSTOM">+ Nhập nhóm khác...</option>
           </select>
           {formData.category === 'CUSTOM' && (
-            <input
+            <Input
               type="text"
-              className="form-input"
-              style={{ marginTop: '6px' }}
+              className="mt-1.5"
               placeholder="Nhập tên nhóm mới..."
               value={formData.customCategory}
               onChange={(e) => setFormData({ ...formData, customCategory: e.target.value })}
@@ -348,116 +345,76 @@ export const SparePartsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Thiết bị sử dụng (Gán máy / BOM) */}
-      <div className="card" style={{ padding: '12px 14px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', marginBottom: '14px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-          <label className="form-label" style={{ marginBottom: 0, fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', color: '#1e293b' }}>
-            <Cpu size={15} color="#2563eb" /> Thiết bị sử dụng (Gán máy - BOM)
-          </label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
-              Đã gán: <strong style={{ color: '#2563eb' }}>{formData.equipmentIds.length}</strong> máy
+      <div className="rounded-lg border border-border bg-muted/30 p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <Label className="flex items-center gap-1.5">
+            <Cpu className="h-4 w-4 text-primary" /> Thiết bị sử dụng (BOM)
+          </Label>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              Đã gán: <strong className="text-primary">{formData.equipmentIds.length}</strong>
             </span>
             {formData.equipmentIds.length > 0 && (
-              <button
+              <Button
                 type="button"
-                className="btn btn-secondary btn-sm"
-                style={{ padding: '2px 8px', fontSize: '11px' }}
+                variant="ghost"
+                size="sm"
+                className="h-6 px-2 text-xs"
                 onClick={() => setFormData({ ...formData, equipmentIds: [] })}
               >
-                Bỏ gán tất cả
-              </button>
+                Bỏ chọn
+              </Button>
             )}
           </div>
         </div>
 
-        {/* Selected Equipment Badges */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '6px',
-            minHeight: '34px',
-            padding: '6px 8px',
-            backgroundColor: '#ffffff',
-            borderRadius: '6px',
-            border: '1px solid #cbd5e1',
-            marginBottom: '8px',
-          }}
-        >
+        <div className="flex min-h-[36px] flex-wrap items-center gap-1.5 rounded-md border border-border bg-card p-2">
           {formData.equipmentIds.length === 0 ? (
-            <span style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic', alignSelf: 'center' }}>
+            <span className="text-xs italic text-muted-foreground">
               Dùng chung toàn nhà máy / Chưa gán máy cố định
             </span>
           ) : (
             formData.equipmentIds.map((eqId) => {
               const eq = equipments.find((e) => e.id === eqId);
               return (
-                <span
-                  key={eqId}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    padding: '3px 8px',
-                    borderRadius: '4px',
-                    fontSize: '11.5px',
-                    backgroundColor: '#eff6ff',
-                    color: '#1d4ed8',
-                    border: '1px solid #bfdbfe',
-                    fontWeight: 600,
-                  }}
-                >
+                <Badge key={eqId} variant="info" className="gap-1 pr-1">
                   {eq ? `${eq.code}: ${eq.name}` : eqId}
                   <button
                     type="button"
                     onClick={() => toggleEquipmentSelection(eqId)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      padding: 0,
-                      display: 'flex',
-                      color: '#1d4ed8',
-                    }}
-                    title="Xóa máy này"
+                    className="rounded-sm hover:bg-primary/20 p-0.5"
                   >
-                    <X size={13} />
+                    <X className="h-3 w-3" />
                   </button>
-                </span>
+                </Badge>
               );
             })
           )}
         </div>
 
-        {/* Equipment Selector với Searchable Autocomplete */}
-        <div>
-          <SearchableSelect
-            options={equipments
-              .filter((eq) => !formData.equipmentIds.includes(eq.id))
-              .map((eq) => ({
-                value: eq.id,
-                label: `[${eq.code}] ${eq.name}`,
-                subLabel: `Vị trí: ${eq.location || 'Sản xuất'}${eq.department ? ` • Bộ phận: ${eq.department}` : ''}`,
-                tag: eq.category || undefined,
-              }))}
-            value=""
-            onChange={(val) => {
-              if (val) toggleEquipmentSelection(val);
-            }}
-            placeholder="🔍 Nhập mã máy hoặc tên máy để tìm kiếm và gán..."
-            searchPlaceholder="Gõ mã máy (EQ-...), tên máy, xưởng..."
-          />
-        </div>
+        <SearchableSelect
+          options={equipments
+            .filter((eq) => !formData.equipmentIds.includes(eq.id))
+            .map((eq) => ({
+              value: eq.id,
+              label: `[${eq.code}] ${eq.name}`,
+              subLabel: `Vị trí: ${eq.location || 'Sản xuất'}${eq.department ? ` • ${eq.department}` : ''}`,
+              tag: eq.category || undefined,
+            }))}
+          value=""
+          onChange={(val) => {
+            if (val) toggleEquipmentSelection(val);
+          }}
+          placeholder="Nhập mã máy hoặc tên máy để gán..."
+          searchPlaceholder="Gõ mã máy (EQ-...), tên máy..."
+        />
       </div>
 
-      {/* 4. Kho & Đơn vị tính */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600 }}>Vị trí lưu kho</label>
-          <input
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label>Vị trí lưu kho</Label>
+          <Input
             type="text"
-            className="form-input"
             list="location-suggestions"
             placeholder="VD: Kho Cơ điện, Kệ A1..."
             value={formData.location}
@@ -469,12 +426,10 @@ export const SparePartsPage: React.FC = () => {
             ))}
           </datalist>
         </div>
-
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600 }}>Đơn vị tính</label>
-          <input
+        <div className="space-y-1.5">
+          <Label>Đơn vị tính</Label>
+          <Input
             type="text"
-            className="form-input"
             list="unit-suggestions"
             placeholder="VD: Cái, Bộ, Mét..."
             value={formData.unit}
@@ -488,397 +443,279 @@ export const SparePartsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 5. Tồn kho & Định mức dự trù & Đơn giá */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '14px', marginBottom: '10px' }}>
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600 }}>Tồn kho thực tế</label>
-          <input
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="space-y-1.5">
+          <Label>Tồn kho thực tế</Label>
+          <Input
             type="number"
             min="0"
-            className="form-input"
             value={formData.quantity}
             onChange={(e) => setFormData({ ...formData, quantity: Number(e.target.value) })}
           />
-          <small style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            Số lượng hiện có trong kho
-          </small>
         </div>
-
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600 }}>Mức dự trù an toàn</label>
-          <input
+        <div className="space-y-1.5">
+          <Label>Định mức an toàn</Label>
+          <Input
             type="number"
             min="0"
-            className="form-input"
             value={formData.minQuantity}
             onChange={(e) => setFormData({ ...formData, minQuantity: Number(e.target.value) })}
           />
-          <small style={{ fontSize: '11px', color: '#d97706' }}>
-            Cảnh báo khi tồn $\le$ mức này
-          </small>
+          <p className="text-[11px] text-amber-600 dark:text-amber-400">
+            Cảnh báo khi tồn ≤ mức này
+          </p>
         </div>
-
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600 }}>Đơn giá ước tính (VNĐ)</label>
-          <input
+        <div className="space-y-1.5">
+          <Label>Đơn giá ước tính (VNĐ)</Label>
+          <Input
             type="number"
             min="0"
             step="1000"
-            className="form-input"
             value={formData.unitPrice}
             onChange={(e) => setFormData({ ...formData, unitPrice: Number(e.target.value) })}
           />
-          <small style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+          <p className="text-[11px] text-muted-foreground">
             {formData.unitPrice > 0 ? `${Number(formData.unitPrice).toLocaleString('vi-VN')} đ` : '0 đ'}
-          </small>
+          </p>
         </div>
       </div>
     </div>
   );
 
   return (
-    <div>
+    <div className="space-y-4">
       <PageHeader
         title="Kho phụ tùng"
-        actions={
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {activeTab === 'inventory' && (
-              <>
-                <ExportButton
-                  onExport={handleExportInventory}
-                  label="Xuất danh sách"
-                />
-                <button className="btn btn-primary" onClick={openAddModal}>
-                  <Plus size={16} /> Thêm phụ tùng
-                </button>
-              </>
-            )}
-          </div>
-        }
+        actions={(
+          activeTab === 'inventory' && (
+            <div className="flex items-center gap-2">
+              <ExportButton onExport={handleExportInventory} label="Xuất danh sách" />
+              <Button onClick={openAddModal} className="gap-1.5">
+                <Plus className="h-4 w-4" /> Thêm phụ tùng
+              </Button>
+            </div>
+          )
+        )}
       />
 
-      {/* Tabs Navigation */}
-      <div style={{ marginBottom: '18px' }}>
-        <Tabs
-          variant="segmented"
-          activeKey={activeTab}
-          onChange={(key) => setActiveTab(key as any)}
-          items={[
-            {
-              key: 'inventory',
-              label: 'Danh mục & Tồn kho',
-              icon: Package,
-              count: totalItems,
-            },
-            {
-              key: 'receipts',
-              label: 'Nhập kho (Goods Receipt)',
-              icon: ArrowDownLeft,
-            },
-            {
-              key: 'issues',
-              label: 'Xuất kho (Goods Issue)',
-              icon: ArrowUpRight,
-            },
-            {
-              key: 'report',
-              label: 'Báo cáo Nhập - Xuất - Tồn',
-              icon: FileText,
-            },
-          ]}
-        />
-      </div>
+      <Tabs
+        variant="segmented"
+        activeKey={activeTab}
+        onChange={(key) => setActiveTab(key as any)}
+        items={[
+          { key: 'inventory', label: 'Danh mục & Tồn kho', icon: Package, count: totalItems },
+          { key: 'receipts', label: 'Nhập kho', icon: ArrowDownLeft },
+          { key: 'issues', label: 'Xuất kho', icon: ArrowUpRight },
+          { key: 'report', label: 'Báo cáo Nhập-Xuất-Tồn', icon: FileText },
+        ]}
+      />
 
-      {/* TAB 1: DANH MỤC & TỒN KHO HIỆN TẠI */}
       {activeTab === 'inventory' && (
-        <>
-
-      {/* KPI Row */}
-      <div className="kpi-row">
-        <div style={{ cursor: 'pointer' }} onClick={() => setStockFilter('all')}>
-          <KpiCard title="Tổng phụ tùng" value={totalItems} icon={Package} variant="primary" />
-        </div>
-        <div style={{ cursor: 'pointer' }} onClick={() => setStockFilter(stockFilter === 'low' ? 'all' : 'low')}>
-          <KpiCard title="Sắp hết hàng" value={lowStockItems.length} icon={AlertTriangle} variant="warning" />
-        </div>
-        <div style={{ cursor: 'pointer' }} onClick={() => setStockFilter(stockFilter === 'out' ? 'all' : 'out')}>
-          <KpiCard title="Hết hàng" value={outOfStockItems.length} icon={XCircle} variant="danger" />
-        </div>
-        <KpiCard title="Giá trị tồn kho" value={`${totalValue.toLocaleString('vi-VN')} ₫`} icon={WalletCards} variant="success" />
-        <KpiCard title="Đã xuất tháng này" value={0} icon={ArrowUpRight} variant="info" />
-      </div>
-
-      {/* Warnings Banner - Clean, Compact & Actionable */}
-      {bannerWarnings.length > 0 && !isWarningBannerDismissed && (
-        <div
-          className="card mb-4"
-          style={{
-            backgroundColor: '#fffbeb',
-            border: '1px solid #fde68a',
-            padding: '12px 18px',
-            borderRadius: '10px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '12px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#92400e', fontSize: '13px' }}>
-            <div style={{ padding: '6px', borderRadius: '50%', backgroundColor: '#fef3c7', display: 'flex', flexShrink: 0 }}>
-              <AlertTriangle size={18} color="#d97706" />
-            </div>
-            <div>
-              <span style={{ fontWeight: 700 }}>Cảnh báo tồn kho:</span> Có{' '}
-              <strong style={{ color: '#dc2626' }}>{outOfStockItems.length}</strong> phụ tùng hết hàng và{' '}
-              <strong style={{ color: '#d97706' }}>{lowStockItems.length}</strong> phụ tùng dưới mức dự trù an toàn.
-            </div>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
+            <KpiCard title="Tổng phụ tùng" value={totalItems} icon={Package} variant="primary" onClick={() => setStockFilter('all')} />
+            <KpiCard title="Sắp hết hàng" value={lowStockItems.length} icon={AlertTriangle} variant="warning" onClick={() => setStockFilter(stockFilter === 'low' ? 'all' : 'low')} />
+            <KpiCard title="Hết hàng" value={outOfStockItems.length} icon={XCircle} variant="danger" onClick={() => setStockFilter(stockFilter === 'out' ? 'all' : 'out')} />
+            <KpiCard title="Giá trị tồn kho" value={`${totalValue.toLocaleString('vi-VN')} ₫`} icon={WalletCards} variant="success" />
+            <KpiCard title="Đã xuất tháng này" value={0} icon={ArrowUpRight} variant="info" />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button
-              type="button"
-              className="btn btn-warning btn-sm"
-              onClick={() => setStockFilter(stockFilter === 'warning' ? 'all' : 'warning')}
-              style={{ fontSize: '12px', padding: '5px 12px', fontWeight: 600 }}
-            >
-              {stockFilter === 'warning' ? 'Xem toàn bộ kho' : 'Lọc danh sách cần nhập hàng'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsWarningBannerDismissed(true)}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: '#92400e',
-                padding: '4px',
-                display: 'flex',
-                alignItems: 'center',
-              }}
-              title="Đóng thông báo"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        </div>
-      )}
+          {bannerWarnings.length > 0 && !isWarningBannerDismissed && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs">
+              <div className="flex items-center gap-2.5 text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                <span>
+                  <strong>Cảnh báo tồn kho:</strong> Có{' '}
+                  <strong className="text-destructive">{outOfStockItems.length}</strong> hết hàng và{' '}
+                  <strong>{lowStockItems.length}</strong> dưới định mức an toàn.
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2.5 text-xs border-amber-500/40"
+                  onClick={() => setStockFilter(stockFilter === 'warning' ? 'all' : 'warning')}
+                >
+                  {stockFilter === 'warning' ? 'Xem toàn bộ' : 'Lọc cần nhập'}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-amber-800 dark:text-amber-300"
+                  onClick={() => setIsWarningBannerDismissed(true)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
 
-      {/* Filter & Search */}
-      <FilterBar
-        hasActiveFilters={Boolean(search || selectedCategory || stockFilter !== 'all')}
-        onReset={() => {
-          setSearch('');
-          setSelectedCategory('');
-          setStockFilter('all');
-        }}
-      >
-        <div className="filter-search">
-          <SearchInput
-            placeholder="Tìm theo mã, tên phụ tùng, model, thiết bị..."
-            value={search}
-            onChange={setSearch}
-          />
-        </div>
-        <div className="filter-item">
-          <select
-            className="form-select"
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
+          <FilterBar
+            hasActiveFilters={Boolean(search || selectedCategory || stockFilter !== 'all')}
+            onReset={() => {
+              setSearch('');
+              setSelectedCategory('');
+              setStockFilter('all');
+            }}
           >
-            <option value="">Tất cả nhóm ({uniqueCategories.length})</option>
-            {uniqueCategories.map((cat: any) => (
-              <option key={cat} value={cat}>{cat}</option>
-            ))}
-          </select>
-        </div>
-        <div className="filter-item">
-          <select
-            className="form-select"
-            value={stockFilter}
-            onChange={(e) => setStockFilter(e.target.value as any)}
-          >
-            <option value="all">Tất cả trạng thái tồn</option>
-            <option value="in">Còn hàng trong kho</option>
-            <option value="low">Sắp hết (dưới dự trù)</option>
-            <option value="out">Hết hàng (0 tồn)</option>
-            <option value="warning">Cần nhập hàng (hết hoặc thiếu)</option>
-          </select>
-        </div>
-      </FilterBar>
+            <div className="w-full sm:w-[280px]">
+              <SearchInput
+                placeholder="Tìm mã, tên phụ tùng, model, thiết bị..."
+                value={search}
+                onChange={setSearch}
+              />
+            </div>
+            <select
+              className="form-select w-full sm:w-[190px]"
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+            >
+              <option value="">Tất cả nhóm ({uniqueCategories.length})</option>
+              {uniqueCategories.map((cat: any) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+            <select
+              className="form-select w-full sm:w-[190px]"
+              value={stockFilter}
+              onChange={(e) => setStockFilter(e.target.value as any)}
+            >
+              <option value="all">Tất cả trạng thái tồn</option>
+              <option value="in">Còn hàng</option>
+              <option value="low">Sắp hết</option>
+              <option value="out">Hết hàng (0)</option>
+              <option value="warning">Cần nhập hàng</option>
+            </select>
+          </FilterBar>
 
-      {/* Table */}
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: '40px' }}>Đang tải...</div>
-      ) : (
-        <div className="table-wrapper">
-          <table className="custom-table">
-            <thead>
-              <tr>
-                <th style={{ width: '100px' }}>Mã VT</th>
-                <th style={{ minWidth: '220px' }}>Tên phụ tùng & Model</th>
-                <th style={{ width: '130px' }}>Nhóm</th>
-                <th style={{ minWidth: '200px' }}>Thiết bị sử dụng</th>
-                <th style={{ width: '110px', textAlign: 'center' }}>Tồn kho</th>
-                <th style={{ width: '110px' }}>Vị trí</th>
-                <th style={{ textAlign: 'center', width: '80px' }}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredInventory.length === 0 && (
-                <EmptyState colSpan={7} compact minHeight={150} title="Không có phụ tùng phù hợp" />
-              )}
-              {filteredInventory.map((item) => {
-                const eqList = (item.equipmentSpareParts || []).map((es: any) => es.equipment).filter(Boolean);
-                const isOutOfStock = (item.quantity || 0) === 0;
-                const isLowStock = !isOutOfStock && (item.quantity || 0) <= (item.minQuantity || 1);
+          <Card className="overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="w-[105px]">Mã VT</TableHead>
+                  <TableHead>Tên phụ tùng & Model</TableHead>
+                  <TableHead>Nhóm</TableHead>
+                  <TableHead>Thiết bị sử dụng</TableHead>
+                  <TableHead className="text-center">Tồn kho</TableHead>
+                  <TableHead>Vị trí</TableHead>
+                  <TableHead className="w-[85px] text-center">Thao tác</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableSkeleton columns={7} rows={6} />
+                ) : filteredInventory.length === 0 ? (
+                  <EmptyState colSpan={7} compact minHeight={150} title="Không có phụ tùng phù hợp" />
+                ) : (
+                  filteredInventory.map((item) => {
+                    const eqList = (item.equipmentSpareParts || []).map((es: any) => es.equipment).filter(Boolean);
+                    const isOutOfStock = (item.quantity || 0) === 0;
+                    const isLowStock = !isOutOfStock && (item.quantity || 0) <= (item.minQuantity || 1);
 
-                return (
-                  <tr key={item.id}>
-                    <td style={{ fontWeight: 700, fontFamily: 'monospace', color: '#2563eb' }}>{item.itemCode}</td>
-                    <td>
-                      <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{item.name}</div>
-                      {item.specs && (
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', whiteSpace: 'pre-line', marginTop: '2px', lineHeight: '1.3' }}>
-                          {item.specs}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <span style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '4px', backgroundColor: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
-                        {item.category}
-                      </span>
-                    </td>
-                    <td>
-                      {eqList.length === 0 ? (
-                        <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontStyle: 'italic' }}>Chưa gán máy</span>
-                      ) : (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                          {eqList.slice(0, 2).map((eq: any) => (
-                            <span
-                              key={eq.id}
-                              style={{
-                                fontSize: '11px',
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                backgroundColor: '#f1f5f9',
-                                color: '#334155',
-                                border: '1px solid #e2e8f0',
-                                fontWeight: 600,
-                              }}
-                              title={`${eq.code} - ${eq.name}`}
-                            >
-                              {eq.code}: {eq.name}
-                            </span>
-                          ))}
-                          {eqList.length > 2 && (
-                            <span
-                              style={{
-                                fontSize: '11px',
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                backgroundColor: '#eff6ff',
-                                color: '#2563eb',
-                                fontWeight: 700,
-                              }}
-                              title={eqList.map((eq: any) => `${eq.code} - ${eq.name}`).join('\n')}
-                            >
-                              +{eqList.length - 2} máy khác
-                            </span>
+                    return (
+                      <TableRow key={item.id}>
+                        <TableCell className="font-mono text-xs font-semibold text-primary">
+                          {item.itemCode}
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-medium text-foreground">{item.name}</div>
+                          {item.specs && (
+                            <div className="text-xs text-muted-foreground whitespace-pre-line">{item.specs}</div>
                           )}
-                        </div>
-                      )}
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <span
-                        style={{
-                          display: 'inline-block',
-                          padding: '2px 8px',
-                          borderRadius: '10px',
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          backgroundColor: isOutOfStock ? '#fef2f2' : isLowStock ? '#fffbeb' : '#ecfdf5',
-                          color: isOutOfStock ? '#ef4444' : isLowStock ? '#d97706' : '#10b981',
-                        }}
-                      >
-                        {item.quantity} {item.unit}
-                      </span>
-                    </td>
-                    <td style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{item.location || 'Kho Cơ điện'}</td>
-                    <td style={{ textAlign: 'center' }}>
-                      <button
-                        className="btn btn-secondary btn-sm"
-                        style={{ padding: '3px 8px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                        onClick={() => openEditModal(item)}
-                        title="Xem chi tiết & Sửa"
-                      >
-                        <Edit2 size={12} /> Sửa
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">{item.category}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          {eqList.length === 0 ? (
+                            <span className="text-xs italic text-muted-foreground">Chưa gán máy</span>
+                          ) : (
+                            <div className="flex flex-wrap gap-1">
+                              {eqList.slice(0, 2).map((eq: any) => (
+                                <Badge key={eq.id} variant="outline" className="text-[11px] font-normal">
+                                  {eq.code}: {eq.name}
+                                </Badge>
+                              ))}
+                              {eqList.length > 2 && (
+                                <Badge variant="info" className="text-[11px]">
+                                  +{eqList.length - 2} máy
+                                </Badge>
+                              )}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant={isOutOfStock ? 'destructive' : isLowStock ? 'warning' : 'success'}>
+                            {item.quantity} {item.unit}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {item.location || 'Kho Cơ điện'}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1 px-2 text-xs"
+                            onClick={() => openEditModal(item)}
+                          >
+                            <Edit2 className="h-3 w-3" /> Sửa
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </Card>
         </div>
       )}
-      </>
-      )}
 
-      {/* TAB 2: QUẢN LÝ NHẬP KHO CHÍNH QUY */}
-      {activeTab === 'receipts' && (
-        <ReceiptsTab inventoryItems={inventory} onRefreshInventory={loadData} />
-      )}
+      {activeTab === 'receipts' && <ReceiptsTab inventoryItems={inventory} onRefreshInventory={loadData} />}
+      {activeTab === 'issues' && <IssuesTab inventoryItems={inventory} onRefreshInventory={loadData} />}
+      {activeTab === 'report' && <StockReportTab categories={uniqueCategories} />}
 
-      {/* TAB 3: QUẢN LÝ XUẤT KHO */}
-      {activeTab === 'issues' && (
-        <IssuesTab inventoryItems={inventory} onRefreshInventory={loadData} />
-      )}
-
-      {/* TAB 4: BÁO CÁO NHẬP - XUẤT - TỒN & THẺ KHO */}
-      {activeTab === 'report' && (
-        <StockReportTab categories={uniqueCategories} />
-      )}
-
-      {/* Modal 1: Thêm phụ tùng mới */}
-      <Modal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title="Thêm phụ tùng mới vào kho" maxWidth="720px">
-        <form onSubmit={handleCreate}>
+      <Modal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title="Thêm phụ tùng mới" maxWidth="720px">
+        <form onSubmit={handleCreate} className="space-y-4">
           {renderFormContent(false)}
-          <div className="modal-footer" style={{ padding: 0, marginTop: '20px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-            <button type="button" className="btn btn-secondary" onClick={() => setIsAddOpen(false)}>Hủy</button>
-            <button type="submit" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Plus size={16} /> Thêm phụ tùng
-            </button>
+          <div className="modal-footer pt-2">
+            <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>
+              Hủy
+            </Button>
+            <Button type="submit" className="gap-1.5">
+              <Plus className="h-4 w-4" /> Thêm phụ tùng
+            </Button>
           </div>
         </form>
       </Modal>
 
-      {/* Modal 2: Chi tiết & Chỉnh sửa phụ tùng */}
       <Modal
         isOpen={isEditOpen}
         onClose={() => {
           setIsEditOpen(false);
           setEditingItem(null);
         }}
-        title={`Chi tiết & Cập nhật phụ tùng [${editingItem?.itemCode || ''}]`}
+        title={`Cập nhật phụ tùng [${editingItem?.itemCode || ''}]`}
         maxWidth="720px"
       >
-        <form onSubmit={handleUpdate}>
+        <form onSubmit={handleUpdate} className="space-y-4">
           {renderFormContent(true)}
-          <div className="modal-footer" style={{ padding: 0, marginTop: '20px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-            <button
+          <div className="modal-footer pt-2">
+            <Button
               type="button"
-              className="btn btn-secondary"
+              variant="outline"
               onClick={() => {
                 setIsEditOpen(false);
                 setEditingItem(null);
               }}
             >
               Đóng
-            </button>
-            <button type="submit" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Save size={16} /> Lưu thay đổi
-            </button>
+            </Button>
+            <Button type="submit" className="gap-1.5">
+              <Save className="h-4 w-4" /> Lưu thay đổi
+            </Button>
           </div>
         </form>
       </Modal>
