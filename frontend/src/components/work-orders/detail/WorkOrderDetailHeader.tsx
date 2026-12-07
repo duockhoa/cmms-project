@@ -1,60 +1,51 @@
 import React, { useState } from 'react';
 import {
-  ArrowRightLeft, CheckCircle2, Lock, Play, Square,
-  ShieldCheck, XOctagon, Loader2, Ban, Zap, Pause, X
+  ArrowRightLeft,
+  CheckCircle2,
+  Lock,
+  Play,
+  Square,
+  ShieldCheck,
+  XOctagon,
+  Loader2,
+  Ban,
+  Zap,
+  Pause,
+  X,
 } from 'lucide-react';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { Modal } from '../../common/Modal';
+import { PriorityBadge, StatusBadge } from '../../common/Badge';
 import { api } from '../../../services/api';
 import { useToast } from '../../common/Toast';
-
-const ActionButton = ({ onClick, disabled, icon: Icon, label, color }: any) => (
-  <button
-    onClick={onClick}
-    disabled={disabled}
-    className="action-button-item"
-    style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: '6px',
-      background: 'none',
-      border: 'none',
-      cursor: disabled ? 'not-allowed' : 'pointer',
-      opacity: disabled ? 0.5 : 1,
-      width: '80px',
-      padding: 0,
-    }}
-  >
-    <div
-      className="action-grid-btn"
-      style={{
-        borderRadius: '50%',
-        backgroundColor: color,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: '#fff',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-        width: '44px',
-        height: '44px',
-      }}
-    >
-      <Icon size={20} />
-    </div>
-    <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', textAlign: 'center', lineHeight: '1.25' }}>
-      {label}
-    </span>
-  </button>
-);
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 export const WorkOrderDetailHeader: React.FC<any> = ({
-  actionLoading, canModify,
-  onClose, onReload, onStatusChangeSuccess, setIsAssignExecutorOpen, setIsClassifyOpen, setIsCompleteFormOpen,
-  setIsEscalateOpen, setIsPauseFormOpen, setIsQaAcceptOpen,
-  setIsQaRejectOpen, setIsRejectHandoverOpen, setIsWorkshopAcceptOpen,
-  setQaComment, setQaRejectReason, setWorkshopComment, wo,
-  mySession, sessionLoading, handleStartSession, handleOpenStopSession,
+  actionLoading,
+  canModify,
+  onClose,
+  onReload,
+  onStatusChangeSuccess,
+  setIsAssignExecutorOpen,
+  setIsClassifyOpen,
+  setIsCompleteFormOpen,
+  setIsEscalateOpen,
+  setIsPauseFormOpen,
+  setIsQaAcceptOpen,
+  setIsQaRejectOpen,
+  setIsRejectHandoverOpen,
+  setIsWorkshopAcceptOpen,
+  setQaComment,
+  setQaRejectReason,
+  setWorkshopComment,
+  wo,
+  mySession,
+  sessionLoading,
+  handleStartSession,
+  handleOpenStopSession,
   setIsAssessmentModalOpen,
 }) => {
   const { can } = usePermissions();
@@ -108,35 +99,48 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
   return (
     <>
       {/* Title Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '14px 16px', borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--bg-card)' }}>
-        <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#1e3a8a', lineHeight: 1.35, minWidth: 0, wordBreak: 'break-word' }}>
-          {displayTitle} <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>• {wo.orderCode}</span>
-        </h2>
+      <div className="flex items-start justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-6">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline" className="font-mono text-xs">
+              {wo.orderCode}
+            </Badge>
+            <StatusBadge status={wo.status} />
+            <PriorityBadge priority={wo.priority} />
+          </div>
+          <h2 className="text-base sm:text-lg font-bold text-foreground leading-snug break-words">
+            {displayTitle}
+          </h2>
+        </div>
         {onClose && (
-          <button onClick={onClose} className="modal-close-btn" aria-label="Đóng">
-            <X size={20} />
-          </button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onClose} aria-label="Đóng">
+            <X className="h-4 w-4" />
+          </Button>
         )}
       </div>
 
-      {/* Action Strip */}
-      <div style={{ padding: '14px 16px', backgroundColor: 'var(--bg-card)', borderBottom: '1px solid var(--border-color)' }}>
-        <div className="fabrication-action-grid" style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 12px', justifyContent: 'center', alignItems: 'flex-start' }}>
-
+      {/* Action Toolbar */}
+      <div className="border-b border-border bg-card/60 px-4 py-2.5 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
           {Boolean(wo?.requestId || wo?.request) && (
-            <ActionButton
-              onClick={() => setIsAssessmentModalOpen?.(true)}
+            <Button
+              size="sm"
+              variant="outline"
               disabled={actionLoading}
-              icon={Zap}
-              label="Đánh giá 4h"
-              color={wo?.initialAssessment ? (wo.initialAssessment.isWithinSla4h ? '#059669' : '#dc2626') : '#f59e0b'}
-            />
+              onClick={() => setIsAssessmentModalOpen?.(true)}
+              className="gap-1.5"
+            >
+              <Zap className="h-3.5 w-3.5 text-amber-600" /> Đánh giá 4h
+            </Button>
           )}
 
           {canExecute && canModify && isWorkingStatus && (
             <>
               {!mySession ? (
-                <ActionButton
+                <Button
+                  size="sm"
+                  className="bg-emerald-600 text-white hover:bg-emerald-700 gap-1.5"
+                  disabled={actionLoading || sessionLoading || hasPendingAssessment}
                   onClick={() => {
                     if (hasPendingAssessment) {
                       toast.warning('Yêu cầu quy trình', 'Vui lòng hoàn thành đánh giá sơ bộ sự cố (4h) trước.');
@@ -145,32 +149,36 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
                     }
                     handleStartSession?.();
                   }}
-                  disabled={actionLoading || sessionLoading || hasPendingAssessment}
-                  icon={sessionLoading ? Loader2 : Play}
-                  label="Bắt đầu"
-                  color={hasPendingAssessment ? '#94a3b8' : '#10b981'}
-                />
+                >
+                  {sessionLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+                  Bắt đầu
+                </Button>
               ) : (
                 <>
-                  <ActionButton
+                  <Button
+                    size="sm"
+                    className="bg-amber-600 text-white hover:bg-amber-700 gap-1.5"
+                    disabled={actionLoading || sessionLoading}
                     onClick={() => handleOpenStopSession?.()}
+                  >
+                    <Square className="h-3.5 w-3.5" /> Chốt phiên
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
                     disabled={actionLoading || sessionLoading}
-                    icon={Square}
-                    label="Chốt phiên"
-                    color="#f59e0b"
-                  />
-                  <ActionButton
                     onClick={() => setIsPauseFormOpen(true)}
-                    disabled={actionLoading || sessionLoading}
-                    icon={Pause}
-                    label="Tạm dừng"
-                    color="#eab308"
-                  />
+                    className="gap-1.5"
+                  >
+                    <Pause className="h-3.5 w-3.5" /> Tạm dừng
+                  </Button>
                 </>
               )}
 
               {wo.status === 'IN_PROGRESS' && (
-                <ActionButton
+                <Button
+                  size="sm"
+                  disabled={actionLoading || Boolean(mySession)}
                   onClick={() => {
                     if (mySession) {
                       toast.warning('Chưa chốt phiên', 'Vui lòng chốt phiên làm việc trước khi bàn giao.');
@@ -178,172 +186,194 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
                     }
                     setIsCompleteFormOpen(true);
                   }}
-                  disabled={actionLoading || Boolean(mySession)}
-                  icon={CheckCircle2}
-                  label="Bàn giao"
-                  color={mySession ? '#94a3b8' : '#2563eb'}
-                />
+                  className="gap-1.5"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Bàn giao
+                </Button>
               )}
             </>
           )}
 
           {canEdit && wo?.handlingRoute === 'WORKSHOP_SELF_HANDLE' && isWorkingStatus && (
-            <ActionButton onClick={() => setIsEscalateOpen(true)} disabled={actionLoading} icon={ArrowRightLeft} label="Hỗ trợ KT" color="#ef4444" />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={actionLoading}
+              onClick={() => setIsEscalateOpen(true)}
+              className="gap-1.5"
+            >
+              <ArrowRightLeft className="h-3.5 w-3.5" /> Hỗ trợ KT
+            </Button>
           )}
 
-          {canEdit && !wo.scheduleId && !wo.title?.startsWith('[Định kỳ]') && wo.handlingRoute !== 'TECHNICAL_MAINTENANCE_SUPPORT' && wo.status === 'PENDING' && !wo.classificationResult && (
-            <ActionButton onClick={() => setIsClassifyOpen(true)} disabled={actionLoading} icon={ShieldCheck} label="Phân loại" color="#f59e0b" />
-          )}
+          {canEdit &&
+            !wo.scheduleId &&
+            !wo.title?.startsWith('[Định kỳ]') &&
+            wo.handlingRoute !== 'TECHNICAL_MAINTENANCE_SUPPORT' &&
+            wo.status === 'PENDING' &&
+            !wo.classificationResult && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={actionLoading}
+                onClick={() => setIsClassifyOpen(true)}
+                className="gap-1.5"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" /> Phân loại
+              </Button>
+            )}
 
           {canAssign && wo.status === 'PENDING' && !wo.assignedTechnicianId && (
-            <ActionButton
-              onClick={() => setIsAssignExecutorOpen(true)}
+            <Button
+              size="sm"
               disabled={actionLoading}
-              icon={Play}
-              label="Phân công"
-              color="#3b82f6"
-            />
+              onClick={() => setIsAssignExecutorOpen(true)}
+              className="gap-1.5"
+            >
+              <Play className="h-3.5 w-3.5" /> Phân công
+            </Button>
           )}
+
           {canAssign && ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD'].includes(wo.status) && wo.assignedTechnicianId && (
-            <ActionButton
-              onClick={() => setIsAssignExecutorOpen(true)}
+            <Button
+              size="sm"
+              variant="outline"
               disabled={actionLoading}
-              icon={ArrowRightLeft}
-              label="Đổi nhân sự"
-              color="#6366f1"
-            />
+              onClick={() => setIsAssignExecutorOpen(true)}
+              className="gap-1.5"
+            >
+              <ArrowRightLeft className="h-3.5 w-3.5" /> Đổi nhân sự
+            </Button>
           )}
 
           {canClose && wo?.status === 'COMPLETED' && (
             <>
-              <ActionButton
+              <Button
+                size="sm"
+                className="bg-emerald-600 text-white hover:bg-emerald-700 gap-1.5"
+                disabled={actionLoading}
                 onClick={() => {
                   setWorkshopComment('');
                   setIsWorkshopAcceptOpen(true);
                 }}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" /> Nghiệm thu
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
                 disabled={actionLoading}
-                icon={ShieldCheck}
-                label="Nghiệm thu"
-                color="#059669"
-              />
-              <ActionButton onClick={() => setIsRejectHandoverOpen(true)} disabled={actionLoading} icon={XOctagon} label="Làm lại" color="#ef4444" />
+                onClick={() => setIsRejectHandoverOpen(true)}
+                className="gap-1.5"
+              >
+                <XOctagon className="h-3.5 w-3.5" /> Làm lại
+              </Button>
             </>
           )}
 
           {canQaVerify && wo.status === 'INSPECTION' && (
             <>
-              <ActionButton
+              <Button
+                size="sm"
+                className="bg-violet-600 text-white hover:bg-violet-700 gap-1.5"
+                disabled={actionLoading}
                 onClick={() => {
                   setQaComment('');
                   setIsQaAcceptOpen(true);
                 }}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" /> QA duyệt
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
                 disabled={actionLoading}
-                icon={ShieldCheck}
-                label="QA duyệt"
-                color="#7c3aed"
-              />
-              <ActionButton
                 onClick={() => {
                   setQaRejectReason('');
                   setIsQaRejectOpen(true);
                 }}
-                disabled={actionLoading}
-                icon={XOctagon}
-                label="QA trả lại"
-                color="#ef4444"
-              />
+                className="gap-1.5"
+              >
+                <XOctagon className="h-3.5 w-3.5" /> QA trả lại
+              </Button>
             </>
           )}
 
           {wo.status === 'INSPECTION' && !canQaVerify && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 12px', backgroundColor: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '8px', color: '#b45309', fontSize: '12.5px', fontWeight: 600 }}>
-              <ShieldCheck size={16} />
-              <span>Đã nghiệm thu xưởng • Chờ QA xác nhận</span>
-            </div>
+            <Badge variant="warning" className="gap-1.5 py-1 px-2.5 text-xs">
+              <ShieldCheck className="h-3.5 w-3.5" /> Đã nghiệm thu xưởng • Chờ QA xác nhận
+            </Badge>
           )}
 
           {['VERIFIED', 'CLOSED'].includes(wo.status) && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 12px', backgroundColor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '8px', color: '#047857', fontSize: '12.5px', fontWeight: 600 }}>
-              <Lock size={16} />
-              <span>Đã nghiệm thu hoàn tất</span>
-            </div>
+            <Badge variant="success" className="gap-1.5 py-1 px-2.5 text-xs">
+              <Lock className="h-3.5 w-3.5" /> Đã nghiệm thu hoàn tất
+            </Badge>
           )}
 
           {wo.status === 'CANCELLED' && (
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '10px 14px',
-              backgroundColor: 'rgba(239, 68, 68, 0.08)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              borderRadius: '8px',
-              textAlign: 'center',
-              width: '100%',
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, fontSize: '13px', color: '#dc2626' }}>
-                <Ban size={16} />
-                <span>Phiếu đã hủy</span>
-              </div>
-              {wo.cancelledReason && (
-                <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                  Lý do: {wo.cancelledReason}
-                </div>
-              )}
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
+              <Ban className="h-3.5 w-3.5 shrink-0" />
+              <span className="font-semibold">Phiếu đã hủy</span>
+              {wo.cancelledReason && <span className="text-muted-foreground">• Lý do: {wo.cancelledReason}</span>}
             </div>
           )}
 
           {canCancel && (
-            <ActionButton
-              onClick={() => setIsCancelModalOpen(true)}
+            <Button
+              size="sm"
+              variant="outline"
               disabled={actionLoading}
-              icon={Ban}
-              label="Hủy phiếu"
-              color="#ef4444"
-            />
+              onClick={() => setIsCancelModalOpen(true)}
+              className="gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10 ml-auto"
+            >
+              <Ban className="h-3.5 w-3.5" /> Hủy phiếu
+            </Button>
           )}
         </div>
       </div>
 
-      {/* Modal xác nhận hủy phiếu */}
+      {/* Cancel Modal */}
       {isCancelModalOpen && (
         <Modal
           isOpen={isCancelModalOpen}
-          onClose={() => { setIsCancelModalOpen(false); setCancelReason(''); }}
+          onClose={() => {
+            setIsCancelModalOpen(false);
+            setCancelReason('');
+          }}
           title={`Hủy phiếu ${wo.orderCode}`}
           maxWidth="460px"
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontWeight: 600 }}>
-                Lý do hủy <span style={{ color: 'var(--danger)' }}>*</span>
-              </label>
-              <textarea
-                className="form-textarea"
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Lý do hủy <span className="text-destructive">*</span></Label>
+              <Textarea
                 rows={3}
                 placeholder="Nhập lý do hủy phiếu..."
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
               />
             </div>
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button
+            <div className="modal-footer pt-2">
+              <Button
                 type="button"
-                className="btn btn-secondary"
-                onClick={() => { setIsCancelModalOpen(false); setCancelReason(''); }}
+                variant="outline"
+                onClick={() => {
+                  setIsCancelModalOpen(false);
+                  setCancelReason('');
+                }}
                 disabled={isCancelling}
               >
                 Hủy
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn btn-danger"
+                variant="destructive"
                 onClick={handleConfirmCancel}
                 disabled={isCancelling || !cancelReason.trim()}
               >
-                {isCancelling ? <Loader2 size={15} className="animate-spin" /> : 'Xác nhận'}
-              </button>
+                {isCancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </div>
         </Modal>

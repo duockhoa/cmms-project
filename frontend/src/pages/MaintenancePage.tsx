@@ -25,21 +25,17 @@ export const MaintenancePage: React.FC = () => {
   } = useMaintenancePage();
 
   return (
-    <div>
-      <PageHeader
-        title="Lịch bảo trì"
-      />
+    <div className="space-y-4">
+      <PageHeader title="Lịch bảo trì" subtitle="Theo dõi kế hoạch bảo dưỡng định kỳ và lịch sử chi phí" />
 
-      {/* Tabs Switcher */}
       <Tabs
-        variant="pills"
+        variant="segmented"
         activeKey={activeTab}
         onChange={(key) => setActiveTab(key as 'monthly' | 'history')}
         items={[
           { key: 'monthly', label: 'Lịch bảo trì trong tháng', shortLabel: 'Lịch tháng', icon: Calendar },
           { key: 'history', label: 'Lịch sử thực hiện & Chi phí', shortLabel: 'Lịch sử', icon: History, count: total },
         ]}
-        style={{ marginBottom: '20px' }}
       />
 
       {activeTab === 'monthly' && (

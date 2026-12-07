@@ -4,29 +4,39 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  Search,
-  CheckCircle,
+  CheckCircle2,
   Clock,
   AlertTriangle,
   PlayCircle,
   FileText,
-  Filter,
-  ArrowRight,
-  User,
-  Wrench,
-  Sparkles,
   RefreshCw,
   Ban,
   Loader2,
+  ClipboardCheck,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { useToast } from '../common/Toast';
 import { TableSkeleton } from '../common/Skeleton';
-import { EmptyState } from '../common';
+import { EmptyState, FilterBar, KpiCard, SearchInput } from '../common';
+import { PriorityBadge } from '../common/Badge';
 import { Modal } from '../common/Modal';
 import { usePermissions } from '../../hooks/usePermissions';
 import { CreateAdHocMaintenanceModal } from './CreateAdHocMaintenanceModal';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 interface MonthlyMaintenanceTabProps {
   equipmentList: any[];
@@ -71,30 +81,26 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
 
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth() + 1); // 1 - 12
+  const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth() + 1);
 
   const [loading, setLoading] = useState(true);
   const [schedules, setSchedules] = useState<any[]>([]);
   const [workOrders, setWorkOrders] = useState<any[]>([]);
 
-  // Search & Filters
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'SCHEDULED' | 'ADHOC'>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [technicianFilter, setTechnicianFilter] = useState<string>('ALL');
 
-  // Permissions & Cancel Modal
   const { can, isAdmin } = usePermissions();
   const canCancelWorkOrder = isAdmin || can('maintenance_orders:cancel') || can('ALL') || can('*');
   const [cancelModalItem, setCancelModalItem] = useState<MaintenanceItem | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
 
-  // Ad-hoc Modal
   const [isAdHocModalOpen, setIsAdHocModalOpen] = useState(false);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
 
-  // Month navigation
   const handlePrevMonth = () => {
     if (selectedMonth === 1) {
       setSelectedMonth(12);
@@ -118,7 +124,6 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
     setSelectedMonth(now.getMonth() + 1);
   };
 
-  // Load Data
   const loadData = async () => {
     try {
       setLoading(true);
@@ -127,10 +132,10 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
         api.getMaintenanceOrders({ status: 'ALL' }).catch(() => []),
       ]);
 
-      setSchedules(Array.isArray(schRes) ? schRes : (schRes?.data || []));
-      setWorkOrders(Array.isArray(woRes) ? woRes : (woRes?.data || []));
-    } catch (err) {
-      console.error('Failed to load monthly maintenance data:', err);
+      setSchedules(Array.isArray(schRes) ? schRes : schRes?.data || []);
+      setWorkOrders(Array.isArray(woRes) ? woRes : woRes?.data || []);
+    } catch {
+      // handled silently
     } finally {
       setLoading(false);
     }
@@ -140,7 +145,6 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
     loadData();
   }, []);
 
-  // Compute Items for Selected Month
   const monthlyItems = useMemo<MaintenanceItem[]>(() => {
     const items: MaintenanceItem[] = [];
     const today = new Date();
@@ -149,9 +153,7 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
     const monthStart = new Date(selectedYear, selectedMonth - 1, 1, 0, 0, 0);
     const monthEnd = new Date(selectedYear, selectedMonth, 0, 23, 59, 59);
 
-    // 1. Process Work Orders that fall in this month (both ad-hoc and generated PM work orders)
     workOrders.forEach((wo) => {
-      // We are interested in preventive / maintenance work orders (either from schedule or without incident request)
       const isPreventiveOrAdHoc = Boolean(wo.scheduleId) || !wo.requestId;
       if (!isPreventiveOrAdHoc) return;
 
@@ -231,15 +233,12 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
       });
     });
 
-    // 2. Process Active Schedules that have nextDueDate or planned cycle in this month but haven't generated work order yet
     schedules.forEach((sch) => {
       if (sch.status === 'CANCELLED' || sch.status === 'COMPLETED') return;
 
-      // Check if nextDueDate is in this month
       if (sch.nextDueDate) {
         const dueDate = new Date(sch.nextDueDate);
         if (dueDate >= monthStart && dueDate <= monthEnd) {
-          // Check if there is already a work order for this schedule on this due date in our list
           const alreadyHasWO = items.some(
             (it) => it.scheduleId === sch.id && Math.abs(it.scheduledDate.getTime() - dueDate.getTime()) < 86400000
           );
@@ -273,28 +272,24 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
       }
     });
 
-    // Sort by day of month ascending
     return items.sort((a, b) => a.scheduledDate.getTime() - b.scheduledDate.getTime());
   }, [workOrders, schedules, selectedYear, selectedMonth]);
 
-  // Filtered Items
   const filteredItems = useMemo(() => {
     return monthlyItems.filter((item) => {
-      // Search
       if (search.trim()) {
         const q = search.toLowerCase();
-        const matchTitle = item.title?.toLowerCase().includes(q);
-        const matchCode = item.code?.toLowerCase().includes(q);
-        const matchEqName = item.equipmentName?.toLowerCase().includes(q);
-        const matchEqCode = item.equipmentCode?.toLowerCase().includes(q);
-        const matchTech = item.technicianName?.toLowerCase().includes(q);
-        if (!matchTitle && !matchCode && !matchEqName && !matchEqCode && !matchTech) return false;
+        const match =
+          item.title?.toLowerCase().includes(q) ||
+          item.code?.toLowerCase().includes(q) ||
+          item.equipmentName?.toLowerCase().includes(q) ||
+          item.equipmentCode?.toLowerCase().includes(q) ||
+          item.technicianName?.toLowerCase().includes(q);
+        if (!match) return false;
       }
 
-      // Type Filter
       if (typeFilter !== 'ALL' && item.sourceType !== typeFilter) return false;
 
-      // Status Filter
       if (statusFilter === 'ALL') {
         if (item.status === 'CANCELLED') return false;
       } else if (statusFilter === 'CANCELLED') {
@@ -307,7 +302,6 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
         if (statusFilter === 'PENDING' && !['PENDING', 'READY_TO_GENERATE'].includes(item.status)) return false;
       }
 
-      // Technician Filter
       if (technicianFilter !== 'ALL') {
         if (technicianFilter === 'UNASSIGNED') {
           if (item.technicianId || item.technicianName) return false;
@@ -320,7 +314,6 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
     });
   }, [monthlyItems, search, typeFilter, statusFilter, technicianFilter]);
 
-  // KPIs for the selected month
   const stats = useMemo(() => {
     const activeItems = monthlyItems.filter((i) => i.status !== 'CANCELLED');
     const total = activeItems.length;
@@ -331,7 +324,6 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
     return { total, completed, inProgress, pending, overdue };
   }, [monthlyItems]);
 
-  // Handle Generate Work Order from Schedule
   const handleGenerateWorkOrder = async (item: MaintenanceItem) => {
     if (!item.scheduleId) return;
     setGeneratingId(item.id);
@@ -341,42 +333,27 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
         actedById: activeTechId,
         expectedVersion: item.scheduleVersion,
       });
-      toast.success('Sinh phiếu thành công', `Đã sinh phiếu bảo trì ${res?.orderCode || ''} cho thiết bị.`);
+      toast.success('Sinh phiếu thành công', `Đã sinh phiếu bảo trì ${res?.orderCode || ''}.`);
       loadData();
       if (onRefreshHistory) onRefreshHistory();
     } catch (err: any) {
-      console.error(err);
-      toast.error('Lỗi sinh phiếu', err.message || 'Không thể sinh phiếu sửa chữa');
+      toast.error('Lỗi sinh phiếu', err.message || 'Không thể sinh phiếu bảo trì');
     } finally {
       setGeneratingId(null);
-    }
-  };
-
-  const getPriorityBadge = (p: string) => {
-    switch (p) {
-      case 'URGENT':
-        return { text: 'Khẩn cấp', bg: '#fef2f2', color: '#dc2626', border: '#fecaca' };
-      case 'HIGH':
-        return { text: 'Ưu tiên cao', bg: '#fff7ed', color: '#c2410c', border: '#fed7aa' };
-      case 'LOW':
-        return { text: 'Thấp', bg: '#f8fafc', color: '#64748b', border: '#e2e8f0' };
-      case 'MEDIUM':
-      default:
-        return { text: 'Bình thường', bg: '#eff6ff', color: '#2563eb', border: '#bfdbfe' };
     }
   };
 
   const handleConfirmCancel = async () => {
     if (!cancelModalItem || !cancelModalItem.workOrderId) return;
     if (!cancelReason.trim()) {
-      toast.error('Lỗi', 'Vui lòng nhập lý do hủy lịch bảo trì.');
+      toast.error('Lỗi', 'Vui lòng nhập lý do hủy.');
       return;
     }
     try {
       setIsCancelling(true);
       const targetWo = workOrders.find((w) => w.id === cancelModalItem.workOrderId);
       await api.cancelMaintenanceOrder(cancelModalItem.workOrderId, cancelReason.trim(), targetWo?.version || 1);
-      toast.success('Thành công', `Đã đánh dấu hủy lịch bảo trì ${cancelModalItem.code}.`);
+      toast.success('Thành công', `Đã hủy lịch bảo trì ${cancelModalItem.code}.`);
       setCancelModalItem(null);
       setCancelReason('');
       loadData();
@@ -388,548 +365,245 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
     }
   };
 
-  const getStatusBadge = (item: MaintenanceItem) => {
-    if (item.status === 'CANCELLED') {
-      return { text: 'Đã hủy', bg: '#fee2e2', color: '#dc2626', border: '#fca5a5' };
-    }
-    if (item.status === 'COMPLETED') {
-      return { text: 'Đã hoàn thành', bg: '#f0fdf4', color: '#16a34a', border: '#bbf7d0' };
-    }
-    if (item.status === 'IN_PROGRESS') {
-      return { text: 'Đang thực hiện', bg: '#eff6ff', color: '#2563eb', border: '#bfdbfe' };
-    }
-    if (item.status === 'OVERDUE') {
-      return { text: 'Quá hạn', bg: '#fef2f2', color: '#dc2626', border: '#fecaca' };
-    }
-    if (item.status === 'READY_TO_GENERATE') {
-      return { text: 'Đến hạn (Chưa sinh phiếu)', bg: '#fffbeb', color: '#b45309', border: '#fde68a' };
-    }
-    return { text: 'Chờ thực hiện', bg: '#f8fafc', color: '#64748b', border: '#e2e8f0' };
+  const renderStatusBadge = (item: MaintenanceItem) => {
+    if (item.status === 'CANCELLED') return <Badge variant="destructive">Đã hủy</Badge>;
+    if (item.status === 'COMPLETED') return <Badge variant="success">Đã hoàn thành</Badge>;
+    if (item.status === 'IN_PROGRESS') return <Badge variant="info">Đang thực hiện</Badge>;
+    if (item.status === 'OVERDUE') return <Badge variant="destructive">Quá hạn</Badge>;
+    if (item.status === 'READY_TO_GENERATE') return <Badge variant="warning">Đến hạn</Badge>;
+    return <Badge variant="secondary">Chờ thực hiện</Badge>;
   };
 
   const isCurrentMonth = selectedMonth === now.getMonth() + 1 && selectedYear === now.getFullYear();
 
   return (
-    <div>
-      {/* ── TOP BAR: MONTH SELECTOR & ACTION BUTTONS ── */}
-      <div
-        className="card"
-        style={{
-          padding: '16px 20px',
-          marginBottom: '20px',
-          backgroundColor: 'var(--bg-card, #ffffff)',
-          borderRadius: '10px',
-          border: '1px solid var(--border-color)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '16px',
-        }}
-      >
-        {/* Month Navigator */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handlePrevMonth}
-              title="Tháng trước"
-              style={{ padding: '6px 10px' }}
-            >
-              <ChevronLeft size={16} />
-            </button>
+    <div className="space-y-4">
+      {/* Month Navigator & Create Button */}
+      <Card>
+        <CardContent className="p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1">
+              <Button variant="outline" size="icon" className="h-8 w-8" onClick={handlePrevMonth} title="Tháng trước">
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
 
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '6px 14px',
-                backgroundColor: 'var(--bg-primary, #f8fafc)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '8px',
-                minWidth: '180px',
-                justifyContent: 'center',
-              }}
-            >
-              <Calendar size={16} color="#2563eb" />
-              <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                Tháng {selectedMonth < 10 ? `0${selectedMonth}` : selectedMonth} / {selectedYear}
-              </span>
+              <div className="flex min-w-[165px] items-center justify-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5 text-sm font-semibold text-foreground">
+                <Calendar className="h-4 w-4 text-primary" />
+                <span>
+                  Tháng {selectedMonth < 10 ? `0${selectedMonth}` : selectedMonth} / {selectedYear}
+                </span>
+              </div>
+
+              <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextMonth} title="Tháng sau">
+                <ChevronRight className="h-4 w-4" />
+              </Button>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleNextMonth}
-              title="Tháng sau"
-              style={{ padding: '6px 10px' }}
-            >
-              <ChevronRight size={16} />
-            </button>
+            {!isCurrentMonth && (
+              <Button variant="ghost" size="sm" className="h-8 text-xs text-primary" onClick={handleToday}>
+                Về tháng hiện tại
+              </Button>
+            )}
+
+            <Button variant="outline" size="icon" className="h-8 w-8" onClick={loadData} disabled={loading} title="Làm mới">
+              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+            </Button>
           </div>
 
-          {!isCurrentMonth && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleToday}
-              style={{ fontSize: '12.5px', color: '#2563eb' }}
-            >
-              Về tháng hiện tại
-            </button>
-          )}
+          <Button onClick={() => setIsAdHocModalOpen(true)} className="gap-1.5">
+            <Plus className="h-4 w-4" /> Tạo lịch bảo trì
+          </Button>
+        </CardContent>
+      </Card>
 
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={loadData}
-            disabled={loading}
-            title="Làm mới dữ liệu"
-          >
-            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-          </button>
-        </div>
-
-        {/* Action Button: Create Ad-Hoc Maintenance Job */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setIsAdHocModalOpen(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontWeight: 600,
-              fontSize: '13.5px',
-            }}
-          >
-            <Plus size={16} /> Tạo lịch bảo trì
-          </button>
-        </div>
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
+        <KpiCard title="Tổng việc tháng" value={stats.total} icon={ClipboardCheck} variant="primary" />
+        <KpiCard title="Đã hoàn thành" value={stats.completed} icon={CheckCircle2} variant="success" />
+        <KpiCard title="Đang thực hiện" value={stats.inProgress} icon={PlayCircle} variant="info" />
+        <KpiCard title="Chờ thực hiện" value={stats.pending} icon={Clock} variant="warning" />
+        <KpiCard title="Quá hạn" value={stats.overdue} icon={AlertTriangle} variant="danger" />
       </div>
 
-      {/* ── KPI STRIP IN THE SELECTED MONTH ── */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '14px',
-          marginBottom: '20px',
+      {/* Filter Bar */}
+      <FilterBar
+        hasActiveFilters={Boolean(search || typeFilter !== 'ALL' || statusFilter !== 'ALL' || technicianFilter !== 'ALL')}
+        onReset={() => {
+          setSearch('');
+          setTypeFilter('ALL');
+          setStatusFilter('ALL');
+          setTechnicianFilter('ALL');
         }}
       >
-        <div
-          style={{
-            padding: '14px 18px',
-            backgroundColor: 'var(--bg-card, #ffffff)',
-            borderRadius: '10px',
-            border: '1px solid var(--border-color)',
-            borderLeft: '4px solid #2563eb',
-          }}
+        <div className="w-full sm:w-[260px]">
+          <SearchInput
+            placeholder="Tìm thiết bị, mã, nội dung..."
+            value={search}
+            onChange={setSearch}
+          />
+        </div>
+
+        <select
+          className="form-select w-full sm:w-[165px]"
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value as any)}
         >
-          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>TỔNG VIỆC BẢO TRÌ TRONG THÁNG</div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px' }}>
-            {stats.total}
-          </div>
-        </div>
+          <option value="ALL">Tất cả nguồn</option>
+          <option value="SCHEDULED">Định kỳ (Kế hoạch)</option>
+          <option value="ADHOC">Đột xuất</option>
+        </select>
 
-        <div
-          style={{
-            padding: '14px 18px',
-            backgroundColor: 'var(--bg-card, #ffffff)',
-            borderRadius: '10px',
-            border: '1px solid var(--border-color)',
-            borderLeft: '4px solid #16a34a',
-          }}
+        <select
+          className="form-select w-full sm:w-[165px]"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
         >
-          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>ĐÃ HOÀN THÀNH</div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: '#16a34a', marginTop: '4px' }}>
-            {stats.completed}
-          </div>
-        </div>
+          <option value="ALL">Tất cả trạng thái</option>
+          <option value="PENDING">Chờ thực hiện</option>
+          <option value="IN_PROGRESS">Đang thực hiện</option>
+          <option value="COMPLETED">Đã hoàn thành</option>
+          <option value="OVERDUE">Quá hạn</option>
+          <option value="CANCELLED">Đã hủy</option>
+        </select>
 
-        <div
-          style={{
-            padding: '14px 18px',
-            backgroundColor: 'var(--bg-card, #ffffff)',
-            borderRadius: '10px',
-            border: '1px solid var(--border-color)',
-            borderLeft: '4px solid #2563eb',
-          }}
+        <select
+          className="form-select w-full sm:w-[175px]"
+          value={technicianFilter}
+          onChange={(e) => setTechnicianFilter(e.target.value)}
         >
-          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>ĐANG THỰC HIỆN</div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
-            {stats.inProgress}
-          </div>
-        </div>
+          <option value="ALL">Tất cả KTV</option>
+          <option value="UNASSIGNED">Chưa phân công</option>
+          {technicians.map((t) => (
+            <option key={t.id} value={t.id}>{t.name}</option>
+          ))}
+        </select>
+      </FilterBar>
 
-        <div
-          style={{
-            padding: '14px 18px',
-            backgroundColor: 'var(--bg-card, #ffffff)',
-            borderRadius: '10px',
-            border: '1px solid var(--border-color)',
-            borderLeft: '4px solid #f59e0b',
-          }}
-        >
-          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>CHỜ THỰC HIỆN</div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: '#b45309', marginTop: '4px' }}>
-            {stats.pending}
-          </div>
-        </div>
-
-        <div
-          style={{
-            padding: '14px 18px',
-            backgroundColor: 'var(--bg-card, #ffffff)',
-            borderRadius: '10px',
-            border: '1px solid var(--border-color)',
-            borderLeft: '4px solid #dc2626',
-          }}
-        >
-          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>CẢNH BÁO QUÁ HẠN</div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: '#dc2626', marginTop: '4px' }}>
-            {stats.overdue}
-          </div>
-        </div>
-      </div>
-
-      {/* ── FILTER TOOLBAR ── */}
-      <div
-        className="card"
-        style={{
-          padding: '12px 16px',
-          marginBottom: '16px',
-          backgroundColor: 'var(--bg-card, #ffffff)',
-          borderRadius: '8px',
-          border: '1px solid var(--border-color)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '240px', maxWidth: '380px' }}>
-          <div style={{ position: 'relative', width: '100%' }}>
-            <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-            <input
-              type="text"
-              className="form-input"
-              style={{ paddingLeft: '32px', fontSize: '13px' }}
-              placeholder="Tìm thiết bị, mã, nội dung..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          {/* Lọc loại */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Loại:</span>
-            <select
-              className="form-select form-select-sm"
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as any)}
-              style={{ fontSize: '12.5px' }}
-            >
-              <option value="ALL">Tất cả nguồn</option>
-              <option value="SCHEDULED">📅 Định kỳ (Kế hoạch)</option>
-              <option value="ADHOC">⚡ Đột xuất (Ngẫu nhiên)</option>
-            </select>
-          </div>
-
-          {/* Lọc trạng thái */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Trạng thái:</span>
-            <select
-              className="form-select form-select-sm"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              style={{ fontSize: '12.5px' }}
-            >
-              <option value="ALL">Tất cả trạng thái</option>
-              <option value="PENDING">Chờ thực hiện</option>
-              <option value="IN_PROGRESS">Đang thực hiện</option>
-              <option value="COMPLETED">Đã hoàn thành</option>
-              <option value="OVERDUE">Quá hạn</option>
-              <option value="CANCELLED">Đã hủy</option>
-            </select>
-          </div>
-
-          {/* Lọc kỹ thuật viên */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Kỹ thuật viên:</span>
-            <select
-              className="form-select form-select-sm"
-              value={technicianFilter}
-              onChange={(e) => setTechnicianFilter(e.target.value)}
-              style={{ fontSize: '12.5px', maxWidth: '170px' }}
-            >
-              <option value="ALL">Tất cả KTV</option>
-              <option value="UNASSIGNED">Chưa phân công</option>
-              {technicians.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {(search || typeFilter !== 'ALL' || statusFilter !== 'ALL' || technicianFilter !== 'ALL') && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setSearch('');
-                setTypeFilter('ALL');
-                setStatusFilter('ALL');
-                setTechnicianFilter('ALL');
-              }}
-              style={{ fontSize: '12px' }}
-            >
-              Xóa bộ lọc
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* ── MAIN TABLE: MONTHLY MAINTENANCE JOBS ── */}
-      <div className="table-wrapper">
-        <table className="custom-table" style={{ fontSize: '13px' }}>
-          <thead>
-            <tr>
-              <th style={{ width: '110px' }}>Ngày thực hiện</th>
-              <th style={{ width: '130px' }}>Mã công việc</th>
-              <th style={{ minWidth: '160px' }}>Thiết bị</th>
-              <th style={{ minWidth: '220px' }}>Nội dung bảo trì</th>
-              <th style={{ width: '140px' }}>Phân loại</th>
-              <th style={{ width: '130px' }}>Kỹ thuật viên</th>
-              <th style={{ width: '110px' }}>Mức ưu tiên</th>
-              <th style={{ width: '140px' }}>Trạng thái</th>
-              <th style={{ width: '140px', textAlign: 'center' }}>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
+      {/* Main Table */}
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="w-[110px]">Ngày</TableHead>
+              <TableHead className="w-[125px]">Mã</TableHead>
+              <TableHead>Thiết bị</TableHead>
+              <TableHead>Nội dung bảo trì</TableHead>
+              <TableHead>Phân loại</TableHead>
+              <TableHead>Kỹ thuật viên</TableHead>
+              <TableHead>Ưu tiên</TableHead>
+              <TableHead>Trạng thái</TableHead>
+              <TableHead className="w-[150px] text-center">Thao tác</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loading ? (
               <TableSkeleton columns={9} rows={6} />
             ) : filteredItems.length === 0 ? (
               <EmptyState
                 colSpan={9}
                 compact
-                minHeight={200}
-                title={`Không có lịch bảo trì nào trong Tháng ${selectedMonth < 10 ? `0${selectedMonth}` : selectedMonth}/${selectedYear}`}
+                minHeight={180}
+                title={`Không có lịch bảo trì trong Tháng ${selectedMonth < 10 ? `0${selectedMonth}` : selectedMonth}/${selectedYear}`}
                 action={{
-                  label: '+ Tạo lịch bảo trì',
+                  label: 'Tạo lịch bảo trì',
                   onClick: () => setIsAdHocModalOpen(true),
+                  icon: Plus,
                 }}
               />
             ) : (
               filteredItems.map((item) => {
-                const pBadge = getPriorityBadge(item.priority);
-                const sBadge = getStatusBadge(item);
                 const isGenerating = generatingId === item.id;
-
                 return (
-                  <tr key={item.id}>
-                    {/* Ngày thực hiện */}
-                    <td>
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <strong style={{ fontSize: '13.5px', color: item.isOverdue ? '#dc2626' : 'var(--text-primary)' }}>
-                          {item.dateStr}
-                        </strong>
-                        <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          Ngày {item.dayOfMonth}
-                        </span>
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      <div className={cn('font-semibold', item.isOverdue ? 'text-destructive' : 'text-foreground')}>
+                        {item.dateStr}
                       </div>
-                    </td>
-
-                    {/* Mã */}
-                    <td>
-                      <span style={{ fontWeight: 700, color: 'var(--primary, #2563eb)' }}>
-                        {item.code}
-                      </span>
-                    </td>
-
-                    {/* Thiết bị */}
-                    <td>
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <strong style={{ color: 'var(--text-primary)' }}>{item.equipmentName}</strong>
-                        <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          {item.equipmentCode} {item.location ? `• ${item.location}` : ''}
-                        </span>
+                      <div className="text-[11px] text-muted-foreground">Ngày {item.dayOfMonth}</div>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs font-semibold text-primary">
+                      {item.code}
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{item.equipmentName}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {item.equipmentCode} {item.location ? `• ${item.location}` : ''}
                       </div>
-                    </td>
-
-                    {/* Nội dung công việc */}
-                    <td>
-                      <div>
-                        <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.title}</div>
-                        {item.description && (
-                          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.3 }}>
-                            {item.description.length > 80 ? `${item.description.substring(0, 80)}...` : item.description}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Phân loại */}
-                    <td>
+                    </TableCell>
+                    <TableCell className="max-w-[260px]">
+                      <div className="font-medium text-foreground line-clamp-1">{item.title}</div>
+                      {item.description && (
+                        <div className="text-xs text-muted-foreground line-clamp-1">{item.description}</div>
+                      )}
+                    </TableCell>
+                    <TableCell>
                       {item.sourceType === 'SCHEDULED' ? (
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '3px 8px',
-                            borderRadius: '4px',
-                            backgroundColor: '#eff6ff',
-                            color: '#1d4ed8',
-                            border: '1px solid #bfdbfe',
-                            fontSize: '11.5px',
-                            fontWeight: 600,
-                          }}
-                        >
-                          📅 Định kỳ
-                        </span>
+                        <Badge variant="info">Định kỳ</Badge>
                       ) : (
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '3px 8px',
-                            borderRadius: '4px',
-                            backgroundColor: '#faf5ff',
-                            color: '#7e22ce',
-                            border: '1px solid #e9d5ff',
-                            fontSize: '11.5px',
-                            fontWeight: 600,
-                          }}
-                        >
-                          ⚡ Đột xuất
-                        </span>
+                        <Badge variant="secondary">Đột xuất</Badge>
                       )}
-                    </td>
-
-                    {/* Kỹ thuật viên */}
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {item.technicianName ? (
-                        <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{item.technicianName}</span>
+                        <span className="font-medium text-foreground">{item.technicianName}</span>
                       ) : (
-                        <span style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '12px' }}>Chưa phân công</span>
+                        <span className="text-xs italic text-muted-foreground">Chưa phân công</span>
                       )}
-                    </td>
-
-                    {/* Độ ưu tiên */}
-                    <td>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          borderRadius: '4px',
-                          backgroundColor: pBadge.bg,
-                          color: pBadge.color,
-                          border: `1px solid ${pBadge.border}`,
-                        }}
-                      >
-                        {pBadge.text}
-                      </span>
-                    </td>
-
-                    {/* Trạng thái */}
-                    <td>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          borderRadius: '4px',
-                          backgroundColor: sBadge.bg,
-                          color: sBadge.color,
-                          border: `1px solid ${sBadge.border}`,
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {sBadge.text}
-                      </span>
-                    </td>
-
-                    {/* Thao tác */}
-                    <td style={{ textAlign: 'center' }}>
+                    </TableCell>
+                    <TableCell>
+                      <PriorityBadge priority={item.priority} />
+                    </TableCell>
+                    <TableCell>{renderStatusBadge(item)}</TableCell>
+                    <TableCell className="text-center">
                       {item.workOrderId ? (
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
+                        <div className="inline-flex items-center justify-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 gap-1 px-2.5 text-xs"
                             onClick={() => navigate(`/maintenance-orders?id=${item.workOrderId}`)}
-                            title="Xem chi tiết phiếu bảo trì"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              fontSize: '12px',
-                            }}
                           >
-                            <FileText size={13} color="#2563eb" /> Xem phiếu
-                          </button>
+                            <FileText className="h-3.5 w-3.5 text-primary" /> Xem phiếu
+                          </Button>
                           {item.status !== 'CANCELLED' && item.status !== 'COMPLETED' && canCancelWorkOrder && (
-                            <button
-                              type="button"
-                              className="btn btn-danger btn-sm"
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7 text-destructive hover:text-destructive"
+                              title="Hủy lịch"
                               onClick={() => {
                                 setCancelModalItem(item);
                                 setCancelReason('');
                               }}
-                              title="Đánh dấu hủy bản sai"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                fontSize: '12px',
-                                padding: '4px 8px',
-                              }}
                             >
-                              <Ban size={13} /> Hủy
-                            </button>
+                              <Ban className="h-3.5 w-3.5" />
+                            </Button>
                           )}
                         </div>
                       ) : (
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
+                        <Button
+                          size="sm"
+                          className="h-7 gap-1 px-2.5 text-xs"
                           onClick={() => handleGenerateWorkOrder(item)}
                           disabled={isGenerating}
-                          title="Sinh phiếu sửa chữa bảo trì ngay"
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            fontSize: '12px',
-                          }}
                         >
                           {isGenerating ? (
-                            <RefreshCw size={12} className="animate-spin" />
+                            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                           ) : (
-                            <PlayCircle size={13} />
+                            <PlayCircle className="h-3.5 w-3.5" />
                           )}
                           Sinh phiếu
-                        </button>
+                        </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
 
-      {/* ── CREATE AD-HOC MAINTENANCE MODAL ── */}
       <CreateAdHocMaintenanceModal
         isOpen={isAdHocModalOpen}
         onClose={() => setIsAdHocModalOpen(false)}
@@ -943,48 +617,49 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
         defaultDate={`${selectedYear}-${selectedMonth < 10 ? `0${selectedMonth}` : selectedMonth}-01`}
       />
 
-      {/* ── CANCEL AD-HOC / SCHEDULED MAINTENANCE MODAL ── */}
       {cancelModalItem && (
         <Modal
           isOpen={Boolean(cancelModalItem)}
-          onClose={() => { setCancelModalItem(null); setCancelReason(''); }}
-          title="Đánh dấu hủy lịch bảo trì"
+          onClose={() => {
+            setCancelModalItem(null);
+            setCancelReason('');
+          }}
+          title={`Hủy lịch bảo trì ${cancelModalItem.code}`}
+          maxWidth="460px"
         >
-          <div style={{ padding: '6px 0' }}>
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
-              Bạn đang thực hiện đánh dấu hủy công việc bảo trì <strong>{cancelModalItem.code}</strong> ({cancelModalItem.title}) của thiết bị <strong>{cancelModalItem.equipmentName}</strong>.
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">
+              Thiết bị: <strong className="text-foreground">{cancelModalItem.equipmentName}</strong> — {cancelModalItem.title}
             </p>
-            <div className="form-group" style={{ marginBottom: '16px' }}>
-              <label className="form-label" style={{ fontWeight: 600 }}>
-                Lý do đánh dấu hủy <span style={{ color: 'var(--danger)' }}>*</span>
-              </label>
-              <textarea
-                className="form-textarea"
+            <div className="space-y-1.5">
+              <Label>Lý do hủy <span className="text-destructive">*</span></Label>
+              <Textarea
                 rows={3}
-                placeholder="Nhập chi tiết lý do hủy lịch bảo trì tạo sai..."
+                placeholder="Nhập lý do hủy lịch bảo trì..."
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
               />
             </div>
-            <div className="modal-footer" style={{ padding: 0, marginTop: '20px' }}>
-              <button
+            <div className="modal-footer pt-2">
+              <Button
                 type="button"
-                className="btn btn-secondary"
-                onClick={() => { setCancelModalItem(null); setCancelReason(''); }}
+                variant="outline"
+                onClick={() => {
+                  setCancelModalItem(null);
+                  setCancelReason('');
+                }}
                 disabled={isCancelling}
               >
-                Đóng
-              </button>
-              <button
+                Hủy
+              </Button>
+              <Button
                 type="button"
-                className="btn btn-danger"
+                variant="destructive"
                 onClick={handleConfirmCancel}
                 disabled={isCancelling || !cancelReason.trim()}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
-                {isCancelling ? <Loader2 size={14} className="animate-spin" /> : <Ban size={14} />}
-                Xác nhận hủy
-              </button>
+                {isCancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </div>
         </Modal>

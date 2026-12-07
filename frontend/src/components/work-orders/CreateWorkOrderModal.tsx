@@ -2,6 +2,12 @@ import React, { useMemo } from 'react';
 import { Plus, X, Check, Users } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { SearchableSelect } from '../common/SearchableSelect';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 interface CreateWorkOrderModalProps {
   isOpen: boolean;
@@ -32,18 +38,14 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
       label: `[${eq.code}] ${eq.name}`,
       subLabel: [eq.location, eq.department].filter(Boolean).join(' • '),
       tag: eq.code,
-      tagColor: '#eff6ff',
       raw: eq,
     }));
   }, [equipmentList]);
 
   const handleToggleTech = (techId: string) => {
-    let newIds: string[];
-    if (selectedIds.includes(techId)) {
-      newIds = selectedIds.filter((id) => id !== techId);
-    } else {
-      newIds = [...selectedIds, techId];
-    }
+    const newIds = selectedIds.includes(techId)
+      ? selectedIds.filter((id) => id !== techId)
+      : [...selectedIds, techId];
     const names = newIds.map((id) => technicians.find((t) => t.id === id)?.name).filter(Boolean);
     onChange((current: any) => ({
       ...current,
@@ -54,99 +56,82 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Tạo phiếu sửa chữa (Work Order)" maxWidth="680px">
-      <form onSubmit={onSubmit}>
-        <div className="form-group">
-          <label className="form-label" style={{ fontWeight: 600 }}>Tiêu đề công việc *</label>
-          <input
+    <Modal isOpen={isOpen} onClose={onClose} title="Tạo phiếu sửa chữa" maxWidth="680px">
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <Label>Tiêu đề công việc <span className="text-destructive">*</span></Label>
+          <Input
             type="text"
-            className="form-input"
             required
-            placeholder="Mô tả ngắn gọn công việc (VD: Thay vòng bi trục chính, Sửa rò rỉ khí nén...)"
+            placeholder="Mô tả ngắn gọn công việc (VD: Thay vòng bi trục chính...)"
             value={formData.title}
             onChange={(event) => update('title', event.target.value)}
           />
         </div>
 
-        <div className="grid-2">
-          <div className="form-group">
-            <label className="form-label" style={{ fontWeight: 600 }}>Thiết bị *</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label>Thiết bị <span className="text-destructive">*</span></Label>
             <SearchableSelect
               options={equipmentOptions}
               value={formData.equipmentId}
               onChange={(val) => update('equipmentId', val)}
-              placeholder="🔍 Nhập mã máy, tên thiết bị hoặc vị trí..."
+              placeholder="Nhập mã máy, tên thiết bị hoặc vị trí..."
               emptyText="Không tìm thấy thiết bị phù hợp"
               required
             />
           </div>
-          <div className="form-group">
-            <label className="form-label" style={{ fontWeight: 600 }}>Loại phiếu</label>
-            <input
+          <div className="space-y-1.5">
+            <Label>Loại phiếu</Label>
+            <Input
               type="text"
-              className="form-input"
               value="Sửa chữa sự cố / Đột xuất"
               disabled
-              style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}
+              className="bg-muted text-muted-foreground"
             />
           </div>
         </div>
 
-        <div className="grid-2">
-          <div className="form-group">
-            <label className="form-label" style={{ fontWeight: 600 }}>Mức ưu tiên</label>
-            <select className="form-select" value={formData.priority} onChange={(event) => update('priority', event.target.value)}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label>Mức ưu tiên</Label>
+            <select
+              className="form-select"
+              value={formData.priority}
+              onChange={(event) => update('priority', event.target.value)}
+            >
               <option value="LOW">Thấp</option>
               <option value="MEDIUM">Trung bình</option>
               <option value="HIGH">Cao</option>
               <option value="URGENT">Khẩn cấp</option>
             </select>
           </div>
-          <div className="form-group">
-            <label className="form-label" style={{ fontWeight: 600 }}>Hạn hoàn thành dự kiến</label>
-            <input
+          <div className="space-y-1.5">
+            <Label>Hạn hoàn thành dự kiến</Label>
+            <Input
               type="datetime-local"
-              className="form-input"
               value={formData.plannedEndDate || ''}
               onChange={(event) => update('plannedEndDate', event.target.value)}
             />
           </div>
         </div>
 
-        {/* Khối phân công nhiều nhân sự cùng làm */}
-        <div
-          className="form-group"
-          style={{
-            backgroundColor: '#f8fafc',
-            border: '1px solid #e2e8f0',
-            borderRadius: '8px',
-            padding: '12px 14px',
-            marginBottom: '16px',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-            <label
-              className="form-label"
-              style={{
-                marginBottom: 0,
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                color: '#1e293b',
-              }}
-            >
-              <Users size={15} color="#2563eb" /> Phân công nhân sự thực hiện (Có thể chọn nhiều người)
-            </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
-                Đã chọn: <strong style={{ color: '#2563eb' }}>{selectedIds.length}</strong> người
+        <div className="rounded-lg border border-border bg-muted/30 p-3.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label className="flex items-center gap-1.5">
+              <Users className="h-4 w-4 text-primary" />
+              <span>Phân công nhân sự thực hiện</span>
+            </Label>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                Đã chọn: <strong className="text-primary">{selectedIds.length}</strong>
               </span>
               {selectedIds.length > 0 && (
-                <button
+                <Button
                   type="button"
-                  className="btn btn-secondary btn-sm"
-                  style={{ padding: '2px 8px', fontSize: '11px' }}
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-xs"
                   onClick={() => {
                     onChange((current: any) => ({
                       ...current,
@@ -156,82 +141,38 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
                     }));
                   }}
                 >
-                  Bỏ chọn tất cả
-                </button>
+                  Bỏ chọn
+                </Button>
               )}
             </div>
           </div>
 
-          {/* Badges danh sách người đã chọn */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '6px',
-              minHeight: '34px',
-              padding: '6px 8px',
-              backgroundColor: '#ffffff',
-              borderRadius: '6px',
-              border: '1px solid #cbd5e1',
-              marginBottom: '10px',
-            }}
-          >
+          <div className="flex min-h-[36px] flex-wrap items-center gap-1.5 rounded-md border border-border bg-card p-2">
             {selectedIds.length === 0 ? (
-              <span style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic', alignSelf: 'center' }}>
-                Chưa phân công nhân sự (có thể phân công sau khi tạo phiếu)
+              <span className="text-xs italic text-muted-foreground">
+                Chưa phân công (có thể phân công sau)
               </span>
             ) : (
               selectedIds.map((techId) => {
                 const tech = technicians.find((t) => t.id === techId);
                 return (
-                  <span
-                    key={techId}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: '3px 8px',
-                      borderRadius: '4px',
-                      fontSize: '12px',
-                      backgroundColor: '#eff6ff',
-                      color: '#1d4ed8',
-                      border: '1px solid #bfdbfe',
-                      fontWeight: 600,
-                    }}
-                  >
+                  <Badge key={techId} variant="info" className="gap-1 pr-1">
                     {tech ? tech.name : techId}
                     <button
                       type="button"
                       onClick={() => handleToggleTech(techId)}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        padding: 0,
-                        display: 'flex',
-                        color: '#1d4ed8',
-                      }}
+                      className="rounded-sm hover:bg-primary/20 p-0.5"
                       title="Bỏ chọn"
                     >
-                      <X size={13} />
+                      <X className="h-3 w-3" />
                     </button>
-                  </span>
+                  </Badge>
                 );
               })
             )}
           </div>
 
-          {/* Danh sách các nhân sự kỹ thuật dạng Check-tag */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '6px',
-              maxHeight: '120px',
-              overflowY: 'auto',
-              padding: '2px',
-            }}
-          >
+          <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pt-0.5">
             {technicians.map((t) => {
               const isSelected = selectedIds.includes(t.id);
               return (
@@ -239,56 +180,43 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
                   key={t.id}
                   type="button"
                   onClick={() => handleToggleTech(t.id)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    padding: '4px 10px',
-                    borderRadius: '6px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    border: isSelected ? '1px solid #3b82f6' : '1px solid #cbd5e1',
-                    backgroundColor: isSelected ? '#eff6ff' : '#ffffff',
-                    color: isSelected ? '#1d4ed8' : '#334155',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  {isSelected ? <Check size={12} color="#2563eb" /> : <Plus size={12} color="#94a3b8" />}
-                  <span>{t.name}</span>
-                  {t.specialty && (
-                    <span style={{ fontSize: '10.5px', opacity: 0.75 }}>
-                      ({t.specialty})
-                    </span>
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors',
+                    isSelected
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-card text-foreground hover:bg-accent'
                   )}
+                >
+                  {isSelected ? <Check className="h-3 w-3 text-primary" /> : <Plus className="h-3 w-3 text-muted-foreground" />}
+                  <span>{t.name}</span>
+                  {t.specialty && <span className="opacity-70 text-[10px]">({t.specialty})</span>}
                 </button>
               );
             })}
             {technicians.length === 0 && (
-              <span style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic' }}>
-                Đang tải danh sách nhân sự kỹ thuật...
-              </span>
+              <span className="text-xs italic text-muted-foreground">Đang tải danh sách nhân sự...</span>
             )}
           </div>
         </div>
 
-        <div className="form-group">
-          <label className="form-label" style={{ fontWeight: 600 }}>Mô tả sự cố / nội dung công việc *</label>
-          <textarea
-            className="form-textarea"
+        <div className="space-y-1.5">
+          <Label>Mô tả sự cố / nội dung công việc <span className="text-destructive">*</span></Label>
+          <Textarea
             rows={3}
             required
-            placeholder="Mô tả chi tiết vấn đề hoặc các hạng mục cần thao tác xử lý..."
+            placeholder="Mô tả chi tiết vấn đề hoặc hạng mục cần xử lý..."
             value={formData.description}
             onChange={(event) => update('description', event.target.value)}
           />
         </div>
 
-        <div className="modal-footer" style={{ padding: 0, marginTop: '20px' }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Hủy</button>
-          <button type="submit" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <Plus size={15} /> Tạo phiếu sửa chữa
-          </button>
+        <div className="modal-footer pt-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Hủy
+          </Button>
+          <Button type="submit" className="gap-1.5">
+            <Plus className="h-4 w-4" /> Tạo phiếu
+          </Button>
         </div>
       </form>
     </Modal>

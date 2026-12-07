@@ -1,11 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { StatusBadge } from './Badge';
+import { PriorityBadge, StatusBadge } from './Badge';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
-import { CheckCircle, XCircle, RotateCcw, Send, Ban, Loader2, XOctagon, Cpu, Edit2, Trash2, Lock, MapPin, Building2, ShieldAlert } from 'lucide-react';
+import {
+  CheckCircle,
+  XCircle,
+  RotateCcw,
+  Send,
+  Ban,
+  Loader2,
+  X,
+  Cpu,
+  Edit2,
+  Trash2,
+  Lock,
+  MapPin,
+  Building2,
+  ShieldAlert,
+  Zap,
+} from 'lucide-react';
 import { usePermissions } from '../../hooks/usePermissions';
 import { DetailViewSkeleton } from './Skeleton';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 interface RequestDetailViewProps {
   requestId: string;
@@ -19,7 +42,6 @@ interface RequestDetailViewProps {
 
 export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
   requestId,
-  currentUser,
   users,
   onActionSuccess,
   onClose,
@@ -31,7 +53,6 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Modals for actions
   const [approveModalOpen, setApproveModalOpen] = useState(false);
   const [handlerType, setHandlerType] = useState<'WORKSHOP' | 'EXTERNAL_DEPT'>('WORKSHOP');
   const [internalDepartment, setInternalDepartment] = useState('');
@@ -41,6 +62,10 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
   const [watcherId, setWatcherId] = useState('');
   const [departmentsList, setDepartmentsList] = useState<string[]>([]);
 
+  const [reasonModalMode, setReasonModalMode] = useState<'REJECT' | 'RETURN' | null>(null);
+  const [actionReason, setActionReason] = useState('');
+  const [isSubmittingReason, setIsSubmittingReason] = useState(false);
+
   const [resubmitModalOpen, setResubmitModalOpen] = useState(false);
   const [resubmitFields, setResubmitFields] = useState<any>({});
   const [resubmitComment, setResubmitComment] = useState('');
@@ -48,8 +73,6 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
-
-
 
   const { can, isAdmin, user: authUser } = usePermissions();
   const effectiveUser = authUser;
@@ -90,12 +113,9 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
     if (requestId) loadData();
   }, [requestId]);
 
-  // Bộ phận sở tại phát sinh sự cố (Bộ phận của người báo cáo / thiết bị)
   const reqDepartment = (req?.department || req?.equipment?.department || internalDepartment || '').trim();
-  // Vị trí địa lý đặt thiết bị trong nhà máy
   const equipmentLocation = req?.equipment?.location || 'Chưa cập nhật vị trí';
 
-  // Xác định thẩm quyền phê duyệt: Quản trị viên (Toàn quyền) HOẶC Quản lý thuộc/kiêm nhiệm bộ phận sự cố
   const isGlobalManager = isAdmin || can('ALL') || can('*');
   const extractDepts = (u: any): string[] => {
     if (!u) return [];
@@ -129,7 +149,6 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
   const canApprove = isGlobalManager || (can('requests:approve') && isDepartmentMatch);
   const canReject = isGlobalManager || (can('requests:reject') && isDepartmentMatch);
 
-  // Chỉ lấy nhân sự thuộc hoặc kiêm nhiệm bộ phận sở tại khi xử lý nội bộ
   const internalUsers = React.useMemo(() => {
     if (!users || !Array.isArray(users)) return [];
     if (!reqDepartment) return [];
@@ -141,7 +160,6 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
     });
   }, [users, reqDepartment]);
 
-  // Danh sách các bộ phận khác để chuyển giao (hoàn toàn động từ API, loại trừ bộ phận sở tại)
   const externalDepartments = React.useMemo(() => {
     if (!departmentsList || !Array.isArray(departmentsList)) return [];
     const current = reqDepartment.toLowerCase();
@@ -154,7 +172,7 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
   const handleApproveConfirm = async () => {
     try {
       const firstTech = internalUsers.find((u: any) => assignedTechnicianIds.includes(u.id));
-      await api.approveRequest(req.id, { 
+      await api.approveRequest(req.id, {
         handlerType,
         targetDepartment: handlerType === 'EXTERNAL_DEPT' ? targetDepartment : undefined,
         assignedTechnicianIds: handlerType === 'WORKSHOP' && assignedTechnicianIds.length > 0 ? assignedTechnicianIds : undefined,
@@ -169,10 +187,10 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
       setSupporterIds([]);
       setWatcherId('');
       toast.success(
-        'Phê duyệt thành công', 
-        handlerType === 'EXTERNAL_DEPT' 
-          ? `Đã tạo phiếu bảo trì chuyển giao ${targetDepartment} ở trạng thái Chờ phân công.`
-          : 'Đã tạo phiếu bảo trì cho phân xưởng tự xử lý.'
+        'Phê duyệt thành công',
+        handlerType === 'EXTERNAL_DEPT'
+          ? `Đã chuyển giao cho ${targetDepartment}.`
+          : 'Đã tạo phiếu sửa chữa cho phân xưởng.'
       );
       onActionSuccess();
       loadData();
@@ -181,35 +199,29 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
     }
   };
 
-  const handleReject = async () => {
-    const reason = prompt('Nhập lý do từ chối:');
-    if (reason) {
-      try {
-        await api.rejectRequest(req.id, { reason });
+  const handleConfirmReasonAction = async () => {
+    if (!actionReason.trim() || !reasonModalMode) return;
+    try {
+      setIsSubmittingReason(true);
+      if (reasonModalMode === 'REJECT') {
+        await api.rejectRequest(req.id, { reason: actionReason.trim() });
         toast.success('Thành công', 'Đã từ chối yêu cầu.');
-        onActionSuccess();
-        loadData();
-      } catch (err: any) {
-        toast.error('Lỗi', err.message);
-      }
-    }
-  };
-
-  const handleReturn = async () => {
-    const reason = prompt('Nhập lý do trả lại:');
-    if (reason) {
-      try {
+      } else {
         await api.returnRequest(req.id, {
-          reason: reason.trim(),
+          reason: actionReason.trim(),
           expectedVersion: req.version,
           actedById: getActiveUserId(),
         });
         toast.success('Thành công', 'Đã trả lại yêu cầu.');
-        onActionSuccess();
-        loadData();
-      } catch (err: any) {
-        toast.error('Lỗi', err.message);
       }
+      setReasonModalMode(null);
+      setActionReason('');
+      onActionSuccess();
+      loadData();
+    } catch (err: any) {
+      toast.error('Lỗi', err.message);
+    } finally {
+      setIsSubmittingReason(false);
     }
   };
 
@@ -232,7 +244,7 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
         updatedFields: resubmitFields,
       });
       setResubmitModalOpen(false);
-      toast.success('Thành công', 'Đã tái gửi yêu cầu.');
+      toast.success('Thành công', 'Đã gửi lại yêu cầu.');
       onActionSuccess();
       loadData();
     } catch (err: any) {
@@ -242,7 +254,7 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
 
   const handleConfirmCancel = async () => {
     if (!cancelReason.trim()) {
-      toast.error('Lỗi', 'Vui lòng nhập lý do hủy bản ghi.');
+      toast.error('Lỗi', 'Vui lòng nhập lý do hủy.');
       return;
     }
     try {
@@ -251,7 +263,7 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
         reason: cancelReason.trim(),
         expectedVersion: req.version,
       });
-      toast.success('Thành công', 'Đã đánh dấu hủy bản ghi báo sự cố.');
+      toast.success('Thành công', 'Đã hủy bản ghi báo sự cố.');
       setCancelModalOpen(false);
       setCancelReason('');
       onActionSuccess();
@@ -265,34 +277,11 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
 
   if (loading || !req) {
     return (
-      <div style={{ flex: 1, padding: '20px', overflowY: 'auto' }}>
+      <div className="flex-1 overflow-y-auto p-4 sm:p-5">
         <DetailViewSkeleton />
       </div>
     );
   }
-
-  const ActionButton = ({ onClick, disabled, icon: Icon, label, color }: any) => (
-    <button 
-      onClick={onClick} 
-      disabled={disabled} 
-      style={{ 
-        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', 
-        background: 'none', border: 'none', cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.5 : 1
-      }}
-    >
-      <div className="action-grid-btn" style={{ 
-        borderRadius: '50%', backgroundColor: color, 
-        display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-      }}>
-        <Icon size={24} />
-      </div>
-      <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', textAlign: 'center', lineHeight: '1.3' }}>
-        {label}
-      </span>
-    </button>
-  );
 
   const hasClosedWorkOrder = Boolean(req.workOrders?.some((wo: any) => ['CLOSED', 'VERIFIED'].includes(wo.status)));
   const isOwner = Boolean(effectiveUser?.id && req.reporterId === effectiveUser.id && ['PENDING', 'RETURNED'].includes(req.status));
@@ -300,403 +289,388 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
   const isLocked = req.status === 'CLOSED' || req.status === 'CANCELLED' || (req.workOrders && req.workOrders.length > 0);
 
   return (
-    <div className="request-detail-view" style={{ flex: 1, backgroundColor: 'var(--bg-primary)', display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-      
-      {/* Title Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--bg-card)' }}>
-        <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#1e3a8a' }}>
-          {req.title} <span style={{ color: 'var(--text-muted)' }}>- {req.requestCode}</span>
-        </h2>
-        <button onClick={onClose} className="btn-icon">
-          <XOctagon size={18} />
-        </button>
+    <div className="flex h-full flex-1 flex-col overflow-hidden bg-background">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-6">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline" className="font-mono text-xs">
+              {req.requestCode}
+            </Badge>
+            <StatusBadge status={req.status} />
+            <PriorityBadge priority={req.priority} />
+          </div>
+          <h2 className="text-base sm:text-lg font-bold text-foreground leading-snug">
+            {req.title}
+          </h2>
+        </div>
+        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onClose}>
+          <X className="h-4 w-4" />
+        </Button>
       </div>
 
-      <div className="request-detail-container" style={{ display: 'flex', flexDirection: 'column', gap: '24px', flex: 1, padding: '24px', overflowY: 'auto' }}>
-        
-        {/* Top Header Card - Action Grid */}
-        <div className="card" style={{ padding: '24px', backgroundColor: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
-           <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#1e3a8a', textAlign: 'center', marginBottom: '24px' }}>
-             Các thao tác
-           </h3>
-           
-           {req.status === 'CANCELLED' ? (
-             <div style={{
-               display: 'flex',
-               flexDirection: 'column',
-               alignItems: 'center',
-               gap: '10px',
-               padding: '18px 24px',
-               backgroundColor: 'rgba(239, 68, 68, 0.08)',
-               border: '1px solid rgba(239, 68, 68, 0.3)',
-               borderRadius: '10px',
-               textAlign: 'center',
-               maxWidth: '620px',
-               margin: '0 auto',
-             }}>
-               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '15px', color: '#dc2626' }}>
-                 <Ban size={18} />
-                 <span>Bản ghi sự cố đã bị đánh dấu hủy</span>
-               </div>
-               <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-                 {req.cancelledReason && (
-                   <div style={{ marginBottom: '6px' }}>
-                     <strong>Lý do hủy:</strong> {req.cancelledReason}
-                   </div>
-                 )}
-                 <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                   {req.cancelledBy?.name && <span>Người hủy: <strong>{req.cancelledBy.name}</strong> • </span>}
-                   {req.cancelledAt && <span>Thời gian: {new Date(req.cancelledAt).toLocaleString('vi-VN')}</span>}
-                 </div>
-               </div>
-             </div>
-           ) : req.status === 'CLOSED' ? (
-             <div style={{
-               display: 'flex',
-               flexDirection: 'column',
-               alignItems: 'center',
-               gap: '10px',
-               padding: '18px 24px',
-               backgroundColor: 'rgba(16, 185, 129, 0.08)',
-               border: '1px solid rgba(16, 185, 129, 0.3)',
-               borderRadius: '10px',
-               textAlign: 'center',
-               maxWidth: '620px',
-               margin: '0 auto',
-             }}>
-               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '15px', color: '#059669' }}>
-                 <Lock size={18} />
-                 <span>Yêu cầu đã Đóng & Nghiệm thu hoàn tất</span>
-               </div>
-               <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-                 Phiếu sửa chữa liên kết đến sự cố này đã hoàn thành nghiệm thu. Yêu cầu báo sự cố đã tự động chuyển sang trạng thái <strong>ĐÃ ĐÓNG</strong> và bị khóa toàn bộ thao tác nhằm đảm bảo tính toàn vẹn dữ liệu bảo trì GMP.
-               </div>
-             </div>
-           ) : (
-             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', justifyContent: 'center', alignItems: 'center' }}>
-               {req.status === 'PENDING' && (
-                 <>
-                   {canApprove && (
-                     <ActionButton onClick={() => setApproveModalOpen(true)} icon={CheckCircle} label="Duyệt" color="#10b981" />
-                   )}
-                   {canReject && (
-                     <>
-                       <ActionButton onClick={handleReject} icon={XCircle} label="Từ chối" color="#ef4444" />
-                       <ActionButton onClick={handleReturn} icon={RotateCcw} label="Trả lại" color="#f59e0b" />
-                     </>
-                   )}
-                   {!canApprove && !canReject && !canCancel && (
-                     <div style={{ 
-                       display: 'inline-flex', alignItems: 'center', gap: '8px', 
-                       padding: '10px 16px', backgroundColor: '#f8fafc', borderRadius: '8px', 
-                       border: '1px solid var(--border-color)', fontSize: '13px', color: 'var(--text-secondary)' 
-                     }}>
-                       <ShieldAlert size={16} style={{ color: '#d97706' }} />
-                       <span>
-                         Sự cố thuộc bộ phận <strong>{reqDepartment || 'chưa xác định'}</strong>. Chỉ Quản lý bộ phận này hoặc Quản trị viên mới có quyền phê duyệt.
-                       </span>
-                     </div>
-                   )}
-                 </>
-               )}
-
-               {req.status === 'RETURNED' && (
-                 <ActionButton onClick={openResubmit} icon={Send} label="Tái gửi" color="#3b82f6" />
-               )}
-
-               {canCancel && (
-                 <ActionButton onClick={() => setCancelModalOpen(true)} icon={Ban} label="Đánh dấu hủy" color="#ef4444" />
-               )}
-
-               {/* Thao tác Chỉnh sửa & Xóa - Chỉ cho phép khi chưa khóa và chưa có Work Order */}
-               {!isLocked && onEdit && (
-                 <ActionButton onClick={() => onEdit(req)} icon={Edit2} label="Chỉnh sửa" color="#3b82f6" />
-               )}
-
-               {!isLocked && onDelete && (
-                 <ActionButton onClick={() => onDelete(req)} icon={Trash2} label="Xóa sự cố" color="#dc2626" />
-               )}
-
-               {['APPROVED', 'REJECTED'].includes(req.status) && (!onEdit || isLocked) && !canCancel && (
-                 <div style={{ color: 'var(--text-muted)', fontSize: '14px', fontStyle: 'italic', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                   {isLocked && <Lock size={14} />} Yêu cầu này đã được phê duyệt hoặc chuyển thành phiếu sửa chữa. Thao tác đã khóa.
-                 </div>
-               )}
-             </div>
-           )}
-        </div>
-
-        {/* Metadata Table */}
-        <div className="card" style={{ padding: '24px', backgroundColor: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '16px', color: '#1e3a8a' }}>Thông tin Yêu cầu</h3>
-          <table style={{ width: '100%', fontSize: '14px', borderCollapse: 'collapse' }}>
-            <tbody>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '12px 0', width: '25%', color: 'var(--text-secondary)' }}>Mã yêu cầu</td>
-                <td style={{ padding: '12px 0', fontWeight: 600 }}>{req.requestCode}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Tiêu đề</td>
-                <td style={{ padding: '12px 0', fontWeight: 600 }}>{req.title}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Thiết bị</td>
-                <td style={{ padding: '12px 0', fontWeight: 600 }}>{req.equipment?.code} - {req.equipment?.name}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Cụm chức năng lỗi</td>
-                <td style={{ padding: '12px 0', fontWeight: 600 }}>
-                  {req.functionalUnit ? (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#1d4ed8' }}>
-                      <Cpu size={15} />
-                      <span>{req.functionalUnit.name} {req.functionalUnit.code ? `(${req.functionalUnit.code})` : ''}</span>
-                      {req.functionalUnit.libraryItem?.category && (
-                        <span className="badge" style={{ fontSize: '11px', marginLeft: '4px' }}>
-                          {req.functionalUnit.libraryItem.category}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        {/* Actions Banner / Toolbar */}
+        <Card>
+          <CardContent className="p-4">
+            {req.status === 'CANCELLED' ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm">
+                <div className="flex items-center gap-2 font-semibold text-destructive">
+                  <Ban className="h-4 w-4 shrink-0" />
+                  <span>Bản ghi sự cố đã hủy</span>
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {req.cancelledReason && <span className="mr-2">Lý do: <strong>{req.cancelledReason}</strong></span>}
+                  {req.cancelledBy?.name && <span>• {req.cancelledBy.name}</span>}
+                </div>
+              </div>
+            ) : req.status === 'CLOSED' ? (
+              <div className="flex items-center gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400">
+                <Lock className="h-4 w-4 shrink-0" />
+                <span className="font-medium">Yêu cầu đã đóng sau khi nghiệm thu hoàn tất.</span>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                {req.status === 'PENDING' && (
+                  <>
+                    {canApprove && (
+                      <Button
+                        size="sm"
+                        className="bg-emerald-600 text-white hover:bg-emerald-700 gap-1.5"
+                        onClick={() => setApproveModalOpen(true)}
+                      >
+                        <CheckCircle className="h-4 w-4" /> Duyệt
+                      </Button>
+                    )}
+                    {canReject && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-amber-500/40 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 gap-1.5"
+                          onClick={() => {
+                            setActionReason('');
+                            setReasonModalMode('RETURN');
+                          }}
+                        >
+                          <RotateCcw className="h-4 w-4" /> Trả lại
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          className="gap-1.5"
+                          onClick={() => {
+                            setActionReason('');
+                            setReasonModalMode('REJECT');
+                          }}
+                        >
+                          <XCircle className="h-4 w-4" /> Từ chối
+                        </Button>
+                      </>
+                    )}
+                    {!canApprove && !canReject && !canCancel && (
+                      <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground">
+                        <ShieldAlert className="h-4 w-4 text-amber-600 shrink-0" />
+                        <span>
+                          Chờ Quản lý bộ phận <strong className="text-foreground">{reqDepartment || 'sở tại'}</strong> phê duyệt.
                         </span>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {req.status === 'RETURNED' && (
+                  <Button size="sm" className="gap-1.5" onClick={openResubmit}>
+                    <Send className="h-4 w-4" /> Gửi lại
+                  </Button>
+                )}
+
+                {!isLocked && onEdit && (
+                  <Button size="sm" variant="outline" className="gap-1.5" onClick={() => onEdit(req)}>
+                    <Edit2 className="h-4 w-4" /> Sửa
+                  </Button>
+                )}
+
+                {canCancel && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-destructive border-destructive/30 hover:bg-destructive/10 gap-1.5"
+                    onClick={() => setCancelModalOpen(true)}
+                  >
+                    <Ban className="h-4 w-4" /> Hủy sự cố
+                  </Button>
+                )}
+
+                {!isLocked && onDelete && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive hover:bg-destructive/10 gap-1.5 ml-auto"
+                    onClick={() => onDelete(req)}
+                  >
+                    <Trash2 className="h-4 w-4" /> Xóa
+                  </Button>
+                )}
+
+                {['APPROVED', 'REJECTED'].includes(req.status) && (!onEdit || isLocked) && !canCancel && (
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Lock className="h-3.5 w-3.5" /> Yêu cầu đã chuyển sang xử lý và khóa chỉnh sửa.
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Metadata Card */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold">Thông tin yêu cầu</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="divide-y divide-border text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 py-2.5">
+                <span className="text-muted-foreground">Thiết bị</span>
+                <span className="sm:col-span-2 font-medium text-foreground">
+                  {req.equipment?.code} - {req.equipment?.name}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 py-2.5">
+                <span className="text-muted-foreground">Cụm chức năng lỗi</span>
+                <div className="sm:col-span-2 font-medium">
+                  {req.functionalUnit ? (
+                    <span className="inline-flex flex-wrap items-center gap-1.5 text-primary">
+                      <Cpu className="h-3.5 w-3.5" />
+                      <span>
+                        {req.functionalUnit.name}{' '}
+                        {req.functionalUnit.code ? `(${req.functionalUnit.code})` : ''}
+                      </span>
+                      {req.functionalUnit.libraryItem?.category && (
+                        <Badge variant="secondary" className="text-[10px]">
+                          {req.functionalUnit.libraryItem.category}
+                        </Badge>
                       )}
                     </span>
                   ) : (
-                    <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                      Toàn bộ thiết bị / Chưa phân loại cụm
-                    </span>
+                    <span className="text-muted-foreground italic font-normal">Toàn bộ thiết bị</span>
                   )}
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Trạng thái</td>
-                <td style={{ padding: '12px 0' }}>
-                  <StatusBadge status={req.status} />
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Mức độ ưu tiên</td>
-                <td style={{ padding: '12px 0' }}>
-                  <StatusBadge status={req.priority} />
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Bộ phận phát sinh</td>
-                <td style={{ padding: '12px 0', fontWeight: 600 }}>
-                  <span className="badge badge-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    <Building2 size={13} /> {reqDepartment || 'Chưa cập nhật'}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 py-2.5">
+                <span className="text-muted-foreground">Bộ phận & Vị trí</span>
+                <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary" className="gap-1 font-medium">
+                    <Building2 className="h-3 w-3" /> {reqDepartment || 'Chưa cập nhật'}
+                  </Badge>
+                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <MapPin className="h-3.5 w-3.5 text-destructive" /> {equipmentLocation}
                   </span>
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Vị trí đặt máy</td>
-                <td style={{ padding: '12px 0' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-primary)' }}>
-                    <MapPin size={13} style={{ color: '#dc2626' }} /> {equipmentLocation}
-                  </span>
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Người báo</td>
-                <td style={{ padding: '12px 0' }}>{req.reporterName} {req.department ? `(${req.department})` : ''}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Version</td>
-                <td style={{ padding: '12px 0' }}>{req.version}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Mô tả chi tiết</td>
-                <td style={{ padding: '12px 0' }}>{req.description}</td>
-              </tr>
-              
-              {/* Kết quả đánh giá sơ bộ sự cố từ Kỹ thuật viên (Chốt SLA KPI 4h) */}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 py-2.5">
+                <span className="text-muted-foreground">Người báo</span>
+                <span className="sm:col-span-2">
+                  {req.reporterName} {req.department ? `(${req.department})` : ''}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 py-2.5">
+                <span className="text-muted-foreground">Mô tả chi tiết</span>
+                <p className="sm:col-span-2 whitespace-pre-wrap text-foreground">
+                  {req.description || '---'}
+                </p>
+              </div>
+
               {req.initialAssessment && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)', backgroundColor: '#f0fdf4' }}>
-                  <td style={{ padding: '14px 12px', color: '#15803d', fontWeight: 700, verticalAlign: 'top' }}>
-                    ⚡ Đánh giá sơ bộ từ KTV
-                  </td>
-                  <td style={{ padding: '14px 12px' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 700, color: '#0f172a' }}>KTV: {req.initialAssessment.assessorName} ({req.initialAssessment.assessorDepartment || 'Cơ điện'})</span>
-                        <span style={{ color: '#64748b', fontSize: '12px' }}>
-                          Thời điểm: {new Date(req.initialAssessment.assessedAt).toLocaleString('vi-VN')}
-                        </span>
-                        <span
-                          style={{
-                            padding: '2px 8px',
-                            borderRadius: '6px',
-                            fontSize: '11.5px',
-                            fontWeight: 700,
-                            backgroundColor: req.initialAssessment.isWithinSla4h ? '#dcfce7' : '#fee2e2',
-                            color: req.initialAssessment.isWithinSla4h ? '#15803d' : '#b91c1c',
-                          }}
-                        >
-                          {req.initialAssessment.isWithinSla4h
-                            ? `Đạt SLA (${req.initialAssessment.responseDurationHours}h)`
-                            : `Trễ hạn (${req.initialAssessment.responseDurationHours}h > 4h)`}
+                <div className="py-3">
+                  <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3.5 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        <Zap className="h-3.5 w-3.5" />
+                        <span>
+                          Đánh giá sơ bộ: {req.initialAssessment.assessorName} ({req.initialAssessment.assessorDepartment || 'Cơ điện'})
                         </span>
                       </div>
-                      <div style={{ color: '#334155' }}>
-                        <strong>Hiện trạng:</strong> {req.initialAssessment.actualCondition}
-                      </div>
-                      <div style={{ color: '#334155' }}>
-                        <strong>Nguyên nhân sơ bộ:</strong> {req.initialAssessment.preliminaryCause}
-                      </div>
-                      <div style={{ color: '#334155' }}>
-                        <strong>Phương án:</strong> {req.initialAssessment.proposedSolution} (Dự kiến: {req.initialAssessment.estimatedCompletionMinutes} phút)
+                      <Badge variant={req.initialAssessment.isWithinSla4h ? 'success' : 'destructive'}>
+                        {req.initialAssessment.isWithinSla4h
+                          ? `Đạt SLA (${req.initialAssessment.responseDurationHours}h)`
+                          : `Trễ SLA (${req.initialAssessment.responseDurationHours}h > 4h)`}
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-foreground">
+                      <div><span className="text-muted-foreground">Hiện trạng:</span> {req.initialAssessment.actualCondition}</div>
+                      <div><span className="text-muted-foreground">Nguyên nhân:</span> {req.initialAssessment.preliminaryCause}</div>
+                      <div className="sm:col-span-2">
+                        <span className="text-muted-foreground">Phương án:</span> {req.initialAssessment.proposedSolution} ({req.initialAssessment.estimatedCompletionMinutes} phút)
                       </div>
                       {req.initialAssessment.requireSpareParts && (
-                        <div style={{ color: '#b45309' }}>
-                          <strong>Phụ tùng cần lấy:</strong> {req.initialAssessment.sparePartsNeeded || 'Chưa kê chi tiết'}
+                        <div className="sm:col-span-2 text-amber-700 dark:text-amber-400 font-medium">
+                          Phụ tùng cần lấy: {req.initialAssessment.sparePartsNeeded || 'Chưa kê chi tiết'}
                         </div>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </div>
+                </div>
               )}
 
-              {/* Phiếu sửa chữa liên kết nếu có */}
               {req.workOrders && req.workOrders.length > 0 && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Phiếu sửa chữa liên kết</td>
-                  <td style={{ padding: '12px 0' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {req.workOrders.map((wo: any) => (
-                        <div key={wo.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                          <span style={{ fontWeight: 700, color: 'var(--primary)' }}>{wo.code}</span>
-                          <StatusBadge status={wo.status} />
-                          {wo.title && <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>- {wo.title}</span>}
-                          {wo.assignedTechnicianName && (
-                            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>(KTV: {wo.assignedTechnicianName})</span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </td>
-                </tr>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 py-2.5">
+                  <span className="text-muted-foreground">Phiếu sửa chữa</span>
+                  <div className="sm:col-span-2 space-y-1.5">
+                    {req.workOrders.map((wo: any) => (
+                      <div key={wo.id} className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-semibold text-primary">
+                          {wo.code || wo.orderCode}
+                        </span>
+                        <StatusBadge status={wo.status} />
+                        {wo.assignedTechnicianName && (
+                          <span className="text-xs text-muted-foreground">
+                            • KTV: {wo.assignedTechnicianName}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
-              
-              {/* Lý do trả/từ chối/huỷ nếu có */}
+
               {req.returnedReason && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Lý do trả lại</td>
-                  <td style={{ padding: '12px 0', color: 'var(--danger)', fontWeight: 600 }}>{req.returnedReason}</td>
-                </tr>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 py-2.5">
+                  <span className="text-muted-foreground">Lý do trả lại</span>
+                  <span className="sm:col-span-2 font-medium text-destructive">{req.returnedReason}</span>
+                </div>
               )}
               {req.rejectedReason && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Lý do từ chối</td>
-                  <td style={{ padding: '12px 0', color: 'var(--danger)', fontWeight: 600 }}>{req.rejectedReason}</td>
-                </tr>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 py-2.5">
+                  <span className="text-muted-foreground">Lý do từ chối</span>
+                  <span className="sm:col-span-2 font-medium text-destructive">{req.rejectedReason}</span>
+                </div>
               )}
-              {req.cancelledReason && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Lý do hủy</td>
-                  <td style={{ padding: '12px 0', color: 'var(--text-muted)' }}>{req.cancelledReason}</td>
-                </tr>
-              )}
+            </div>
+          </CardContent>
+        </Card>
 
-            </tbody>
-          </table>
-        </div>
-
-        {/* Timeline Lịch sử */}
-        <div className="card" style={{ padding: '24px', backgroundColor: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '24px', color: '#1e3a8a' }}>Lịch sử chuyển trạng thái</h3>
-          <div className="timeline" style={{ display: 'flex', flexDirection: 'column', gap: '16px', position: 'relative', paddingLeft: '20px' }}>
-            <div style={{ position: 'absolute', left: '6px', top: '10px', bottom: '10px', width: '2px', backgroundColor: 'var(--border-color)' }}></div>
-            
+        {/* Timeline */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold">Lịch sử trạng thái</CardTitle>
+          </CardHeader>
+          <CardContent>
             {history.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--text-muted)', fontSize: '13px' }}>Chưa có lịch sử trạng thái.</div>
+              <div className="py-6 text-center text-xs text-muted-foreground">
+                Chưa có lịch sử chuyển trạng thái.
+              </div>
             ) : (
-              history.map((h: any) => {
-                return (
-                  <div key={h.id} style={{ display: 'flex', gap: '16px', position: 'relative' }}>
-                    <div style={{ position: 'absolute', left: '-20px', top: '4px', width: '14px', height: '14px', borderRadius: '50%', backgroundColor: '#6b7280', border: '3px solid var(--bg-card)', zIndex: 10 }}></div>
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', padding: '16px', border: '1px solid var(--border-color)', borderRadius: '8px', backgroundColor: 'var(--bg-primary)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                        <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--primary)' }}>
-                          {h.action}
-                        </span>
-                        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              <div className="relative ml-2 border-l border-border pl-5 space-y-3">
+                {history.map((h: any) => (
+                  <div key={h.id} className="relative">
+                    <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-primary" />
+                    <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-foreground">{h.action}</span>
+                        <span className="text-muted-foreground">
                           {new Date(h.createdAt).toLocaleString('vi-VN')}
                         </span>
                       </div>
-                      
-                      <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                        Trạng thái: <strong>{h.fromStatus || '---'}</strong> &rarr; <strong>{h.toStatus || '---'}</strong>
+                      <div className="text-muted-foreground">
+                        Trạng thái: <strong className="text-foreground">{h.fromStatus || '---'}</strong> →{' '}
+                        <strong className="text-foreground">{h.toStatus || '---'}</strong>
                       </div>
-                      
-                      {h.reason && <div style={{ fontSize: '13px', color: 'var(--danger)', marginTop: '4px' }}>Lý do: {h.reason}</div>}
-                      {h.comment && <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Ghi chú: {h.comment}</div>}
+                      {h.reason && <div className="text-destructive font-medium">Lý do: {h.reason}</div>}
+                      {h.comment && <div className="text-muted-foreground">Ghi chú: {h.comment}</div>}
                     </div>
                   </div>
-                );
-              })
+                ))}
+              </div>
             )}
-          </div>
-        </div>
-
+          </CardContent>
+        </Card>
       </div>
 
       {/* Approve Modal */}
       {approveModalOpen && (
-        <Modal 
-          isOpen={approveModalOpen} 
-          onClose={() => { setApproveModalOpen(false); setHandlerType('WORKSHOP'); setAssignedTechnicianIds([]); setSupporterIds([]); setWatcherId(''); }} 
+        <Modal
+          isOpen={approveModalOpen}
+          onClose={() => {
+            setApproveModalOpen(false);
+            setHandlerType('WORKSHOP');
+            setAssignedTechnicianIds([]);
+            setSupporterIds([]);
+            setWatcherId('');
+          }}
           title={`Phê duyệt yêu cầu: ${req.requestCode}`}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ padding: '12px 16px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}>
+          <div className="space-y-4">
+            <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs space-y-1">
               <div><strong>Thiết bị:</strong> {req.equipment?.name} ({req.equipment?.code})</div>
-              <div style={{ marginTop: '4px' }}><strong>Vị trí đặt máy:</strong> <span style={{ marginLeft: '4px', fontWeight: 600 }}>{equipmentLocation}</span></div>
-              <div style={{ marginTop: '4px' }}><strong>Bộ phận sở tại:</strong> <span className="badge badge-secondary" style={{ marginLeft: '4px' }}>{reqDepartment || 'Chưa cập nhật'}</span></div>
+              <div><strong>Vị trí:</strong> {equipmentLocation}</div>
+              <div><strong>Bộ phận sở tại:</strong> {reqDepartment || 'Chưa cập nhật'}</div>
             </div>
 
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 700 }}>Phương án xử lý sự cố *</label>
-              <div style={{ display: 'flex', gap: '12px', marginTop: '6px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '10px 14px', borderRadius: '8px', border: handlerType === 'WORKSHOP' ? '2px solid #2563eb' : '1px solid var(--border-color)', backgroundColor: handlerType === 'WORKSHOP' ? '#eff6ff' : '#ffffff', flex: 1 }}>
-                  <input 
-                    type="radio" 
-                    name="handlerType" 
-                    value="WORKSHOP" 
-                    checked={handlerType === 'WORKSHOP'} 
-                    onChange={() => setHandlerType('WORKSHOP')} 
+            <div className="space-y-2">
+              <Label>Phương án xử lý <span className="text-destructive">*</span></Label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <label
+                  className={cn(
+                    'flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm font-medium transition-colors',
+                    handlerType === 'WORKSHOP'
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-card text-foreground hover:bg-accent'
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="handlerType"
+                    value="WORKSHOP"
+                    checked={handlerType === 'WORKSHOP'}
+                    onChange={() => setHandlerType('WORKSHOP')}
                   />
-                  <span style={{ fontWeight: 600, fontSize: '13px', color: '#1e293b' }}>Tự xử lý</span>
+                  <span>Tự xử lý</span>
                 </label>
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '10px 14px', borderRadius: '8px', border: handlerType === 'EXTERNAL_DEPT' ? '2px solid #2563eb' : '1px solid var(--border-color)', backgroundColor: handlerType === 'EXTERNAL_DEPT' ? '#eff6ff' : '#ffffff', flex: 1 }}>
-                  <input 
-                    type="radio" 
-                    name="handlerType" 
-                    value="EXTERNAL_DEPT" 
-                    checked={handlerType === 'EXTERNAL_DEPT'} 
-                    onChange={() => setHandlerType('EXTERNAL_DEPT')} 
+                <label
+                  className={cn(
+                    'flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm font-medium transition-colors',
+                    handlerType === 'EXTERNAL_DEPT'
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-card text-foreground hover:bg-accent'
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="handlerType"
+                    value="EXTERNAL_DEPT"
+                    checked={handlerType === 'EXTERNAL_DEPT'}
+                    onChange={() => setHandlerType('EXTERNAL_DEPT')}
                   />
-                  <span style={{ fontWeight: 600, fontSize: '13px', color: '#1e293b' }}>Yêu cầu hỗ trợ</span>
+                  <span>Yêu cầu hỗ trợ</span>
                 </label>
               </div>
             </div>
 
-            {/* Trường hợp 1: Tự xử lý */}
             {handlerType === 'WORKSHOP' && (
               <>
-                {/* Người phụ trách (có thể chọn nhiều) */}
-                <div className="form-group">
-                  <label className="form-label">Người phụ trách</label>
+                <div className="space-y-1.5">
+                  <Label>Người phụ trách</Label>
                   {internalUsers.length > 0 ? (
-                    <div style={{ maxHeight: '150px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '6px' }}>
+                    <div className="max-h-36 overflow-y-auto rounded-md border border-border p-1.5 space-y-0.5">
                       {internalUsers.map((u: any) => (
-                        <label key={u.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', cursor: 'pointer', borderRadius: '4px', fontSize: '13px' }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f1f5f9')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                        <label
+                          key={u.id}
+                          className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent"
                         >
                           <input
                             type="checkbox"
                             checked={assignedTechnicianIds.includes(u.id)}
                             onChange={(e) => {
                               if (e.target.checked) {
-                                setAssignedTechnicianIds(prev => [...prev, u.id]);
+                                setAssignedTechnicianIds((prev) => [...prev, u.id]);
                               } else {
-                                setAssignedTechnicianIds(prev => prev.filter(id => id !== u.id));
+                                setAssignedTechnicianIds((prev) => prev.filter((id) => id !== u.id));
                               }
                             }}
                           />
@@ -705,74 +679,69 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
                       ))}
                     </div>
                   ) : (
-                    <div style={{ fontSize: '13px', color: '#b45309', padding: '8px 10px', backgroundColor: '#fffbeb', borderRadius: '6px', border: '1px solid #fef3c7' }}>
-                      Không có nhân sự thuộc bộ phận "{internalDepartment || reqDepartment}". WO sẽ ở trạng thái Chờ phân công.
+                    <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+                      Chưa có nhân sự thuộc "{internalDepartment || reqDepartment}". Phiếu sẽ tạo ở trạng thái Chờ phân công.
                     </div>
-                  )}
-                  {assignedTechnicianIds.length > 0 && (
-                    <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>Đã chọn: {assignedTechnicianIds.length} người</div>
                   )}
                 </div>
 
-                {/* Người hỗ trợ (không bắt buộc, có thể chọn nhiều) */}
                 {internalUsers.length > 0 && (
-                  <div className="form-group">
-                    <label className="form-label">Người hỗ trợ <span style={{ fontWeight: 400, color: '#94a3b8', fontSize: '12px' }}>(không bắt buộc)</span></label>
-                    <div style={{ maxHeight: '130px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '6px' }}>
-                      {internalUsers.filter((u: any) => !assignedTechnicianIds.includes(u.id)).map((u: any) => (
-                        <label key={u.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', cursor: 'pointer', borderRadius: '4px', fontSize: '13px' }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f1f5f9')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={supporterIds.includes(u.id)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSupporterIds(prev => [...prev, u.id]);
-                              } else {
-                                setSupporterIds(prev => prev.filter(id => id !== u.id));
-                              }
-                            }}
-                          />
-                          <span>{u.name} ({u.specialty || u.role || 'Nhân viên'})</span>
-                        </label>
-                      ))}
+                  <div className="space-y-1.5">
+                    <Label>Người hỗ trợ (tùy chọn)</Label>
+                    <div className="max-h-32 overflow-y-auto rounded-md border border-border p-1.5 space-y-0.5">
+                      {internalUsers
+                        .filter((u: any) => !assignedTechnicianIds.includes(u.id))
+                        .map((u: any) => (
+                          <label
+                            key={u.id}
+                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={supporterIds.includes(u.id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSupporterIds((prev) => [...prev, u.id]);
+                                } else {
+                                  setSupporterIds((prev) => prev.filter((id) => id !== u.id));
+                                }
+                              }}
+                            />
+                            <span>{u.name} ({u.specialty || u.role || 'Nhân viên'})</span>
+                          </label>
+                        ))}
                     </div>
-                    {supporterIds.length > 0 && (
-                      <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>Đã chọn: {supporterIds.length} người</div>
-                    )}
                   </div>
                 )}
 
-                {/* Người theo dõi (không bắt buộc, 1 người) */}
                 {internalUsers.length > 0 && (
-                  <div className="form-group">
-                    <label className="form-label">Người theo dõi <span style={{ fontWeight: 400, color: '#94a3b8', fontSize: '12px' }}>(không bắt buộc)</span></label>
+                  <div className="space-y-1.5">
+                    <Label>Người theo dõi (tùy chọn)</Label>
                     <select
                       className="form-select"
                       value={watcherId}
                       onChange={(e) => setWatcherId(e.target.value)}
                     >
                       <option value="">-- Chưa chỉ định --</option>
-                      {internalUsers.filter((u: any) => !assignedTechnicianIds.includes(u.id) && !supporterIds.includes(u.id)).map((u: any) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name} ({u.specialty || u.role || 'Nhân viên'})
-                        </option>
-                      ))}
+                      {internalUsers
+                        .filter((u: any) => !assignedTechnicianIds.includes(u.id) && !supporterIds.includes(u.id))
+                        .map((u: any) => (
+                          <option key={u.id} value={u.id}>
+                            {u.name} ({u.specialty || u.role || 'Nhân viên'})
+                          </option>
+                        ))}
                     </select>
                   </div>
                 )}
               </>
             )}
 
-            {/* Trường hợp 2: Yêu cầu hỗ trợ */}
             {handlerType === 'EXTERNAL_DEPT' && (
-              <div className="form-group">
-                <label className="form-label">Chọn bộ phận tiếp nhận *</label>
-                <select 
-                  className="form-select" 
-                  value={targetDepartment} 
+              <div className="space-y-1.5">
+                <Label>Bộ phận tiếp nhận <span className="text-destructive">*</span></Label>
+                <select
+                  className="form-select"
+                  value={targetDepartment}
                   onChange={(e) => setTargetDepartment(e.target.value)}
                   required
                 >
@@ -786,22 +755,76 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
               </div>
             )}
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button
+            <div className="modal-footer pt-2">
+              <Button
                 type="button"
-                className="btn btn-secondary"
-                onClick={() => { setApproveModalOpen(false); setHandlerType('WORKSHOP'); setAssignedTechnicianIds([]); setSupporterIds([]); setWatcherId(''); }}
+                variant="outline"
+                onClick={() => {
+                  setApproveModalOpen(false);
+                  setHandlerType('WORKSHOP');
+                  setAssignedTechnicianIds([]);
+                  setSupporterIds([]);
+                  setWatcherId('');
+                }}
               >
                 Hủy
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn btn-success"
+                className="bg-emerald-600 text-white hover:bg-emerald-700"
                 onClick={handleApproveConfirm}
-                style={{ fontWeight: 700 }}
               >
                 Xác nhận
-              </button>
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Reject / Return Modal */}
+      {reasonModalMode && (
+        <Modal
+          isOpen={Boolean(reasonModalMode)}
+          onClose={() => {
+            setReasonModalMode(null);
+            setActionReason('');
+          }}
+          title={reasonModalMode === 'REJECT' ? `Từ chối yêu cầu ${req.requestCode}` : `Trả lại yêu cầu ${req.requestCode}`}
+          maxWidth="460px"
+        >
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>
+                {reasonModalMode === 'REJECT' ? 'Lý do từ chối' : 'Lý do trả lại'}{' '}
+                <span className="text-destructive">*</span>
+              </Label>
+              <Textarea
+                rows={3}
+                value={actionReason}
+                onChange={(e) => setActionReason(e.target.value)}
+                placeholder="Nhập lý do cụ thể..."
+              />
+            </div>
+            <div className="modal-footer pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setReasonModalMode(null);
+                  setActionReason('');
+                }}
+                disabled={isSubmittingReason}
+              >
+                Hủy
+              </Button>
+              <Button
+                type="button"
+                variant={reasonModalMode === 'REJECT' ? 'destructive' : 'default'}
+                onClick={handleConfirmReasonAction}
+                disabled={isSubmittingReason || !actionReason.trim()}
+              >
+                {isSubmittingReason ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </div>
         </Modal>
@@ -809,99 +832,115 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
 
       {/* Resubmit Modal */}
       {resubmitModalOpen && (
-        <Modal isOpen={resubmitModalOpen} onClose={() => setResubmitModalOpen(false)} title={`Gửi lại yêu cầu ${req.requestCode}`}>
-          <div>
-            <div className="form-group">
-              <label className="form-label">Tiêu đề</label>
-              <input type="text" className="form-input" value={resubmitFields.title || ''} onChange={(e) => setResubmitFields({ ...resubmitFields, title: e.target.value })} />
+        <Modal
+          isOpen={resubmitModalOpen}
+          onClose={() => setResubmitModalOpen(false)}
+          title={`Gửi lại yêu cầu ${req.requestCode}`}
+        >
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Tiêu đề</Label>
+              <Input
+                type="text"
+                value={resubmitFields.title || ''}
+                onChange={(e) => setResubmitFields({ ...resubmitFields, title: e.target.value })}
+              />
             </div>
-            <div className="form-group">
-              <label className="form-label">Mô tả chi tiết</label>
-              <textarea className="form-textarea" rows={3} value={resubmitFields.description || ''} onChange={(e) => setResubmitFields({ ...resubmitFields, description: e.target.value })} />
+            <div className="space-y-1.5">
+              <Label>Mô tả chi tiết</Label>
+              <Textarea
+                rows={3}
+                value={resubmitFields.description || ''}
+                onChange={(e) => setResubmitFields({ ...resubmitFields, description: e.target.value })}
+              />
             </div>
-            <div className="form-group">
-              <label className="form-label">Mức độ ưu tiên</label>
-              <select className="form-select" value={resubmitFields.priority || 'MEDIUM'} onChange={(e) => setResubmitFields({ ...resubmitFields, priority: e.target.value })}>
+            <div className="space-y-1.5">
+              <Label>Mức độ ưu tiên</Label>
+              <select
+                className="form-select"
+                value={resubmitFields.priority || 'MEDIUM'}
+                onChange={(e) => setResubmitFields({ ...resubmitFields, priority: e.target.value })}
+              >
                 <option value="URGENT">Khẩn cấp</option>
                 <option value="HIGH">Cao</option>
                 <option value="MEDIUM">Trung bình</option>
                 <option value="LOW">Thấp</option>
               </select>
             </div>
-            <div className="form-group">
-              <label className="form-label">Ghi chú bổ sung</label>
-              <input type="text" className="form-input" value={resubmitComment} onChange={(e) => setResubmitComment(e.target.value)} placeholder="Nội dung đã bổ sung..." />
+            <div className="space-y-1.5">
+              <Label>Ghi chú bổ sung</Label>
+              <Input
+                type="text"
+                value={resubmitComment}
+                onChange={(e) => setResubmitComment(e.target.value)}
+                placeholder="Nội dung đã bổ sung..."
+              />
             </div>
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '8px' }}>
-              <button className="btn btn-secondary" onClick={() => setResubmitModalOpen(false)}>Hủy</button>
-              <button className="btn btn-primary" onClick={handleResubmitConfirm}>
-                <Send size={14} /> Xác nhận
-              </button>
+            <div className="modal-footer pt-2">
+              <Button variant="outline" onClick={() => setResubmitModalOpen(false)}>
+                Hủy
+              </Button>
+              <Button onClick={handleResubmitConfirm} className="gap-1.5">
+                <Send className="h-4 w-4" /> Xác nhận
+              </Button>
             </div>
           </div>
         </Modal>
       )}
 
+      {/* Cancel Modal */}
       {cancelModalOpen && (
         <Modal
           isOpen={cancelModalOpen}
-          onClose={() => { setCancelModalOpen(false); setCancelReason(''); }}
+          onClose={() => {
+            setCancelModalOpen(false);
+            setCancelReason('');
+          }}
           title={`Hủy sự cố ${req.requestCode}`}
           maxWidth="460px"
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div className="space-y-4">
             {req.workOrders && req.workOrders.length > 0 && (
-              <div style={{
-                padding: '10px 12px',
-                backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                border: '1px solid rgba(239, 68, 68, 0.25)',
-                borderRadius: '8px',
-                fontSize: '12.5px',
-                color: '#b91c1c',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}>
-                <ShieldAlert size={16} style={{ flexShrink: 0 }} />
+              <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  Phiếu liên kết <strong>{req.workOrders.map((w: any) => w.orderCode).join(', ')}</strong> sẽ tự động hủy theo.
+                  Phiếu liên kết <strong>{req.workOrders.map((w: any) => w.orderCode || w.code).join(', ')}</strong> sẽ tự động hủy theo.
                 </span>
               </div>
             )}
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontWeight: 600 }}>
-                Lý do hủy <span style={{ color: 'var(--danger)' }}>*</span>
-              </label>
-              <textarea
-                className="form-textarea"
+            <div className="space-y-1.5">
+              <Label>Lý do hủy <span className="text-destructive">*</span></Label>
+              <Textarea
                 rows={3}
                 placeholder="Nhập lý do hủy..."
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
               />
             </div>
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button
+            <div className="modal-footer pt-2">
+              <Button
                 type="button"
-                className="btn btn-secondary"
-                onClick={() => { setCancelModalOpen(false); setCancelReason(''); }}
+                variant="outline"
+                onClick={() => {
+                  setCancelModalOpen(false);
+                  setCancelReason('');
+                }}
                 disabled={isCancelling}
               >
                 Hủy
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn btn-danger"
+                variant="destructive"
                 onClick={handleConfirmCancel}
                 disabled={isCancelling || !cancelReason.trim()}
               >
-                {isCancelling ? <Loader2 size={14} className="animate-spin" /> : 'Xác nhận'}
-              </button>
+                {isCancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </div>
         </Modal>
       )}
-
     </div>
   );
 };

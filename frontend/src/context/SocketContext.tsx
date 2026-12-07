@@ -2,7 +2,8 @@ import React, { createContext, useContext, useEffect, useRef, useState, useCallb
 import { io, Socket } from 'socket.io-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePermissions } from '../hooks/usePermissions';
-import { AUTH_CHANGED_EVENT, getAccessToken } from '../utils/authStorage';
+import { API_HOST } from '../services/api';
+import { AUTH_CHANGED_EVENT, getAccessToken, isSessionVerified } from '../utils/authStorage';
 
 export interface DataChangePayload {
   entity: string; // 'WORK_ORDER' | 'REQUEST' | 'MAINTENANCE_SCHEDULE' | 'EQUIPMENT' | 'INVENTORY' | 'FABRICATION' | 'OPERATION_LOG' | 'CHECKLIST' | 'UTILITY' | 'FEEDBACK'
@@ -31,53 +32,71 @@ const SocketContext = createContext<SocketContextType>({
 export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const queryClient = useQueryClient();
   const { user, sessionVersion, refreshPermissions } = usePermissions();
+  const refreshPermissionsRef = useRef(refreshPermissions);
+  refreshPermissionsRef.current = refreshPermissions;
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const listenersMapRef = useRef<Map<string, Set<DataChangeListener>>>(new Map());
 
   // Connect singleton socket
   useEffect(() => {
-    const token = getAccessToken();
-    if (!user?.id) {
-      if (socket) {
-        socket.disconnect();
-        setSocket(null);
-        setIsConnected(false);
-      }
+    const userId = user?.id;
+    if (!userId) {
+      setSocket(null);
+      setIsConnected(false);
       return;
     }
 
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const socketUrl = isLocalhost
-      ? `${window.location.protocol}//${window.location.hostname}:3001/notifications`
-      : `${window.location.origin}/notifications`;
+    const origin = isLocalhost ? new URL(API_HOST, window.location.origin).origin : window.location.origin;
 
-    const s = io(socketUrl, {
-      auth: token ? { token } : undefined,
+    const s = io(`${origin}/notifications`, {
+      auth: (callback) => callback({ token: getAccessToken() }),
       withCredentials: true,
       transports: ['websocket', 'polling'],
+      tryAllTransports: true,
       reconnection: true,
       reconnectionAttempts: 10,
       reconnectionDelay: 2000,
       timeout: 8000,
     });
 
+    let disposed = false;
+    let reconnectTimer: number | undefined;
+    let reconnectAttempts = 0;
+    let connectedAt = 0;
+
+    const retryAfterServerDisconnect = () => {
+      if (disposed || reconnectTimer !== undefined || reconnectAttempts >= 5) return;
+      const delay = 1000 * 2 ** reconnectAttempts++;
+      reconnectTimer = window.setTimeout(async () => {
+        reconnectTimer = undefined;
+        try {
+          const { user: verifiedUser } = await refreshPermissionsRef.current();
+          if (!disposed && verifiedUser?.id === userId && isSessionVerified() && !s.connected) s.connect();
+        } catch {
+          if (getAccessToken()) retryAfterServerDisconnect();
+        }
+      }, delay);
+    };
+
     const syncAuthToken = () => {
       const nextToken = getAccessToken();
-      if (nextToken) {
-        s.auth = { token: nextToken };
-        if (s.connected) s.emit('auth:token', nextToken);
-      }
+      if (nextToken && s.connected) s.emit('auth:token', nextToken);
     };
     window.addEventListener(AUTH_CHANGED_EVENT, syncAuthToken);
 
     s.on('connect', () => {
+      connectedAt = Date.now();
       setIsConnected(true);
     });
 
     s.on('disconnect', (reason) => {
       setIsConnected(false);
-      if (reason === 'io server disconnect') void refreshPermissions().catch(() => {});
+      if (reason === 'io server disconnect') {
+        if (Date.now() - connectedAt >= 30_000) reconnectAttempts = 0;
+        retryAfterServerDisconnect();
+      }
     });
 
     s.on('data:changed', (payload: DataChangePayload) => {
@@ -112,6 +131,8 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setSocket(s);
 
     return () => {
+      disposed = true;
+      window.clearTimeout(reconnectTimer);
       window.removeEventListener(AUTH_CHANGED_EVENT, syncAuthToken);
       s.disconnect();
     };

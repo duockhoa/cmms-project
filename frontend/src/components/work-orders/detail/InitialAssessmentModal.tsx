@@ -3,6 +3,10 @@ import { Clock, Package, Loader2 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { useToast } from '../../common/Toast';
 import { Modal } from '../../common/Modal';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 interface InitialAssessmentModalProps {
   isOpen: boolean;
@@ -99,21 +103,27 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`Đánh giá sơ bộ • ${workOrder?.orderCode || ''}`} maxWidth="540px">
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <div style={{ backgroundColor: '#f8fafc', borderRadius: '8px', padding: '10px 12px', border: '1px solid #e2e8f0', fontSize: '12.5px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-          <span>Thiết bị: <strong>{workOrder?.equipment?.code} — {workOrder?.equipment?.name}</strong></span>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Đánh giá sơ bộ • ${workOrder?.orderCode || ''}`}
+      maxWidth="540px"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
+          <span>
+            Thiết bị: <strong className="text-foreground">{workOrder?.equipment?.code} — {workOrder?.equipment?.name}</strong>
+          </span>
           {workOrder?.request?.createdAt && (
-            <span style={{ color: '#059669', fontWeight: 600 }}>
+            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
               Báo lúc: {new Date(workOrder.request.createdAt).toLocaleString('vi-VN')}
             </span>
           )}
         </div>
 
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label">Hiện trạng thực tế *</label>
-          <textarea
-            className="form-input"
+        <div className="space-y-1.5">
+          <Label>Hiện trạng thực tế <span className="text-destructive">*</span></Label>
+          <Textarea
             rows={2}
             required
             placeholder="Mô tả hiện trạng máy..."
@@ -122,8 +132,8 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
           />
         </div>
 
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label">Nguyên nhân sơ bộ *</label>
+        <div className="space-y-1.5">
+          <Label>Nguyên nhân sơ bộ <span className="text-destructive">*</span></Label>
           <select
             className="form-select"
             value={preliminaryCause}
@@ -134,22 +144,20 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
             ))}
           </select>
           {preliminaryCause === 'Khác' && (
-            <input
+            <Input
               type="text"
-              className="form-input"
               placeholder="Ghi rõ nguyên nhân..."
               value={preliminaryCauseDetail}
               onChange={(e) => setPreliminaryCauseDetail(e.target.value)}
-              style={{ marginTop: '8px' }}
+              className="mt-2"
             />
           )}
         </div>
 
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label">Phương án xử lý *</label>
-          <input
+        <div className="space-y-1.5">
+          <Label>Phương án xử lý <span className="text-destructive">*</span></Label>
+          <Input
             type="text"
-            className="form-input"
             required
             placeholder="Hướng xử lý khắc phục..."
             value={proposedSolution}
@@ -157,11 +165,11 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
           />
         </div>
 
-        <div className="grid-2" style={{ gap: '12px' }}>
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Clock size={14} /> Dự kiến xử lý
-            </label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-muted-foreground" /> Dự kiến xử lý
+            </Label>
             <select
               className="form-select"
               value={estimatedCompletionMinutes}
@@ -175,29 +183,38 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
             </select>
           </div>
 
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Package size={14} /> Phụ tùng thay thế
-            </label>
-            <div style={{ display: 'flex', gap: '14px', alignItems: 'center', minHeight: '38px' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13.5px', cursor: 'pointer' }}>
-                <input type="radio" name="requireSpareParts" checked={!requireSpareParts} onChange={() => setRequireSpareParts(false)} />
-                Không
+          <div className="space-y-1.5">
+            <Label className="flex items-center gap-1.5">
+              <Package className="h-3.5 w-3.5 text-muted-foreground" /> Phụ tùng thay thế
+            </Label>
+            <div className="flex min-h-[36px] items-center gap-4 text-sm">
+              <label className="flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="radio"
+                  name="requireSpareParts"
+                  checked={!requireSpareParts}
+                  onChange={() => setRequireSpareParts(false)}
+                />
+                <span>Không</span>
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13.5px', cursor: 'pointer' }}>
-                <input type="radio" name="requireSpareParts" checked={requireSpareParts} onChange={() => setRequireSpareParts(true)} />
-                Có
+              <label className="flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="radio"
+                  name="requireSpareParts"
+                  checked={requireSpareParts}
+                  onChange={() => setRequireSpareParts(true)}
+                />
+                <span>Có</span>
               </label>
             </div>
           </div>
         </div>
 
         {requireSpareParts && (
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Linh kiện cần dùng</label>
-            <input
+          <div className="space-y-1.5">
+            <Label>Linh kiện cần dùng</Label>
+            <Input
               type="text"
-              className="form-input"
               placeholder="Tên hoặc mã phụ tùng..."
               value={sparePartsNeeded}
               onChange={(e) => setSparePartsNeeded(e.target.value)}
@@ -205,24 +222,27 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
           </div>
         )}
 
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label">Ghi chú</label>
-          <input
+        <div className="space-y-1.5">
+          <Label>Ghi chú</Label>
+          <Input
             type="text"
-            className="form-input"
             placeholder="Ghi chú thêm..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
 
-        <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
+        <div className="modal-footer pt-2">
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
             Hủy
-          </button>
-          <button type="submit" className="btn btn-success" disabled={submitting}>
-            {submitting ? <Loader2 className="animate-spin" size={15} /> : 'Xác nhận'}
-          </button>
+          </Button>
+          <Button
+            type="submit"
+            className="bg-emerald-600 text-white hover:bg-emerald-700"
+            disabled={submitting}
+          >
+            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Xác nhận'}
+          </Button>
         </div>
       </form>
     </Modal>

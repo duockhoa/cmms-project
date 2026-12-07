@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap, Clock, CheckCircle2 } from 'lucide-react';
+import { Zap, Clock } from 'lucide-react';
 import { DetailViewSkeleton } from './Skeleton';
 import { WorkOrderExecutionModals } from '../work-orders/detail/WorkOrderExecutionModals';
 import { InitialAssessmentModal } from '../work-orders/detail/InitialAssessmentModal';
@@ -12,6 +12,9 @@ import { StopWorkOrderSessionModal } from '../work-orders/detail/StopWorkOrderSe
 import { WorkOrderSessionLogsTable } from '../work-orders/detail/WorkOrderSessionLogsTable';
 import { getWorkOrderStatusColor, getWorkOrderStatusLabel } from '../work-orders/detail/workOrderDetail.utils';
 import { useWorkOrderDetail } from '../../hooks/useWorkOrderDetail';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 interface WorkOrderDetailViewProps {
   workOrderId: string;
@@ -53,18 +56,21 @@ export const WorkOrderDetailView: React.FC<WorkOrderDetailViewProps> = ({
     setLogPhotos, setLogResult, setPauseReason, setQaComment, setQaRejectReason,
     setRejectHandoverReason, setTestRunResult, setWorkshopComment, targetDeptLabel,
     testRunResult, wo, workshopComment,
-    // Work Sessions
     mySession, sessionList, isStopSessionOpen, sessionLoading,
     handleStartSession, handleOpenStopSession, handleCloseStopSession, handleStopSessionSubmit,
     sessionTotalHours, sessionUserSummary, loadData,
   } = detail;
 
   if (loading || !wo) {
-    return <DetailViewSkeleton />;
+    return (
+      <div className="p-4 sm:p-5">
+        <DetailViewSkeleton />
+      </div>
+    );
   }
 
   return (
-    <div className="work-order-detail-view" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+    <div className="flex h-full flex-col overflow-hidden bg-background">
       <WorkOrderDetailHeader
         actionLoading={actionLoading}
         canModify={canModify}
@@ -87,7 +93,6 @@ export const WorkOrderDetailView: React.FC<WorkOrderDetailViewProps> = ({
         setQaRejectReason={setQaRejectReason}
         setWorkshopComment={setWorkshopComment}
         wo={wo}
-        // Work Session & Assessment props
         mySession={mySession}
         sessionLoading={sessionLoading}
         handleStartSession={handleStartSession}
@@ -95,84 +100,68 @@ export const WorkOrderDetailView: React.FC<WorkOrderDetailViewProps> = ({
         setIsAssessmentModalOpen={setIsAssessmentModalOpen}
       />
 
-      <div className="work-order-detail-container" style={{ display: 'flex', flexDirection: 'column', gap: '24px', flex: 1, padding: '24px', overflowY: 'auto' }}>
-
-        {/* Khảo sát & Đánh giá sơ bộ sự cố (4h SLA) Banner */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        {/* SLA 4h Assessment Banner */}
         {Boolean(wo?.requestId || wo?.request) && !wo?.initialAssessment && (
-          <div style={{
-            padding: '14px 18px',
-            borderRadius: '10px',
-            backgroundColor: '#fffbeb',
-            border: '1px solid #fde68a',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '12px',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Clock size={18} style={{ color: '#d97706' }} />
-              <div style={{ fontWeight: 700, fontSize: '13px', color: '#b45309' }}>
-                Chưa đánh giá sơ bộ sự cố (SLA ≤ 4h)
-              </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
+              <Clock className="h-4 w-4 shrink-0" />
+              <span>Chưa đánh giá sơ bộ sự cố (SLA ≤ 4h)</span>
             </div>
-            <button
+            <Button
+              size="sm"
+              className="bg-amber-600 text-white hover:bg-amber-700 gap-1.5"
               onClick={() => setIsAssessmentModalOpen(true)}
-              className="btn btn-warning"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontWeight: 700,
-                fontSize: '12.5px',
-                padding: '6px 14px',
-                backgroundColor: '#f59e0b',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: 'pointer',
-              }}
             >
-              <Zap size={15} />
-              Đánh giá ngay
-            </button>
+              <Zap className="h-4 w-4" /> Đánh giá ngay
+            </Button>
           </div>
         )}
 
         {wo?.initialAssessment && (
-          <div style={{
-            padding: '16px 20px',
-            borderRadius: '10px',
-            backgroundColor: wo.initialAssessment.isWithinSla4h ? '#f0fdf4' : '#fef2f2',
-            border: `1px solid ${wo.initialAssessment.isWithinSla4h ? '#bbf7d0' : '#fecaca'}`,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Zap size={18} style={{ color: wo.initialAssessment.isWithinSla4h ? '#16a34a' : '#dc2626' }} />
-                <strong style={{ fontSize: '14px', color: wo.initialAssessment.isWithinSla4h ? '#15803d' : '#b91c1c' }}>
-                  Đánh giá sơ bộ sự cố ({wo.initialAssessment.isWithinSla4h ? 'Đạt chuẩn SLA 4h' : 'Trễ hạn SLA 4h'})
-                </strong>
-                <span style={{ fontSize: '12px', color: '#64748b' }}>
-                  — KTV: <strong>{wo.initialAssessment.assessorName}</strong> ({new Date(wo.initialAssessment.assessedAt).toLocaleString('vi-VN')})
+          <div
+            className={cn(
+              'rounded-lg border p-4 space-y-2.5',
+              wo.initialAssessment.isWithinSla4h
+                ? 'border-emerald-500/30 bg-emerald-500/5'
+                : 'border-destructive/30 bg-destructive/5'
+            )}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Zap
+                  className={cn(
+                    'h-4 w-4',
+                    wo.initialAssessment.isWithinSla4h ? 'text-emerald-600' : 'text-destructive'
+                  )}
+                />
+                <Badge variant={wo.initialAssessment.isWithinSla4h ? 'success' : 'destructive'}>
+                  {wo.initialAssessment.isWithinSla4h ? 'Đạt SLA 4h' : 'Trễ SLA 4h'}
+                </Badge>
+                <span className="text-xs text-muted-foreground">
+                  KTV: <strong className="text-foreground">{wo.initialAssessment.assessorName}</strong> •{' '}
+                  {new Date(wo.initialAssessment.assessedAt).toLocaleString('vi-VN')}
                 </span>
               </div>
-              <button
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2.5 text-xs"
                 onClick={() => setIsAssessmentModalOpen(true)}
-                className="btn btn-sm btn-secondary"
-                style={{ fontSize: '12px', padding: '3px 10px' }}
               >
-                Xem / Cập nhật đánh giá
-              </button>
+                Cập nhật
+              </Button>
             </div>
-            <div style={{ fontSize: '13px', color: '#334155', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '8px' }}>
-              <div><strong>Hiện trạng:</strong> {wo.initialAssessment.actualCondition}</div>
-              <div><strong>Nguyên nhân sơ bộ:</strong> {wo.initialAssessment.preliminaryCause}</div>
-              <div><strong>Phương án:</strong> {wo.initialAssessment.proposedSolution} ({wo.initialAssessment.estimatedCompletionMinutes} phút)</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-foreground">
+              <div><span className="text-muted-foreground">Hiện trạng:</span> {wo.initialAssessment.actualCondition}</div>
+              <div><span className="text-muted-foreground">Nguyên nhân:</span> {wo.initialAssessment.preliminaryCause}</div>
+              <div className="sm:col-span-2">
+                <span className="text-muted-foreground">Phương án:</span> {wo.initialAssessment.proposedSolution} ({wo.initialAssessment.estimatedCompletionMinutes} phút)
+              </div>
               {wo.initialAssessment.requireSpareParts && (
-                <div style={{ color: '#b45309' }}><strong>Linh kiện cần:</strong> {wo.initialAssessment.sparePartsNeeded || 'Cần phụ tùng'}</div>
+                <div className="sm:col-span-2 font-medium text-amber-700 dark:text-amber-400">
+                  Linh kiện cần: {wo.initialAssessment.sparePartsNeeded || 'Cần phụ tùng'}
+                </div>
               )}
             </div>
           </div>
@@ -186,7 +175,6 @@ export const WorkOrderDetailView: React.FC<WorkOrderDetailViewProps> = ({
           wo={wo}
         />
 
-        {/* Bảng Tiến độ & Nhật ký tổng hợp các phiên */}
         <WorkOrderSessionLogsTable
           sessions={sessionList}
           totalHours={sessionTotalHours}
@@ -203,7 +191,6 @@ export const WorkOrderDetailView: React.FC<WorkOrderDetailViewProps> = ({
         />
       </div>
 
-      {/* Modal kết thúc phiên làm việc */}
       <StopWorkOrderSessionModal
         isOpen={isStopSessionOpen}
         onClose={handleCloseStopSession}
@@ -212,7 +199,6 @@ export const WorkOrderDetailView: React.FC<WorkOrderDetailViewProps> = ({
         loading={sessionLoading}
       />
 
-      {/* Form khảo sát & đánh giá sơ bộ sự cố (chốt SLA KPI 4h) */}
       <InitialAssessmentModal
         isOpen={isAssessmentModalOpen}
         onClose={() => setIsAssessmentModalOpen(false)}

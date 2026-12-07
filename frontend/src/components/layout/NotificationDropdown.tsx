@@ -17,6 +17,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const queryKey = QUERY_KEYS.notifications(currentUser?.id);
+  const { socket, isConnected } = useSocket();
 
   const { data: notifications = [], refetch: fetchNotifications } = useQuery<any[]>({
     queryKey,
@@ -26,6 +27,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
     },
     enabled: Boolean(currentUser?.id),
     staleTime: 30_000,
+    refetchInterval: isConnected ? false : 30_000,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
   });
 
   const markReadMutation = useMutation({
@@ -37,11 +41,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
     },
   });
 
-  const { socket } = useSocket();
-
   // WebSocket real-time listener using shared socket
   useEffect(() => {
-    if (!socket) return;
+    if (!socket || !currentUser?.id) return;
 
     const handleNotification = (newNotification: any) => {
       if (!newNotification?.id) return;
@@ -49,6 +51,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
         if (prev.some((n) => n.id === newNotification.id)) return prev;
         return [newNotification, ...prev];
       });
+      void queryClient.invalidateQueries({ queryKey, exact: true });
     };
 
     const handleReconnect = () => {
@@ -98,10 +101,10 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
 
   const handleMarkAllAsRead = async () => {
     try {
-      const unreadIds = notifications.filter((n) => !n.isRead).map((n) => n.id);
-      await Promise.all(unreadIds.map((id) => api.markNotificationRead(id)));
+      const unreadIds = new Set(notifications.filter((n) => !n.isRead).map((n) => n.id));
+      await Promise.all([...unreadIds].map((id) => api.markNotificationRead(id)));
       queryClient.setQueryData<any[]>(queryKey, (prev = []) =>
-        prev.map((n) => ({ ...n, isRead: true }))
+        prev.map((n) => unreadIds.has(n.id) ? { ...n, isRead: true } : n)
       );
     } catch (e) {
       console.error(e);
