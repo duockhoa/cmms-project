@@ -107,28 +107,23 @@ export const useMaintenancePage = () => {
     }
   };
 
-  // Load completed work orders history
+  // Load completed maintenance orders history
   const loadHistory = async () => {
     try {
       setLoadingHistory(true);
-      const url = new URL(`${API_BASE}/api/v1/work-orders`);
-      url.searchParams.append('page', page.toString());
-      url.searchParams.append('limit', limit.toString());
-      url.searchParams.append('status', 'COMPLETED');
-
-      const response = await fetchWithAuth(url.toString());
-      if (!response.ok) throw new Error('Không thể tải lịch sử bảo trì');
-      const result = await response.json();
+      const result = await api.getMaintenanceOrders({
+        page,
+        limit,
+        status: 'COMPLETED,VERIFIED,CLOSED',
+      });
 
       if (result && result.data && Array.isArray(result.data)) {
-        const completed = result.data.filter((wo: any) => ['COMPLETED', 'VERIFIED', 'CLOSED'].includes(wo.status));
-        setHistory(completed);
-        setTotal(result.meta.total);
-        setTotalPages(result.meta.totalPages);
+        setHistory(result.data);
+        setTotal(result.total ?? result.data.length);
+        setTotalPages(result.totalPages ?? 1);
       } else if (Array.isArray(result)) {
-        const completed = result.filter((wo: any) => ['COMPLETED', 'VERIFIED', 'CLOSED'].includes(wo.status));
-        setHistory(completed);
-        setTotal(completed.length);
+        setHistory(result);
+        setTotal(result.length);
         setTotalPages(1);
       }
     } catch (err) {

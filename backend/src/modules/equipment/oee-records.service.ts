@@ -124,6 +124,7 @@ export class OeeRecordsService implements OnModuleInit {
     const workOrders = await this.prisma.workOrder.findMany({
       where: {
         equipmentId: equipment.id,
+        scheduleId: null,
         status: { notIn: ['CANCELLED'] },
         createdAt: { lte: end },
         OR: [

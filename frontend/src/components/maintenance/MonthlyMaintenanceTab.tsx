@@ -85,7 +85,7 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
 
   // Permissions & Cancel Modal
   const { can, isAdmin } = usePermissions();
-  const canCancelWorkOrder = isAdmin || can('work_orders:cancel') || can('ALL') || can('*');
+  const canCancelWorkOrder = isAdmin || can('maintenance_orders:cancel') || can('ALL') || can('*');
   const [cancelModalItem, setCancelModalItem] = useState<MaintenanceItem | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
@@ -124,7 +124,7 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
       setLoading(true);
       const [schRes, woRes] = await Promise.all([
         api.getSchedules().catch(() => []),
-        api.getWorkOrders({ status: 'ALL' }).catch(() => []),
+        api.getMaintenanceOrders({ status: 'ALL' }).catch(() => []),
       ]);
 
       setSchedules(Array.isArray(schRes) ? schRes : (schRes?.data || []));
@@ -375,10 +375,7 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
     try {
       setIsCancelling(true);
       const targetWo = workOrders.find((w) => w.id === cancelModalItem.workOrderId);
-      await api.cancelWorkOrder(cancelModalItem.workOrderId, {
-        reason: cancelReason.trim(),
-        expectedVersion: targetWo?.version || 1,
-      });
+      await api.cancelMaintenanceOrder(cancelModalItem.workOrderId, cancelReason.trim(), targetWo?.version || 1);
       toast.success('Thành công', `Đã đánh dấu hủy lịch bảo trì ${cancelModalItem.code}.`);
       setCancelModalItem(null);
       setCancelReason('');
@@ -869,8 +866,8 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
-                            onClick={() => navigate(`/work-orders?id=${item.workOrderId}`)}
-                            title="Xem chi tiết phiếu sửa chữa"
+                            onClick={() => navigate(`/maintenance-orders?id=${item.workOrderId}`)}
+                            title="Xem chi tiết phiếu bảo trì"
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',

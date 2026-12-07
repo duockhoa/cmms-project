@@ -162,50 +162,101 @@ export const PERMISSIONS_REGISTRY: ModulePermissions[] = [
   },
   {
     id: 'work_orders',
-    name: 'Phiếu bảo trì (Work Orders)',
+    name: 'Phiếu sửa chữa (Work Orders)',
     permissions: [
       {
         code: 'work_orders:view',
-        name: 'Xem phiếu bảo trì',
-        description: 'Xem danh sách, chi tiết tiến độ và nhật ký phiếu bảo trì',
+        name: 'Xem phiếu sửa chữa',
+        description: 'Xem danh sách, chi tiết tiến độ và nhật ký phiếu sửa chữa',
       },
       {
         code: 'work_orders:create',
-        name: 'Tạo phiếu bảo trì mới',
-        description: 'Lập phiếu sửa chữa, bảo trì máy móc đột xuất hoặc định kỳ',
+        name: 'Tạo phiếu sửa chữa mới',
+        description: 'Lập phiếu sửa chữa máy móc sự cố đột xuất',
       },
       {
         code: 'work_orders:edit',
-        name: 'Chỉnh sửa phiếu bảo trì',
+        name: 'Chỉnh sửa phiếu sửa chữa',
         description: 'Cập nhật phương án sửa chữa, vật tư và thông tin phiếu',
       },
       {
         code: 'work_orders:assign',
-        name: 'Phân công kỹ thuật viên',
-        description: 'Giao việc cho kỹ thuật viên hoặc đội bảo trì thực hiện',
+        name: 'Phân công kỹ thuật viên sửa chữa',
+        description: 'Giao việc cho kỹ thuật viên hoặc đội sửa chữa thực hiện',
       },
       {
         code: 'work_orders:execute',
-        name: 'Thực hiện bảo trì & ghi nhật ký',
-        description: 'Bắt đầu, ghi nhận nhật ký xử lý, chụp ảnh và hoàn thành công việc',
+        name: 'Thực hiện sửa chữa & ghi nhật ký',
+        description: 'Bắt đầu, ghi nhận nhật ký xử lý, chụp ảnh và hoàn thành công việc sửa chữa',
       },
       {
         code: 'work_orders:close',
-        name: 'Nghiệm thu & đóng phiếu',
-        description: 'Xác nhận nghiệm thu bàn giao tại xưởng và đóng phiếu bảo trì',
+        name: 'Nghiệm thu & đóng phiếu sửa chữa',
+        description: 'Xác nhận nghiệm thu bàn giao tại xưởng và đóng phiếu sửa chữa',
       },
       {
         code: 'work_orders:qa_verify',
-        name: 'QA thẩm định & nghiệm thu GMP',
-        description: 'Thẩm định tác động GMP, xác nhận đạt hoặc yêu cầu khắc phục hồ sơ bảo trì (Phòng QA)',
+        name: 'QA thẩm định & nghiệm thu GMP (Sửa chữa)',
+        description: 'Thẩm định tác động GMP, xác nhận đạt hoặc yêu cầu khắc phục hồ sơ sửa chữa (Phòng QA)',
       },
       {
         code: 'work_orders:cancel',
+        name: 'Hủy phiếu sửa chữa',
+        description: 'Hủy phiếu sửa chữa không thực hiện',
+      },
+      {
+        code: 'work_orders:delete',
+        name: 'Xóa phiếu sửa chữa',
+        description: 'Xóa vĩnh viễn phiếu sửa chữa (Dành cho Quản trị viên)',
+      },
+    ],
+  },
+  {
+    id: 'maintenance_orders',
+    name: 'Phiếu bảo trì (Maintenance Orders)',
+    permissions: [
+      {
+        code: 'maintenance_orders:view',
+        name: 'Xem phiếu bảo trì',
+        description: 'Xem danh sách, chi tiết tiến độ, checklist và nhật ký phiếu bảo trì',
+      },
+      {
+        code: 'maintenance_orders:create',
+        name: 'Tạo phiếu bảo trì mới',
+        description: 'Lập phiếu bảo trì định kỳ, kiểm tra, hiệu chuẩn hoặc bảo trì đột xuất',
+      },
+      {
+        code: 'maintenance_orders:edit',
+        name: 'Chỉnh sửa phiếu bảo trì',
+        description: 'Cập nhật thông tin, vật tư và kết quả phiếu bảo trì',
+      },
+      {
+        code: 'maintenance_orders:assign',
+        name: 'Phân công kỹ thuật viên bảo trì',
+        description: 'Giao việc hoặc đổi kỹ thuật viên phụ trách phiếu bảo trì',
+      },
+      {
+        code: 'maintenance_orders:execute',
+        name: 'Thực hiện bảo trì & ghi nhật ký',
+        description: 'Bắt đầu, chấm công ca làm, ghi nhận nhật ký và hoàn thành bảo trì',
+      },
+      {
+        code: 'maintenance_orders:close',
+        name: 'Nghiệm thu & đóng phiếu bảo trì',
+        description: 'Xác nhận nghiệm thu bàn giao tại xưởng và đóng phiếu bảo trì',
+      },
+      {
+        code: 'maintenance_orders:qa_verify',
+        name: 'QA thẩm định & nghiệm thu GMP (Bảo trì)',
+        description: 'Thẩm định tác động GMP, xác nhận đạt hoặc yêu cầu khắc phục hồ sơ bảo trì (Phòng QA)',
+      },
+      {
+        code: 'maintenance_orders:cancel',
         name: 'Hủy phiếu bảo trì',
         description: 'Hủy phiếu bảo trì không thực hiện',
       },
       {
-        code: 'work_orders:delete',
+        code: 'maintenance_orders:delete',
         name: 'Xóa phiếu bảo trì',
         description: 'Xóa vĩnh viễn phiếu bảo trì (Dành cho Quản trị viên)',
       },

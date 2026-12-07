@@ -164,7 +164,8 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
     <Modal
       isOpen={isOpen}
       onClose={handleModalClose}
-      title={`Kết thúc phiên #${activeSession?.sessionIndex || 1} • Thời lượng: ${elapsedText}`}
+      title={`Chốt phiên #${activeSession?.sessionIndex || 1} (${elapsedText})`}
+      maxWidth="520px"
     >
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div className="form-group">
@@ -209,19 +210,19 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
             <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', padding: '6px 12px' }}
+                className="btn btn-primary"
+                style={{ flex: 1 }}
                 onClick={handleStartCamera}
               >
-                <Camera size={15} /> Chụp ảnh trực tiếp
+                <Camera size={15} /> Chụp ảnh
               </button>
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', padding: '6px 12px' }}
+                className="btn btn-secondary"
+                style={{ flex: 1 }}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <Upload size={15} /> Chọn tệp
+                <Upload size={15} /> Tải ảnh
               </button>
             </div>
           )}
@@ -313,20 +314,12 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
           )}
         </div>
 
-        <div className="modal-footer" style={{ padding: 0, marginTop: '8px' }}>
+        <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
           <button type="button" className="btn btn-secondary" onClick={handleModalClose} disabled={loading}>
             Hủy
           </button>
           <button type="submit" className="btn btn-primary" disabled={loading || !taskContent.trim()}>
-            {loading ? (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <Loader2 className="animate-spin" size={15} /> Đang lưu...
-              </span>
-            ) : (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <CheckCircle2 size={15} /> Xác nhận chốt phiên
-              </span>
-            )}
+            {loading ? <Loader2 className="animate-spin" size={15} /> : 'Xác nhận'}
           </button>
         </div>
       </form>

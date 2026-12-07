@@ -192,7 +192,7 @@ export class EquipmentService implements OnModuleInit {
               take: 1,
             },
             _count: {
-              select: { requests: true, workOrders: true, schedules: true }
+              select: { requests: true, workOrders: true, maintenanceOrders: true, schedules: true }
             }
           }
         })
@@ -220,7 +220,7 @@ export class EquipmentService implements OnModuleInit {
           take: 1,
         },
         _count: {
-          select: { requests: true, workOrders: true, schedules: true }
+          select: { requests: true, workOrders: true, maintenanceOrders: true, schedules: true }
         }
       }
     });
@@ -241,6 +241,7 @@ export class EquipmentService implements OnModuleInit {
       include: {
         requests: { orderBy: { createdAt: 'desc' }, take: 10 },
         workOrders: { orderBy: { createdAt: 'desc' }, take: 10, include: { items: { include: { inventoryItem: true } } } },
+        maintenanceOrders: { orderBy: { createdAt: 'desc' }, take: 10, include: { items: { include: { inventoryItem: true } }, schedule: true } },
         schedules: true,
         functionalUnits: { include: { libraryItem: true }, orderBy: [{ orderIndex: 'asc' }, { createdAt: 'asc' }] },
         spareParts: {
@@ -261,7 +262,8 @@ export class EquipmentService implements OnModuleInit {
 
     const requestIds = item.requests.map(r => r.id);
     const workOrderIds = item.workOrders.map(w => w.id);
-    const logEntityIds = [realId, ...requestIds, ...workOrderIds];
+    const maintenanceOrderIds = item.maintenanceOrders.map(m => m.id);
+    const logEntityIds = [realId, ...requestIds, ...workOrderIds, ...maintenanceOrderIds];
 
     const logs = await this.prisma.workflowHistory.findMany({
       where: {

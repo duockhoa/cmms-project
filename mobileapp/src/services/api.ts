@@ -36,7 +36,7 @@ export const api = {
     return res.data;
   },
 
-  // Work Orders
+  // Work Orders (Phiếu sửa chữa)
   getWorkOrders: async (params?: any) => {
     const res = await apiClient.get('/api/v1/work-orders', { params });
     return res.data;
@@ -48,6 +48,24 @@ export const api = {
   updateWorkOrderStatus: async (id: string, action: string, data?: any) => {
     // action có thể là START, COMPLETE
     const res = await apiClient.post(`/api/v1/work-orders/${id}/status`, { action, ...data });
+    return res.data;
+  },
+
+  // Maintenance Orders (Phiếu bảo trì độc lập)
+  getMaintenanceOrders: async (params?: any) => {
+    const res = await apiClient.get('/api/v1/maintenance-orders', { params });
+    return res.data;
+  },
+  getMaintenanceOrderDetails: async (id: string) => {
+    const res = await apiClient.get(`/api/v1/maintenance-orders/${id}`);
+    return res.data;
+  },
+  startMaintenanceOrder: async (id: string, expectedVersion: number) => {
+    const res = await apiClient.post(`/api/v1/maintenance-orders/${id}/start`, { expectedVersion });
+    return res.data;
+  },
+  completeMaintenanceOrder: async (id: string, data: { expectedVersion: number; workDone?: string }) => {
+    const res = await apiClient.post(`/api/v1/maintenance-orders/${id}/complete`, data);
     return res.data;
   },
 };

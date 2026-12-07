@@ -3,7 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
-import { buildRequestScopeWhere, buildWorkOrderScopeWhere } from '../../common/utils/data-scope.helper';
+import { buildMaintenanceOrderScopeWhere, buildRequestScopeWhere, buildWorkOrderScopeWhere } from '../../common/utils/data-scope.helper';
 import { hasPermission, UserWithPermissions } from '../../common/utils/rbac.helper';
 import { equipmentScope, fabricationScope } from '../../common/auth/resource-scope';
 
@@ -11,8 +11,10 @@ const RETENTION_POLICIES: Record<string, 'HARD_DELETE' | 'SOFT_DELETE'> = {
   Equipment: 'HARD_DELETE',
   MaintenanceRequest: 'SOFT_DELETE',
   WorkOrder: 'SOFT_DELETE',
+  MaintenanceOrder: 'SOFT_DELETE',
   ChecklistExecutionItem: 'SOFT_DELETE',
   WorkOrderExecutionLog: 'SOFT_DELETE',
+  MaintenanceExecutionLog: 'SOFT_DELETE',
   FabricationOrder: 'HARD_DELETE',
 };
 
@@ -41,8 +43,10 @@ export class AttachmentsService {
     Equipment: { read: ['equipment:view'], write: ['equipment:create', 'equipment:edit'] },
     MaintenanceRequest: { read: ['requests:view'], write: ['requests:create', 'requests:edit'] },
     WorkOrder: { read: ['work_orders:view'], write: ['work_orders:create', 'work_orders:edit', 'work_orders:execute'] },
+    MaintenanceOrder: { read: ['maintenance_orders:view'], write: ['maintenance_orders:create', 'maintenance_orders:edit', 'maintenance_orders:execute'] },
     ChecklistExecutionItem: { read: ['checklists:view'], write: ['checklists:edit', 'checklists:execute'] },
     WorkOrderExecutionLog: { read: ['work_orders:view'], write: ['work_orders:execute'] },
+    MaintenanceExecutionLog: { read: ['maintenance_orders:view'], write: ['maintenance_orders:execute'] },
     FabricationOrder: { read: ['fabrication:view'], write: ['fabrication:create', 'fabrication:edit'] },
   };
 
@@ -60,6 +64,16 @@ export class AttachmentsService {
     });
     if (!workOrder) {
       throw new NotFoundException('Không tìm thấy phiếu sửa chữa trong phạm vi truy cập.');
+    }
+  }
+
+  private async assertMaintenanceOrderScope(maintenanceOrderId: string, actor: UserWithPermissions) {
+    const order = await this.prisma.maintenanceOrder.findFirst({
+      where: { AND: [{ id: maintenanceOrderId }, buildMaintenanceOrderScopeWhere(actor)] },
+      select: { id: true },
+    });
+    if (!order) {
+      throw new NotFoundException('Không tìm thấy phiếu bảo trì trong phạm vi truy cập.');
     }
   }
 
@@ -96,6 +110,11 @@ export class AttachmentsService {
       return;
     }
 
+    if (entityType === 'MaintenanceOrder') {
+      await this.assertMaintenanceOrderScope(entityId, scopedActor);
+      return;
+    }
+
     if (entityType === 'WorkOrderExecutionLog') {
       const log = await this.prisma.workOrderExecutionLog.findUnique({
         where: { id: entityId },
@@ -106,13 +125,27 @@ export class AttachmentsService {
       return;
     }
 
+    if (entityType === 'MaintenanceExecutionLog') {
+      const log = await this.prisma.maintenanceExecutionLog.findUnique({
+        where: { id: entityId },
+        select: { maintenanceOrderId: true },
+      });
+      if (!log) throw new NotFoundException('Không tìm thấy nhật ký bảo trì.');
+      await this.assertMaintenanceOrderScope(log.maintenanceOrderId, scopedActor);
+      return;
+    }
+
     if (entityType === 'ChecklistExecutionItem') {
       const item = await this.prisma.checklistExecutionItem.findUnique({
         where: { id: entityId },
-        select: { execution: { select: { workOrderId: true } } },
+        select: { execution: { select: { workOrderId: true, maintenanceOrderId: true } } },
       });
       if (!item) throw new NotFoundException('Không tìm thấy hạng mục checklist.');
-      await this.assertWorkOrderScope(item.execution.workOrderId, scopedActor);
+      if (item.execution.maintenanceOrderId) {
+        await this.assertMaintenanceOrderScope(item.execution.maintenanceOrderId, scopedActor);
+      } else if (item.execution.workOrderId) {
+        await this.assertWorkOrderScope(item.execution.workOrderId, scopedActor);
+      }
     }
   }
 
@@ -120,7 +153,10 @@ export class AttachmentsService {
     const attachment = await this.prisma.attachment.findFirst({ where: { id, isDeleted: false } });
     if (!attachment) throw new NotFoundException(`Không tìm thấy tệp đính kèm với ID: ${id}`);
 
-    if (attachment.workOrderId) {
+    if (attachment.maintenanceOrderId) {
+      this.assertPermission(attachment.entityType, actor, mode);
+      await this.assertMaintenanceOrderScope(attachment.maintenanceOrderId, actor);
+    } else if (attachment.workOrderId) {
       this.assertPermission(attachment.entityType, actor, mode);
       await this.assertWorkOrderScope(attachment.workOrderId, actor);
     } else {
@@ -192,6 +228,14 @@ export class AttachmentsService {
       case 'WorkOrderExecutionLog':
         const log = await this.prisma.workOrderExecutionLog.findUnique({ where: { id: entityId } });
         exists = !!log;
+        break;
+      case 'MaintenanceOrder':
+        const mo = await this.prisma.maintenanceOrder.findUnique({ where: { id: entityId } });
+        exists = !!mo;
+        break;
+      case 'MaintenanceExecutionLog':
+        const mlog = await this.prisma.maintenanceExecutionLog.findUnique({ where: { id: entityId } });
+        exists = !!mlog;
         break;
       case 'FabricationOrder':
         const fo = await this.prisma.fabricationOrder.findUnique({ where: { id: entityId } });
@@ -283,8 +327,10 @@ export class AttachmentsService {
         uploadedById: actor?.id || uploadedById || null,
         description: description || null,
         checksum,
-        workOrderId: workOrderId || null,
-        executionLogId: executionLogId || null,
+        workOrderId: workOrderId || (entityType === 'WorkOrder' ? entityId : null),
+        executionLogId: executionLogId || (entityType === 'WorkOrderExecutionLog' ? entityId : null),
+        maintenanceOrderId: entityType === 'MaintenanceOrder' ? entityId : null,
+        maintenanceExecutionLogId: entityType === 'MaintenanceExecutionLog' ? entityId : null,
         photoCategory: photoCategory || null,
       },
     });

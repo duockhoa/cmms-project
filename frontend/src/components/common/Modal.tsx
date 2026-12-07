@@ -47,7 +47,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h3 id={titleId} style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
+          <h3 id={titleId} className="modal-title">
             {title}
           </h3>
           <button

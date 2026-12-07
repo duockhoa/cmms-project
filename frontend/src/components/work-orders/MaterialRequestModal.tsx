@@ -108,9 +108,9 @@ export const ReturnMaterialModal: React.FC<ReturnMaterialModalProps> = ({
         <label className="form-label">Lý do trả vật tư *</label>
         <input type="text" className="form-input" required placeholder="Vật tư dư thừa sau khi sửa chữa..." value={reason} onChange={(event) => onReasonChange(event.target.value)} />
       </div>
-      <div className="modal-footer" style={{ padding: 0, marginTop: '20px' }}>
+      <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '12px' }}>
         <button type="button" className="btn btn-secondary" onClick={onClose}>Hủy</button>
-        <button type="submit" className="btn btn-warning"><RotateCcw size={14} /> Xác nhận TRẢ VẬT TƯ</button>
+        <button type="submit" className="btn btn-warning"><RotateCcw size={14} /> Xác nhận</button>
       </div>
     </form>
   </Modal>

@@ -429,15 +429,24 @@ export class SchedulesService implements OnModuleInit {
         throw new ConflictException('Xung đột đồng thời: Bản ghi đã bị thay đổi bởi người dùng khác.');
       }
 
-      // Check open Work Orders
-      const openWO = await tx.workOrder.findFirst({
-        where: {
-          scheduleId: id,
-          status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'INSPECTION', 'COMPLETED', 'VERIFIED'] },
-        },
-      });
-      if (openWO) {
-        throw new ConflictException(`Không thể hoàn thành lịch bảo trì vì vẫn còn Work Order mở (${openWO.orderCode} - Status: ${openWO.status})`);
+      // Check open Maintenance Orders (and any legacy Work Orders)
+      const [openMO, openWO] = await Promise.all([
+        tx.maintenanceOrder.findFirst({
+          where: {
+            scheduleId: id,
+            status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'INSPECTION', 'COMPLETED', 'VERIFIED'] },
+          },
+        }),
+        tx.workOrder.findFirst({
+          where: {
+            scheduleId: id,
+            status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'INSPECTION', 'COMPLETED', 'VERIFIED'] },
+          },
+        }),
+      ]);
+      const openOrder = openMO || openWO;
+      if (openOrder) {
+        throw new ConflictException(`Không thể hoàn thành lịch bảo trì vì vẫn còn Phiếu bảo trì mở (${openOrder.orderCode} - Status: ${openOrder.status})`);
       }
 
       const now = new Date();
@@ -505,7 +514,36 @@ export class SchedulesService implements OnModuleInit {
 
       const now = new Date();
 
-      // Cascade cancel all active/open work orders generated from this schedule
+      // Cascade cancel all active/open maintenance orders & any legacy work orders generated from this schedule
+      const activeMaintenanceOrders = await tx.maintenanceOrder.findMany({
+        where: {
+          scheduleId: id,
+          status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'INSPECTION'] },
+        },
+      });
+      for (const mo of activeMaintenanceOrders) {
+        await tx.maintenanceOrder.update({
+          where: { id: mo.id },
+          data: {
+            status: 'CANCELLED',
+            version: { increment: 1 },
+            updatedAt: now,
+          },
+        });
+        await tx.workflowHistory.create({
+          data: {
+            entityType: 'MaintenanceOrder',
+            entityId: mo.id,
+            action: 'CANCEL',
+            fromStatus: mo.status,
+            toStatus: 'CANCELLED',
+            comment: `Tự động hủy do Kế hoạch bảo trì ${schedule.scheduleCode} (${schedule.title}) bị đánh dấu hủy.`,
+            reason: dto.reason.trim(),
+            actedById: dto.actedById.trim(),
+          },
+        });
+      }
+
       const activeWorkOrders = await tx.workOrder.findMany({
         where: {
           scheduleId: id,
@@ -709,34 +747,44 @@ export class SchedulesService implements OnModuleInit {
         }
       }
 
-      // Check if Work Order with this generationKey already exists (IDEMPOTENCY HANDLING FOR RETRIES)
-      const existingWO = await tx.workOrder.findUnique({
+      // Check if Maintenance Order with this generationKey already exists (IDEMPOTENCY HANDLING FOR RETRIES)
+      const existingMO = await tx.maintenanceOrder.findUnique({
         where: { generationKey },
       });
 
-      if (existingWO) {
-        // Idempotency: return existing WorkOrder WITHOUT advancing version, WITHOUT updating nextDueDate, WITHOUT creating duplicate History
-        return existingWO;
+      if (existingMO) {
+        // Idempotency: return existing MaintenanceOrder WITHOUT advancing version, WITHOUT updating nextDueDate, WITHOUT creating duplicate History
+        return existingMO;
       }
 
       if (schedule.version !== dto.expectedVersion) {
         throw new ConflictException('Xung đột đồng thời: Bản ghi đã bị thay đổi bởi người dùng khác.');
       }
 
-      const woCount = await tx.workOrder.count();
-      const orderCode = `WO-MS-${(woCount + 1).toString().padStart(4, '0')}`;
+      const existingCodes = await tx.maintenanceOrder.findMany({
+        where: { orderCode: { startsWith: 'PM-' } },
+        select: { orderCode: true },
+      });
+      let maxNum = 0;
+      for (const row of existingCodes) {
+        const m = /^PM-(\d+)$/.exec(row.orderCode);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      }
+      const orderCode = `PM-${String(maxNum + 1).padStart(4, '0')}`;
 
-      // Create Work Order snapshot
-      const createdWO = await tx.workOrder.create({
+      // Create dedicated MaintenanceOrder snapshot
+      const createdWO = await tx.maintenanceOrder.create({
         data: {
           orderCode,
           equipmentId: schedule.equipmentId,
+          maintenanceType: 'PREVENTIVE',
           title: `[Định kỳ] ${schedule.title}`,
           description: schedule.description || schedule.title,
           priority: schedule.defaultPriority || 'MEDIUM',
           status: schedule.assignedTechnicianId ? 'ASSIGNED' : 'PENDING',
-          handlingRoute: HandlingRoute.TECHNICAL_MAINTENANCE_SUPPORT,
-          classificationResult: 'MAINTENANCE_REQUIRED',
           technicianName: schedule.assignedTechnician?.name || null,
           assignedTechnicianId: schedule.assignedTechnicianId || null,
           assignedTechnicianIds: schedule.assignedTechnicianId ? [schedule.assignedTechnicianId] : undefined,
@@ -745,6 +793,52 @@ export class SchedulesService implements OnModuleInit {
           scheduledDueMeter,
           generationKey,
           version: 1,
+        },
+        include: {
+          equipment: true,
+          schedule: true,
+          assignedTechnician: true,
+        },
+      });
+
+      // Auto-instantiate initial checklist if schedule defines checklistJson
+      if (schedule.checklistJson) {
+        try {
+          const parsed = JSON.parse(schedule.checklistJson);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const texts = parsed
+              .map((item: any) => (typeof item === 'string' ? item : item?.itemText || item?.title || ''))
+              .filter(Boolean);
+            if (texts.length > 0) {
+              await tx.checklistExecution.create({
+                data: {
+                  maintenanceOrderId: createdWO.id,
+                  status: 'DRAFT',
+                  items: {
+                    create: texts.map((text: string, idx: number) => ({
+                      itemIndex: idx + 1,
+                      itemText: text,
+                      status: 'NOT_CHECKED',
+                    })),
+                  },
+                },
+              });
+            }
+          }
+        } catch {
+          // ignore invalid JSON
+        }
+      }
+
+      await tx.workflowHistory.create({
+        data: {
+          entityType: 'MaintenanceOrder',
+          entityId: createdWO.id,
+          action: 'CREATE',
+          fromStatus: 'NONE',
+          toStatus: createdWO.status,
+          comment: `Phát sinh tự động/thủ công từ lịch bảo trì ${schedule.scheduleCode}`,
+          actedById: dto.actedById.trim(),
         },
       });
 
@@ -787,14 +881,14 @@ export class SchedulesService implements OnModuleInit {
       await tx.scheduleHistory.create({
         data: {
           scheduleId: id,
-          action: 'GENERATE_WORK_ORDER',
+          action: 'GENERATE_MAINTENANCE_ORDER',
           fromStatus: SCHEDULE_STATUS.ACTIVE,
           toStatus: SCHEDULE_STATUS.ACTIVE,
           actedById: dto.actedById.trim(),
           versionBefore: dto.expectedVersion,
           versionAfter: dto.expectedVersion + 1,
-          workOrderId: createdWO.id,
-          reason: `Phát sinh Work Order tự động/thủ công: ${createdWO.orderCode}`,
+          maintenanceOrderId: createdWO.id,
+          reason: `Phát sinh Phiếu bảo trì tự động/thủ công: ${createdWO.orderCode}`,
         },
       });
 
@@ -971,6 +1065,10 @@ export class SchedulesService implements OnModuleInit {
           equipment: true,
           assignedTechnician: true,
           createdBy: true,
+          maintenanceOrders: {
+            take: 5,
+            orderBy: { createdAt: 'desc' },
+          },
           workOrders: {
             take: 5,
             orderBy: { createdAt: 'desc' },
@@ -998,6 +1096,9 @@ export class SchedulesService implements OnModuleInit {
         createdBy: true,
         pausedBy: true,
         cancelledBy: true,
+        maintenanceOrders: {
+          orderBy: { createdAt: 'desc' },
+        },
         workOrders: {
           orderBy: { createdAt: 'desc' },
         },
@@ -1016,12 +1117,17 @@ export class SchedulesService implements OnModuleInit {
       schedule.nextDueDate >= now &&
       schedule.nextDueDate.getTime() <= now.getTime() + leadMs;
 
+    const totalOrders = schedule.maintenanceOrders.length + schedule.workOrders.length;
+    const latestOrder = schedule.maintenanceOrders[0] || schedule.workOrders[0] || null;
+
     return {
       ...schedule,
       isOverdue,
       isDueSoon,
-      totalWorkOrdersGenerated: schedule.workOrders.length,
-      latestWorkOrder: schedule.workOrders[0] || null,
+      totalWorkOrdersGenerated: totalOrders,
+      latestWorkOrder: latestOrder,
+      totalMaintenanceOrdersGenerated: schedule.maintenanceOrders.length,
+      latestMaintenanceOrder: schedule.maintenanceOrders[0] || null,
     };
   }
 
@@ -1034,6 +1140,7 @@ export class SchedulesService implements OnModuleInit {
       include: {
         actedBy: true,
         workOrder: true,
+        maintenanceOrder: true,
       },
     });
   }
@@ -1055,8 +1162,8 @@ export class SchedulesService implements OnModuleInit {
       throw new ConflictException('Không thể xóa lịch bảo trì đang ACTIVE hoặc PAUSED. Hãy hủy (CANCEL) trước.');
     }
 
-    if (schedule.workOrders.length > 0) {
-      throw new ConflictException('Không thể xóa lịch bảo trì đã phát sinh Work Order.');
+    if (schedule.maintenanceOrders.length > 0 || schedule.workOrders.length > 0) {
+      throw new ConflictException('Không thể xóa lịch bảo trì đã phát sinh Phiếu bảo trì.');
     }
 
     // ScheduleHistory Restrict check

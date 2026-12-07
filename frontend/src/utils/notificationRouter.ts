@@ -25,7 +25,15 @@ export function resolveNotificationDestination(n?: NotificationLike | null): str
   const message = (n.message || '').trim();
   const fullText = `${title} ${message}`;
 
-  // 2. Work Order codes (e.g. WO-202611-0001, WO-0001)
+  // 2a. Maintenance Order codes (e.g. PM-0001, WO-MS-0001)
+  const pmInTitle = title.match(/\b((?:PM|WO-MS)-[A-Za-z0-9-]+)\b/i);
+  const pmMatch = pmInTitle || fullText.match(/\b((?:PM|WO-MS)-[A-Za-z0-9-]+)\b/i);
+  if (pmMatch) {
+    const code = pmMatch[1].toUpperCase();
+    return `/maintenance-orders?id=${encodeURIComponent(code)}&search=${encodeURIComponent(code)}`;
+  }
+
+  // 2b. Repair Work Order codes (e.g. WO-202611-0001, WO-0001)
   const woInTitle = title.match(/\b(WO-[A-Za-z0-9-]+)\b/i);
   const woMatch = woInTitle || fullText.match(/\b(WO-[A-Za-z0-9-]+)\b/i);
   if (woMatch) {
@@ -65,8 +73,10 @@ export function resolveNotificationDestination(n?: NotificationLike | null): str
 
   // 7. Contextual keywords fallback
   const lower = fullText.toLowerCase();
+  if (lower.includes('phiếu bảo trì')) {
+    return '/maintenance-orders';
+  }
   if (
-    lower.includes('phiếu bảo trì') ||
     lower.includes('phiếu sửa chữa') ||
     lower.includes('work order') ||
     lower.includes('nghiệm thu') ||

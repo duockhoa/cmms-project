@@ -587,6 +587,7 @@ export class InventoryService {
         include: {
           actedBy: true,
           workOrder: true,
+          maintenanceOrder: true,
         },
       }),
     ]);
@@ -611,6 +612,81 @@ export class InventoryService {
     });
   }
 
+  async getMaintenanceOrderTransactions(maintenanceOrderId: string) {
+    return this.prisma.inventoryTransaction.findMany({
+      where: { maintenanceOrderId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: {
+        inventoryItem: true,
+        actedBy: true,
+      },
+    });
+  }
+
+  async maintenanceOrderMaterialReturn(maintenanceOrderId: string, dto: any, actorId: string) {
+    if (!dto.quantity || dto.quantity <= 0) {
+      throw new BadRequestException('Số lượng trả phải lớn hơn 0');
+    }
+    if (!dto.reason || !dto.reason.trim()) {
+      throw new BadRequestException('Lý do trả vật tư là bắt buộc');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const mo = await tx.maintenanceOrder.findUnique({ where: { id: maintenanceOrderId } });
+      if (!mo) throw new NotFoundException('Không tìm thấy Phiếu bảo trì');
+
+      const moItem = await tx.maintenanceOrderItem.findUnique({ where: { id: dto.workOrderItemId } });
+      if (!moItem || moItem.maintenanceOrderId !== maintenanceOrderId) {
+        throw new NotFoundException('Không tìm thấy hạng mục vật tư thuộc phiếu bảo trì này');
+      }
+
+      const item = await tx.inventoryItem.findUnique({ where: { id: dto.inventoryItemId } });
+      if (!item) throw new NotFoundException('Không tìm thấy vật tư trong kho');
+
+      const returnedAgg = await tx.inventoryTransaction.aggregate({
+        where: { maintenanceOrderItemId: moItem.id, transactionType: 'RETURN' },
+        _sum: { quantity: true },
+      });
+      const alreadyReturned = returnedAgg._sum.quantity || 0;
+      const returnableQuantity = moItem.quantity - alreadyReturned;
+      if (dto.quantity > returnableQuantity) {
+        throw new BadRequestException(`Số lượng hoàn trả vượt quá giới hạn cho phép (còn lại: ${returnableQuantity})`);
+      }
+
+      const quantityBefore = item.quantity;
+      const quantityAfter = quantityBefore + dto.quantity;
+
+      await tx.inventoryItem.update({
+        where: { id: item.id },
+        data: { quantity: quantityAfter, version: { increment: 1 } },
+      });
+
+      const createdTx = await tx.inventoryTransaction.create({
+        data: {
+          inventoryItemId: dto.inventoryItemId,
+          maintenanceOrderId,
+          maintenanceOrderItemId: moItem.id,
+          transactionType: 'RETURN',
+          quantity: dto.quantity,
+          unitPrice: moItem.unitPrice || item.unitPrice,
+          totalAmount: dto.quantity * (moItem.unitPrice || item.unitPrice),
+          quantityBefore,
+          quantityAfter,
+          reason: dto.reason.trim(),
+          actedById: actorId.trim(),
+          clientTransactionId: dto.clientTransactionId || null,
+          reference: `Trả vật tư từ phiếu bảo trì ${mo.orderCode}`,
+          referenceCode: mo.orderCode,
+        },
+      });
+
+      return {
+        transaction: createdTx,
+        returnableQuantityRemaining: returnableQuantity - dto.quantity,
+      };
+    });
+  }
+
   async remove(id: string) {
     const item = await this.findOne(id);
 
@@ -622,11 +698,12 @@ export class InventoryService {
       throw new ConflictException('Không thể xóa vật tư đã phát sinh giao dịch xuất nhập kho. Hãy vô hiệu hóa hoặc ẩn vật tư này.');
     }
 
-    const woItemCount = await this.prisma.workOrderItem.count({
-      where: { inventoryItemId: id },
-    });
-    if (woItemCount > 0) {
-      throw new ConflictException('Không thể xóa vật tư đang được gắn với Phiếu bảo trì.');
+    const [woItemCount, moItemCount] = await Promise.all([
+      this.prisma.workOrderItem.count({ where: { inventoryItemId: id } }),
+      this.prisma.maintenanceOrderItem.count({ where: { inventoryItemId: id } }),
+    ]);
+    if (woItemCount > 0 || moItemCount > 0) {
+      throw new ConflictException('Không thể xóa vật tư đang được gắn với Phiếu sửa chữa hoặc Phiếu bảo trì.');
     }
 
     return this.prisma.inventoryItem.delete({ where: { id } });

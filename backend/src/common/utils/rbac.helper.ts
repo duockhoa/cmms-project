@@ -186,6 +186,8 @@ export function extractEffectivePermissions(user: UserWithPermissions | null | u
       if (user.role === 'TECHNICIAN') {
         perms.add('work_orders:view');
         perms.add('work_orders:execute');
+        perms.add('maintenance_orders:view');
+        perms.add('maintenance_orders:execute');
         perms.add('requests:view');
         perms.add('requests:create');
         perms.add('equipment:view');
@@ -195,6 +197,9 @@ export function extractEffectivePermissions(user: UserWithPermissions | null | u
         perms.add('work_orders:view');
         perms.add('work_orders:assign');
         perms.add('work_orders:close');
+        perms.add('maintenance_orders:view');
+        perms.add('maintenance_orders:assign');
+        perms.add('maintenance_orders:close');
         perms.add('requests:view');
         perms.add('requests:approve');
         perms.add('requests:reject');

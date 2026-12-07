@@ -147,3 +147,68 @@ export function buildWorkOrderScopeWhere(actor?: UserWithPermissions | null): an
     ],
   };
 }
+
+
+export function buildMaintenanceOrderScopeWhere(actor?: UserWithPermissions | null): any {
+  if (!actor) return {};
+
+  if (isGlobalAdmin(actor)) {
+    return {};
+  }
+
+  const departments = getUserDepartments(actor);
+  const explicitScope = resolveExplicitDataScope(actor);
+
+  if (explicitScope === 'ALL') {
+    return {};
+  }
+
+  if (explicitScope === 'DEPARTMENT') {
+    if (departments.length === 0) return denyAllScope();
+    return {
+      OR: [
+        { equipment: { department: matchDepartments(departments) } },
+        { assignedTechnician: { department: matchDepartments(departments) } },
+      ],
+    };
+  }
+
+  if (explicitScope === 'OWN') {
+    return {
+      OR: [
+        { assignedTechnicianId: actor.id },
+        { assignedTechnicianIds: { array_contains: actor.id } },
+        { supporterIds: { array_contains: actor.id } },
+        { status: 'PENDING', assignedTechnicianId: null },
+      ],
+    };
+  }
+
+  const role = (actor.customRole?.isActive === false ? 'USER' : actor.role || '').toUpperCase();
+
+  if (isDepartmentManager(actor)) {
+    if (departments.length === 0) return denyAllScope();
+    return {
+      OR: [
+        { equipment: { department: matchDepartments(departments) } },
+        { assignedTechnician: { department: matchDepartments(departments) } },
+      ],
+    };
+  }
+
+  if (role === 'OPERATOR' || role === 'USER') {
+    if (departments.length === 0) return denyAllScope();
+    return {
+      equipment: { department: matchDepartments(departments) },
+    };
+  }
+
+  return {
+    OR: [
+      { assignedTechnicianId: actor.id },
+      { assignedTechnicianIds: { array_contains: actor.id } },
+      { supporterIds: { array_contains: actor.id } },
+      { status: 'PENDING', assignedTechnicianId: null },
+    ],
+  };
+}

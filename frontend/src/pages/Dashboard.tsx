@@ -52,7 +52,7 @@ export const Dashboard: React.FC = () => {
     );
   }
 
-  const { kpi, urgentWorkOrders } = data;
+  const { kpi, urgentWorkOrders, upcomingMaintenanceOrders = [] } = data;
 
   const completionRate = kpi.completedWorkOrders + kpi.activeWorkOrders > 0
     ? Math.round((kpi.completedWorkOrders / (kpi.completedWorkOrders + kpi.activeWorkOrders)) * 100)
@@ -183,23 +183,30 @@ export const Dashboard: React.FC = () => {
 
         <div className="card">
           <div className="flex-between mb-4">
-            <h4 style={{ fontSize: '14px', fontWeight: 700 }}>Lịch bảo trì sắp tới</h4>
-            <button className="btn btn-secondary btn-sm" onClick={() => navigate('/maintenance')}>Xem tất cả</button>
+            <h4 style={{ fontSize: '14px', fontWeight: 700 }}>Phiếu bảo trì sắp tới</h4>
+            <button className="btn btn-secondary btn-sm" onClick={() => navigate('/maintenance-orders')}>Xem tất cả</button>
           </div>
           <div className="table-wrapper">
             <table className="custom-table">
               <thead>
                 <tr>
                   <th>Thiết bị</th>
-                  <th>Công việc</th>
+                  <th>Công việc bảo trì</th>
                   <th>Hạn bảo trì</th>
                 </tr>
               </thead>
               <tbody>
-                {urgentWorkOrders.map((w: any) => (
-                  <tr key={w.id}>
+                {(upcomingMaintenanceOrders.length > 0 ? upcomingMaintenanceOrders : urgentWorkOrders).map((w: any) => (
+                  <tr
+                    key={w.id}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => navigate(upcomingMaintenanceOrders.length > 0 ? `/maintenance-orders?id=${w.id}` : `/work-orders?id=${w.id}`)}
+                  >
                     <td style={{ fontWeight: 600 }}>{w.equipment?.name || '---'}</td>
-                    <td>{w.title}</td>
+                    <td>
+                      <div>{w.title}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{w.orderCode}</div>
+                    </td>
                     <td style={{ color: 'var(--warning)', fontWeight: 600 }}>
                       {w.scheduledDueDate
                         ? new Date(w.scheduledDueDate).toLocaleDateString('vi-VN')

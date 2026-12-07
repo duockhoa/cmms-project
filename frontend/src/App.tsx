@@ -16,6 +16,7 @@ const Dashboard = React.lazy(() => import('./pages/Dashboard').then(m => ({ defa
 const EquipmentPage = React.lazy(() => import('./pages/EquipmentPage').then(m => ({ default: m.EquipmentPage })));
 const RequestsPage = React.lazy(() => import('./pages/RequestsPage').then(m => ({ default: m.RequestsPage })));
 const WorkOrdersPage = React.lazy(() => import('./pages/WorkOrdersPage').then(m => ({ default: m.WorkOrdersPage })));
+const MaintenanceOrdersPage = React.lazy(() => import('./pages/MaintenanceOrdersPage').then(m => ({ default: m.MaintenanceOrdersPage })));
 const FabricationPage = React.lazy(() => import('./pages/FabricationPage').then(m => ({ default: m.FabricationPage })));
 const ChecklistsPage = React.lazy(() => import('./pages/ChecklistsPage').then(m => ({ default: m.ChecklistsPage })));
 const ChecklistDetailPage = React.lazy(() => import('./pages/ChecklistDetailPage').then(m => ({ default: m.ChecklistDetailPage })));
@@ -147,6 +148,7 @@ function AppLayout() {
               <Route path="/equipment/:id" element={<ProtectedRoute permission="equipment:view"><EquipmentPage /></ProtectedRoute>} />
               <Route path="/requests" element={<ProtectedRoute permission="requests:view"><RequestsPage /></ProtectedRoute>} />
               <Route path="/work-orders" element={<ProtectedRoute permission="work_orders:view"><WorkOrdersPage /></ProtectedRoute>} />
+              <Route path="/maintenance-orders" element={<ProtectedRoute permission="maintenance_orders:view"><MaintenanceOrdersPage /></ProtectedRoute>} />
               <Route path="/fabrication" element={<ProtectedRoute permission="fabrication:view"><FabricationPage /></ProtectedRoute>} />
               <Route path="/fabrication/:id" element={<ProtectedRoute permission="fabrication:view"><FabricationPage /></ProtectedRoute>} />
               <Route path="/checklists" element={<ProtectedRoute permission="checklists:view"><ChecklistsPage /></ProtectedRoute>} />

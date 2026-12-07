@@ -14,6 +14,7 @@ import {
   RequestReturnedEvent,
 } from '../events/request.events';
 import { WorkOrderStatusChangedEvent } from '../events/work-order.events';
+import { MaintenanceOrderStatusChangedEvent } from '../events/maintenance-order.events';
 import { FabricationAssignedEvent, FabricationUpdatedEvent } from '../events/fabrication.events';
 import { ScheduleWorkOrderGeneratedEvent } from '../events/schedule.events';
 import { InventoryLowStockEvent } from '../events/inventory.events';
@@ -1091,7 +1092,7 @@ export class NotificationEventListener {
       if (!createdWO) return;
 
       this.notifications.notifyDataChange('MAINTENANCE_SCHEDULE', 'UPDATED', { id: schedule?.id });
-      this.notifications.notifyDataChange('WORK_ORDER', 'CREATED', { id: createdWO.id });
+      this.notifications.notifyDataChange('MAINTENANCE_ORDER', 'CREATED', { id: createdWO.id });
 
       const dynamicUsers: EligibleUserCandidate[] = [];
       if (schedule?.assignedTechnicianId) {
@@ -1135,10 +1136,118 @@ export class NotificationEventListener {
           schedule?.description ||
           'Vui lòng kiểm tra thiết bị, thực hiện bảo dưỡng và tích chọn checklist theo đúng quy trình GMP.',
         actionText: 'Xem phiếu bảo trì',
-        actionPath: `/work-orders?id=${createdWO.id}`,
+        actionPath: `/maintenance-orders?id=${createdWO.id}`,
       });
     } catch (err: any) {
       this.logger.error('[EVENT] Error in handleScheduleWoGenerated:', err);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 4B. MAINTENANCE ORDERS (PHIẾU BẢO TRÌ ĐỘC LẬP)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  @OnEvent(NotificationEvents.MAINTENANCE_ORDER_STATUS_CHANGED, { async: true })
+  async handleMaintenanceOrderStatusChanged(event: MaintenanceOrderStatusChangedEvent) {
+    try {
+      const { maintenanceOrder: mo, actionName, comment, reason } = event;
+      if (!mo) return;
+
+      this.notifications.notifyDataChange('MAINTENANCE_ORDER', 'UPDATED', { id: mo.id });
+
+      const eqName = mo.equipment?.name || 'Thiết bị';
+      const eqCode = mo.equipment?.code || '';
+      const eqDept = mo.equipment?.department || null;
+      const actionPath = `/maintenance-orders?id=${mo.id}`;
+
+      const assignedIds: string[] = Array.from(
+        new Set([
+          ...(mo.assignedTechnicianId ? [mo.assignedTechnicianId] : []),
+          ...(Array.isArray(mo.assignedTechnicianIds) ? mo.assignedTechnicianIds : []),
+        ].filter((x): x is string => typeof x === 'string' && x.length > 0)),
+      );
+
+      if (actionName === 'ASSIGN' && assignedIds.length > 0) {
+        for (const techId of assignedIds) {
+          await this.notifications.createNotification(
+            techId,
+            null,
+            null,
+            `Phân công phiếu bảo trì ${mo.orderCode}`,
+            `Bạn được phân công thực hiện phiếu bảo trì [${mo.orderCode}] "${mo.title}" cho thiết bị ${eqName}.`,
+          );
+        }
+        const techUsers = await this.findActiveUsersByIds(assignedIds);
+        await this.dispatchEventEmail('WO_ASSIGNED', techUsers, {
+          recipientName: techUsers[0]?.name || mo.technicianName || 'Kỹ thuật viên',
+          threadKey: mo.orderCode,
+          isFirstInThread: true,
+          subjectBody: `[${mo.orderCode}] Phân công phiếu bảo trì: ${mo.title} - ${eqName}`,
+          title: 'Phân công thực hiện phiếu bảo trì',
+          badgeText: 'PHIẾU BẢO TRÌ',
+          badgeColor: 'blue',
+          summaryMessage: `Bạn được phân công thực hiện phiếu bảo trì ${mo.orderCode} cho thiết bị ${eqName} (${eqCode}).`,
+          metadata: [
+            { label: 'Mã phiếu bảo trì', value: mo.orderCode },
+            { label: 'Tiêu đề', value: mo.title },
+            { label: 'Thiết bị', value: `${eqName} (${eqCode})` },
+            { label: 'Mức độ ưu tiên', value: mo.priority || 'MEDIUM' },
+          ],
+          notes: mo.description || '',
+          actionText: 'Mở phiếu bảo trì',
+          actionPath,
+        });
+        return;
+      }
+
+      if (actionName === 'COMPLETE' || actionName === 'HANDOVER_SUBMIT') {
+        await this.notifications.createNotification(
+          null,
+          'MANAGER',
+          eqDept,
+          `Chờ nghiệm thu phiếu bảo trì ${mo.orderCode}`,
+          `Phiếu bảo trì [${mo.orderCode}] cho thiết bị ${eqName} đã hoàn thành, vui lòng nghiệm thu bàn giao.`,
+        );
+        return;
+      }
+
+      if (actionName === 'HANDOVER_ACCEPT') {
+        await this.notifications.createNotification(
+          null,
+          null,
+          'QA',
+          `Chờ QA thẩm định GMP: ${mo.orderCode}`,
+          `Xưởng đã nghiệm thu bàn giao phiếu bảo trì [${mo.orderCode}] (${eqName}). Mời phòng QA thẩm định hồ sơ GMP.`,
+        );
+        return;
+      }
+
+      if ((actionName === 'HANDOVER_REJECT' || actionName === 'QA_REJECT') && assignedIds.length > 0) {
+        for (const techId of assignedIds) {
+          await this.notifications.createNotification(
+            techId,
+            null,
+            null,
+            `Yêu cầu khắc phục phiếu bảo trì ${mo.orderCode}`,
+            `Phiếu bảo trì [${mo.orderCode}] (${eqName}) bị yêu cầu xử lý lại. Lý do: ${reason || comment || 'Kiểm tra chi tiết phiếu'}`,
+          );
+        }
+        return;
+      }
+
+      if (actionName === 'QA_VERIFY' || actionName === 'CLOSE') {
+        for (const techId of assignedIds) {
+          await this.notifications.createNotification(
+            techId,
+            null,
+            null,
+            `${actionName === 'CLOSE' ? 'Đã đóng' : 'QA đã duyệt'} phiếu bảo trì ${mo.orderCode}`,
+            `Phiếu bảo trì [${mo.orderCode}] (${eqName}) ${actionName === 'CLOSE' ? 'đã được đóng hoàn tất' : 'đã được QA xác nhận đạt yêu cầu GMP'}.`,
+          );
+        }
+      }
+    } catch (err: any) {
+      this.logger.error('[EVENT] Error in handleMaintenanceOrderStatusChanged:', err);
     }
   }
 

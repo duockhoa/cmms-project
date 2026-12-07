@@ -81,12 +81,14 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
             />
           </div>
           <div className="form-group">
-            <label className="form-label" style={{ fontWeight: 600 }}>Loại công việc</label>
-            <select className="form-select" value={formData.workOrderType} onChange={(event) => update('workOrderType', event.target.value)}>
-              <option value="Sửa chữa">Sửa chữa đột xuất</option>
-              <option value="Bảo trì phòng ngừa">Bảo trì phòng ngừa</option>
-              <option value="Kiểm tra">Kiểm tra định kỳ</option>
-            </select>
+            <label className="form-label" style={{ fontWeight: 600 }}>Loại phiếu</label>
+            <input
+              type="text"
+              className="form-input"
+              value="Sửa chữa sự cố / Đột xuất"
+              disabled
+              style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}
+            />
           </div>
         </div>
 

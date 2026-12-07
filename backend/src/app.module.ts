@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { EquipmentModule } from './modules/equipment/equipment.module';
 import { RequestsModule } from './modules/requests/requests.module';
 import { WorkOrdersModule } from './modules/work-orders/work-orders.module';
+import { MaintenanceOrdersModule } from './modules/maintenance-orders/maintenance-orders.module';
 import { SchedulesModule } from './modules/schedules/schedules.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
@@ -43,6 +44,7 @@ import { McpModule } from './modules/mcp/mcp.module';
     EquipmentModule,
     RequestsModule,
     WorkOrdersModule,
+    MaintenanceOrdersModule,
     SchedulesModule,
     InventoryModule,
     AnalyticsModule,

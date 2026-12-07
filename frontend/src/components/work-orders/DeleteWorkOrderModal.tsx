@@ -23,10 +23,10 @@ export const DeleteWorkOrderModal: React.FC<DeleteWorkOrderModalProps> = ({ work
           </div>
         </div>
       </div>
-      <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
-        <button type="button" className="btn btn-secondary" disabled={deleting} onClick={onClose}>Hủy bỏ</button>
-        <button type="button" className="btn btn-danger" disabled={deleting} onClick={onConfirm} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <Trash2 size={14} /> {deleting ? 'Đang xóa...' : 'Xóa vĩnh viễn'}
+      <div className="modal-footer" style={{ padding: '12px 0 0' }}>
+        <button type="button" className="btn btn-secondary" disabled={deleting} onClick={onClose}>Hủy</button>
+        <button type="button" className="btn btn-danger" disabled={deleting} onClick={onConfirm}>
+          <Trash2 size={14} /> {deleting ? 'Đang xóa...' : 'Xóa'}
         </button>
       </div>
     </div>

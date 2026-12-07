@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { equipmentScope, fabricationScope, scheduleScope } from './resource-scope';
-import { buildRequestScopeWhere, buildWorkOrderScopeWhere } from '../utils/data-scope.helper';
+import { buildMaintenanceOrderScopeWhere, buildRequestScopeWhere, buildWorkOrderScopeWhere } from '../utils/data-scope.helper';
 import { hasPermission } from '../utils/rbac.helper';
 
 @Injectable()
@@ -23,7 +23,17 @@ export class ResourceAccessService {
     if (controller === 'WorkOrdersController' && (params.id || params.workOrderId)) {
       await this.assert('workOrder', { id: params.id || params.workOrderId }, buildWorkOrderScopeWhere(actor));
     }
-    if (controller === 'ChecklistExecutionsController' && params.id) await this.assert('workOrder', { id: params.id }, buildWorkOrderScopeWhere(actor));
+    if (controller === 'MaintenanceOrdersController' && (params.id || params.maintenanceOrderId)) {
+      await this.assert('maintenanceOrder', { id: params.id || params.maintenanceOrderId }, buildMaintenanceOrderScopeWhere(actor));
+    }
+    if (controller === 'ChecklistExecutionsController' && params.id) {
+      const path = String(request.path || request.originalUrl || '');
+      if (path.includes('maintenance-orders')) {
+        await this.assert('maintenanceOrder', { id: params.id }, buildMaintenanceOrderScopeWhere(actor));
+      } else {
+        await this.assert('workOrder', { id: params.id }, buildWorkOrderScopeWhere(actor));
+      }
+    }
     if (controller === 'SchedulesController' && params.id) await this.assert('maintenanceSchedule', { id: params.id }, scheduleScope(actor));
     if (controller === 'FabricationController' && params.id) await this.assert('fabricationOrder', { id: params.id }, fabricationScope(actor));
     if (controller === 'GlobalOeeRecordsController' && params.recordId) {

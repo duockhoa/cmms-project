@@ -497,6 +497,74 @@ export const api = {
       body: JSON.stringify(actedById ? { actedById } : {}),
     }),
 
+  // Maintenance Orders (Phiếu bảo trì độc lập)
+  getMaintenanceOrders: (params?: {
+    status?: string;
+    priority?: string;
+    search?: string;
+    equipmentId?: string;
+    scheduleId?: string;
+    maintenanceType?: string;
+    technicianId?: string;
+    page?: number | string;
+    limit?: number | string;
+  }) => request(`/maintenance-orders${toQueryString(params)}`),
+  getMaintenanceOrderDetail: (id: string) => request(`/maintenance-orders/${id}`),
+  createMaintenanceOrder: (data: any) =>
+    request('/maintenance-orders', { method: 'POST', body: JSON.stringify(data) }),
+  updateMaintenanceOrder: (id: string, data: any) =>
+    request(`/maintenance-orders/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  assignMaintenanceOrder: (id: string, data: any) =>
+    request(`/maintenance-orders/${id}/assign`, { method: 'POST', body: JSON.stringify(data) }),
+  startMaintenanceOrder: (id: string, expectedVersion: number) =>
+    request(`/maintenance-orders/${id}/start`, { method: 'POST', body: JSON.stringify({ expectedVersion }) }),
+  pauseMaintenanceOrder: (id: string, reason: string, expectedVersion: number) =>
+    request(`/maintenance-orders/${id}/pause`, { method: 'POST', body: JSON.stringify({ reason, expectedVersion }) }),
+  resumeMaintenanceOrder: (id: string, expectedVersion: number) =>
+    request(`/maintenance-orders/${id}/resume`, { method: 'POST', body: JSON.stringify({ expectedVersion }) }),
+  completeMaintenanceOrder: (id: string, data: any) =>
+    request(`/maintenance-orders/${id}/complete`, { method: 'POST', body: JSON.stringify(data) }),
+  submitMaintenanceHandover: (id: string, data: any) =>
+    request(`/maintenance-orders/${id}/submit-handover`, { method: 'POST', body: JSON.stringify(data) }),
+  acceptMaintenanceHandover: (id: string, data: { comment?: string; expectedVersion: number }) =>
+    request(`/maintenance-orders/${id}/accept-handover`, { method: 'POST', body: JSON.stringify(data) }),
+  rejectMaintenanceHandover: (id: string, data: { reason: string; expectedVersion: number }) =>
+    request(`/maintenance-orders/${id}/reject-handover`, { method: 'POST', body: JSON.stringify(data) }),
+  qaVerifyMaintenanceOrder: (id: string, data: { comment?: string; expectedVersion: number }) =>
+    request(`/maintenance-orders/${id}/qa-verify`, { method: 'POST', body: JSON.stringify(data) }),
+  qaRejectMaintenanceOrder: (id: string, data: { reason: string; expectedVersion: number }) =>
+    request(`/maintenance-orders/${id}/qa-reject`, { method: 'POST', body: JSON.stringify(data) }),
+  verifyMaintenanceOrder: (id: string, data: { comment?: string; expectedVersion: number }) =>
+    request(`/maintenance-orders/${id}/verify`, { method: 'POST', body: JSON.stringify(data) }),
+  closeMaintenanceOrder: (id: string, data: { comment?: string; expectedVersion: number }) =>
+    request(`/maintenance-orders/${id}/close`, { method: 'POST', body: JSON.stringify(data) }),
+  cancelMaintenanceOrder: (id: string, reason: string, expectedVersion: number) =>
+    request(`/maintenance-orders/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason, expectedVersion }) }),
+  deleteMaintenanceOrder: (id: string) =>
+    request(`/maintenance-orders/${id}`, { method: 'DELETE' }),
+  addMaintenanceOrderItem: (id: string, inventoryItemId: string, quantity: number) =>
+    request(`/maintenance-orders/${id}/items`, { method: 'POST', body: JSON.stringify({ inventoryItemId, quantity }) }),
+  getMaintenanceOrderTransactions: (id: string) =>
+    request(`/maintenance-orders/${id}/inventory-transactions`),
+  returnMaintenanceOrderMaterial: (id: string, data: any) =>
+    request(`/maintenance-orders/${id}/material-returns`, { method: 'POST', body: JSON.stringify(data) }),
+  getMaintenanceExecutionLogs: (id: string) =>
+    request(`/maintenance-orders/${id}/execution-logs`),
+  createMaintenanceExecutionLog: (id: string, data: any) =>
+    request(`/maintenance-orders/${id}/execution-logs`, { method: 'POST', body: JSON.stringify(data) }),
+  getActiveMaintenanceSession: (id: string) =>
+    request(`/maintenance-orders/${id}/sessions/active`),
+  startMaintenanceSession: (id: string, data?: { taskContent?: string }) =>
+    request(`/maintenance-orders/${id}/sessions/start`, { method: 'POST', body: JSON.stringify(data || {}) }),
+  stopMaintenanceSession: (id: string, data?: any) =>
+    request(`/maintenance-orders/${id}/sessions/stop`, { method: 'POST', body: JSON.stringify(data || {}) }),
+  getMaintenanceSessions: (id: string) =>
+    request(`/maintenance-orders/${id}/sessions`),
+  getMaintenanceChecklistExecutions: (maintenanceOrderId: string) =>
+    request(`/maintenance-orders/${maintenanceOrderId}/checklist-executions`),
+  createMaintenanceChecklistExecution: (maintenanceOrderId: string, data: any) =>
+    request(`/maintenance-orders/${maintenanceOrderId}/checklist-executions`, { method: 'POST', body: JSON.stringify(data) }),
+
   // Inventory
   getInventory: (params?: { category?: string; search?: string }) => {
     const isUnfiltered = !params || (!params.search && !params.category);

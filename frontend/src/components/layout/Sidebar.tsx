@@ -18,6 +18,7 @@ import {
   MessageSquarePlus,
   Zap,
   Hammer,
+  ClipboardCheck,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -42,6 +43,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onCloseSidebar }) =
     { id: 'operation-logs', label: 'Sổ vận hành', icon: ClipboardList, permission: 'operation_logs:view' },
     { id: 'utilities', label: 'Điện, Nước & Tiện ích', icon: Zap, permission: 'utilities:view' },
     { id: 'work-orders', label: 'Phiếu sửa chữa', icon: Wrench, permission: 'work_orders:view' },
+    { id: 'maintenance-orders', label: 'Phiếu bảo trì', icon: ClipboardCheck, permission: 'maintenance_orders:view' },
     { id: 'fabrication', label: 'Gia công & Chế tạo', icon: Hammer, permission: 'fabrication:view' },
     { id: 'checklists', label: 'Checklist bảo trì', icon: CheckSquare, permission: 'checklists:view' },
     { id: 'spare-parts', label: 'Kho phụ tùng', icon: Package, permission: 'inventory:view' },

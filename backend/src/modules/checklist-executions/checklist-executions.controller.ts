@@ -8,6 +8,7 @@ import { CompleteChecklistExecutionDto } from './dto/complete-checklist-executio
 import { CancelChecklistExecutionDto } from './dto/cancel-checklist-execution.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { WorkOrdersService } from '../work-orders/work-orders.service';
+import { MaintenanceOrdersService } from '../maintenance-orders/maintenance-orders.service';
 import { hasPermission } from '../../common/utils/rbac.helper';
 
 @ApiTags('Checklists (Thực thi Checklist)')
@@ -17,6 +18,7 @@ export class ChecklistExecutionsController {
   constructor(
     private readonly checklistService: ChecklistExecutionsService,
     private readonly workOrdersService: WorkOrdersService,
+    private readonly maintenanceOrdersService: MaintenanceOrdersService,
   ) {}
 
   private assertPermission(actor: any, permission: string) {
@@ -27,7 +29,11 @@ export class ChecklistExecutionsController {
 
   private async assertExecutionAccess(executionId: string, actor: any) {
     const execution = await this.checklistService.getExecutionById(executionId);
-    await this.workOrdersService.findOne(execution.workOrderId, actor);
+    if (execution.maintenanceOrderId) {
+      await this.maintenanceOrdersService.findOne(execution.maintenanceOrderId, actor);
+    } else if (execution.workOrderId) {
+      await this.workOrdersService.findOne(execution.workOrderId, actor);
+    }
   }
 
   @Post('work-orders/:id/checklist-executions')
@@ -47,6 +53,25 @@ export class ChecklistExecutionsController {
     this.assertPermission(req.user, 'checklists:view');
     await this.workOrdersService.findOne(workOrderId, req.user);
     return this.checklistService.getExecutionsForWorkOrder(workOrderId);
+  }
+
+  @Post('maintenance-orders/:id/checklist-executions')
+  @HttpCode(HttpStatus.CREATED)
+  async createForMaintenanceOrder(
+    @Param('id') maintenanceOrderId: string,
+    @Body() dto: CreateChecklistExecutionDto,
+    @Req() req: any,
+  ) {
+    this.assertPermission(req.user, 'checklists:create');
+    await this.maintenanceOrdersService.findOne(maintenanceOrderId, req.user);
+    return this.checklistService.createExecutionForMaintenanceOrder(maintenanceOrderId, dto);
+  }
+
+  @Get('maintenance-orders/:id/checklist-executions')
+  async getForMaintenanceOrder(@Param('id') maintenanceOrderId: string, @Req() req: any) {
+    this.assertPermission(req.user, 'checklists:view');
+    await this.maintenanceOrdersService.findOne(maintenanceOrderId, req.user);
+    return this.checklistService.getExecutionsForMaintenanceOrder(maintenanceOrderId);
   }
 
   @Get('checklist-executions/:executionId')

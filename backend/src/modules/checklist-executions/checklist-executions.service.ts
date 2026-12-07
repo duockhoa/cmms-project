@@ -88,7 +88,82 @@ export class ChecklistExecutionsService {
   async getExecutionsForWorkOrder(workOrderId: string) {
     return this.prisma.checklistExecution.findMany({
       where: { workOrderId },
-      include: { items: true, executedBy: true },
+      include: { items: { orderBy: { itemIndex: 'asc' } }, executedBy: true },
+      orderBy: { startedAt: 'desc' },
+    });
+  }
+
+  async createExecutionForMaintenanceOrder(maintenanceOrderId: string, dto: CreateChecklistExecutionDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const mo = await tx.maintenanceOrder.findUnique({ where: { id: maintenanceOrderId } });
+      if (!mo) {
+        throw new NotFoundException(`Không tìm thấy Phiếu bảo trì với ID: ${maintenanceOrderId}`);
+      }
+      if (mo.status === 'CANCELLED' || mo.status === 'CLOSED') {
+        throw new BadRequestException(`Không thể tạo checklist cho Phiếu bảo trì ở trạng thái ${mo.status}.`);
+      }
+
+      if (dto.executedById) {
+        const user = await tx.user.findUnique({ where: { id: dto.executedById } });
+        if (!user || !user.isActive) {
+          throw new BadRequestException('Kỹ thuật viên thực hiện không hợp lệ.');
+        }
+      }
+
+      let checklistItems: string[] = [];
+      if (dto.checklistItems && dto.checklistItems.length > 0) {
+        checklistItems = dto.checklistItems;
+      } else if (mo.scheduleId) {
+        const schedule = await tx.maintenanceSchedule.findUnique({ where: { id: mo.scheduleId } });
+        if (!schedule || !schedule.checklistJson) {
+          throw new BadRequestException('Lịch bảo trì chưa cấu hình mẫu checklist.');
+        }
+        try {
+          const parsed = JSON.parse(schedule.checklistJson);
+          checklistItems = Array.isArray(parsed)
+            ? parsed.map((i: any) => (typeof i === 'string' ? i : i?.itemText || i?.title || '')).filter(Boolean)
+            : [];
+        } catch {
+          throw new BadRequestException('Mẫu checklist của lịch bảo trì không đúng định dạng JSON.');
+        }
+      } else {
+        throw new BadRequestException('Vui lòng chọn mẫu checklist hoặc cung cấp danh sách hạng mục kiểm tra.');
+      }
+
+      if (checklistItems.length === 0) {
+        throw new BadRequestException('Danh sách hạng mục checklist không được để trống.');
+      }
+
+      const execution = await tx.checklistExecution.create({
+        data: {
+          maintenanceOrderId,
+          executedById: dto.executedById || null,
+          templateVersion: dto.templateVersion || 1,
+          status: ChecklistExecutionStatus.DRAFT,
+          result: null,
+        },
+      });
+
+      await tx.checklistExecutionItem.createMany({
+        data: checklistItems.map((itemText, idx) => ({
+          executionId: execution.id,
+          itemIndex: idx + 1,
+          itemText,
+          status: ChecklistItemStatus.NOT_CHECKED,
+        })),
+      });
+
+      return tx.checklistExecution.findUnique({
+        where: { id: execution.id },
+        include: { items: { orderBy: { itemIndex: 'asc' } }, executedBy: true },
+      });
+    });
+  }
+
+  async getExecutionsForMaintenanceOrder(maintenanceOrderId: string) {
+    return this.prisma.checklistExecution.findMany({
+      where: { maintenanceOrderId },
+      include: { items: { orderBy: { itemIndex: 'asc' } }, executedBy: true },
       orderBy: { startedAt: 'desc' },
     });
   }

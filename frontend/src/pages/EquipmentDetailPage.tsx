@@ -104,7 +104,10 @@ export const EquipmentDetailPage: React.FC<EquipmentDetailPageProps> = ({ item, 
           />
         )}
         {activeSubTab === 'Lịch sử sửa chữa' && (
-          <RepairHistoryTab workOrdersList={workOrdersList} />
+          <RepairHistoryTab
+            workOrdersList={workOrdersList}
+            maintenanceOrdersList={data.maintenanceOrders || []}
+          />
         )}
         {activeSubTab === 'Lịch bảo trì' && (
           <MaintenanceSchedulesTab schedulesList={schedulesList} />

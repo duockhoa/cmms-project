@@ -129,16 +129,17 @@ export const CreateAdHocMaintenanceModal: React.FC<CreateAdHocMaintenanceModalPr
 
     setSaving(true);
     try {
-      await api.createWorkOrder({
+      await api.createMaintenanceOrder({
         title: title.trim(),
         description: description.trim() || `Công việc bảo trì đột xuất / phát sinh cho ${selectedEquipment?.name || 'thiết bị'}`,
         equipmentId,
+        maintenanceType: 'ADHOC',
         plannedStartDate: new Date(plannedDate).toISOString(),
+        scheduledDueDate: new Date(plannedDate).toISOString(),
         priority,
         assignedTechnicianId: assignedTechnicianIds[0] || undefined,
         assignedTechnicianIds: assignedTechnicianIds.length > 0 ? assignedTechnicianIds : undefined,
         technicianName: selectedTechnicians.map((t) => t.name).join(', ') || undefined,
-        handlingRoute: 'TECHNICAL_MAINTENANCE_SUPPORT',
       });
 
       toast.success('Thành công', 'Tạo lịch bảo trì thành công!');

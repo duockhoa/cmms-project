@@ -5,6 +5,7 @@ import { AnalyticsScopeService, UserContext } from './analytics-scope.service';
 import { AnalyticsQueryService } from './analytics-query.service';
 import { KpiQueryDto } from '../dto/kpi-query.dto';
 import { getUserDepartments, resolveDataScope } from '../../../common/utils/rbac.helper';
+import { buildMaintenanceOrderScopeWhere } from '../../../common/utils/data-scope.helper';
 import {
   COMPLETED_WORK_ORDER_STATUSES,
   WORK_ORDER_CLASSIFICATION,
@@ -169,29 +170,61 @@ export class KpiEngineService {
 
     const finalWoWhere = this.scopeService.combineFilters(serverScope, userWoFilter);
 
-    // 3. Fetch Work Orders for evaluation
-    const allWorkOrders = await this.prisma.workOrder.findMany({
-      where: finalWoWhere,
-      select: {
-        id: true,
-        orderCode: true,
-        scheduleId: true,
-        requestId: true,
-        status: true,
-        priority: true,
-        scheduledDueDate: true,
-        plannedStartDate: true,
-        actualStartDate: true,
-        actualEndDate: true,
-        completedAt: true,
-        totalCost: true,
-        createdAt: true,
-        equipmentId: true,
-        equipment: {
-          select: { id: true, name: true },
-        },
+    // 3. Fetch Work Orders (Repair) & Maintenance Orders (Preventive) for evaluation
+    const moScope = buildMaintenanceOrderScopeWhere(user);
+    const moFilter: any = {
+      createdAt: {
+        gte: new Date(dateWindow.startInclusive),
+        lt: new Date(dateWindow.endExclusive),
       },
-    });
+    };
+    if (dto.equipmentId) moFilter.equipmentId = dto.equipmentId;
+    if (dto.priority) moFilter.priority = dto.priority;
+    if (dto.technicianId) moFilter.assignedTechnicianId = dto.technicianId;
+    const finalMoWhere = Object.keys(moScope).length > 0 ? { AND: [moScope, moFilter] } : moFilter;
+
+    const [allWorkOrders, allMaintenanceOrders] = await Promise.all([
+      this.prisma.workOrder.findMany({
+        where: finalWoWhere,
+        select: {
+          id: true,
+          orderCode: true,
+          scheduleId: true,
+          requestId: true,
+          status: true,
+          priority: true,
+          scheduledDueDate: true,
+          plannedStartDate: true,
+          actualStartDate: true,
+          actualEndDate: true,
+          completedAt: true,
+          totalCost: true,
+          createdAt: true,
+          equipmentId: true,
+          equipment: {
+            select: { id: true, name: true },
+          },
+        },
+      }),
+      this.prisma.maintenanceOrder.findMany({
+        where: finalMoWhere,
+        select: {
+          id: true,
+          orderCode: true,
+          scheduleId: true,
+          status: true,
+          priority: true,
+          scheduledDueDate: true,
+          plannedStartDate: true,
+          actualStartDate: true,
+          actualEndDate: true,
+          completedAt: true,
+          totalCost: true,
+          createdAt: true,
+          equipmentId: true,
+        },
+      }),
+    ]);
 
     // 4. Build scoped MaintenanceRequest filter
     const reqWhere: any = {
@@ -249,11 +282,14 @@ export class KpiEngineService {
 
     // Anomaly & Data Quality tracking
     const uniqueExcludedRecordIds = new Set<string>();
-    let totalEvaluated = allWorkOrders.length;
+    let totalEvaluated = allWorkOrders.length + allMaintenanceOrders.length;
 
-    // Filter completed WOs
+    // Filter completed WOs & completed MOs
     const completedWorkOrders = allWorkOrders.filter((wo) =>
       COMPLETED_WORK_ORDER_STATUSES.includes(wo.status as any)
+    );
+    const completedMaintenanceOrders = allMaintenanceOrders.filter((mo) =>
+      COMPLETED_WORK_ORDER_STATUSES.includes(mo.status as any)
     );
 
     // Classification buckets
@@ -323,6 +359,21 @@ export class KpiEngineService {
         const completedMs = new Date(wo.completedAt).getTime();
         const dueMs = new Date(wo.scheduledDueDate).getTime();
 
+        onTimeEligibleCount++;
+        if (completedMs <= dueMs) {
+          onTimeCount++;
+        }
+      } else {
+        onTimeExcludedCount++;
+      }
+    }
+
+    // Evaluate dedicated MaintenanceOrders as PREVENTIVE
+    for (const mo of completedMaintenanceOrders) {
+      preventiveCount++;
+      if (mo.scheduledDueDate && mo.completedAt) {
+        const completedMs = new Date(mo.completedAt).getTime();
+        const dueMs = new Date(mo.scheduledDueDate).getTime();
         onTimeEligibleCount++;
         if (completedMs <= dueMs) {
           onTimeCount++;

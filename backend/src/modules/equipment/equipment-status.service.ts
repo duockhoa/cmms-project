@@ -54,7 +54,7 @@ export class EquipmentStatusService {
     }
 
     // 3. KIỂM TRA ĐANG BẢO TRÌ / SỬA CHỮA (UNDER_MAINTENANCE)
-    // 3a. Có Work Order đang xử lý / chờ nghiệm thu
+    // 3a. Có Phiếu sửa chữa (Work Order) đang xử lý / chờ nghiệm thu
     const activeWO = await db.workOrder.findFirst({
       where: {
         equipmentId,
@@ -63,6 +63,19 @@ export class EquipmentStatusService {
       select: { id: true },
     });
     if (activeWO) {
+      return this.applyStatus(db, equipmentId, eq.status, 'UNDER_MAINTENANCE');
+    }
+
+    // 3b. Hoặc có Phiếu bảo trì định kỳ/đột xuất (MaintenanceOrder) đang thực hiện
+    // (Phiếu bảo trì KHÔNG bao giờ chuyển thiết bị sang INCIDENT, kể cả ưu tiên HIGH/URGENT)
+    const activeMO = await db.maintenanceOrder.findFirst({
+      where: {
+        equipmentId,
+        status: { in: ['IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'INSPECTION'] },
+      },
+      select: { id: true },
+    });
+    if (activeMO) {
       return this.applyStatus(db, equipmentId, eq.status, 'UNDER_MAINTENANCE');
     }
 
@@ -118,13 +131,23 @@ export class EquipmentStatusService {
       select: { equipmentId: true, status: true, priority: true },
     });
 
-    // 3. Lấy danh sách các Work Order chưa nghiệm thu / đóng
-    const activeWos = await this.prisma.workOrder.findMany({
-      where: {
-        status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'INSPECTION'] },
-      },
-      select: { equipmentId: true, status: true, priority: true },
-    });
+    // 3. Lấy danh sách các Work Order & MaintenanceOrder chưa nghiệm thu / đóng
+    const [activeWos, activeMos] = await Promise.all([
+      this.prisma.workOrder.findMany({
+        where: {
+          status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'INSPECTION'] },
+        },
+        select: { equipmentId: true, status: true, priority: true },
+      }),
+      this.prisma.maintenanceOrder.findMany({
+        where: {
+          status: { in: ['IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'INSPECTION'] },
+        },
+        select: { equipmentId: true },
+      }),
+    ]);
+
+    const moSet = new Set(activeMos.map((m) => m.equipmentId));
 
     // Dựng Hash Map cho Request
     const requestStatusMap = new Map<string, string>(); // equipmentId -> 'INCIDENT' | 'UNDER_MAINTENANCE'
@@ -158,7 +181,7 @@ export class EquipmentStatusService {
 
       if (reqStatus === 'INCIDENT' || woStatus === 'INCIDENT') {
         targetStatus = 'INCIDENT';
-      } else if (reqStatus === 'UNDER_MAINTENANCE' || woStatus === 'UNDER_MAINTENANCE') {
+      } else if (reqStatus === 'UNDER_MAINTENANCE' || woStatus === 'UNDER_MAINTENANCE' || moSet.has(eq.id)) {
         targetStatus = 'UNDER_MAINTENANCE';
       }
 

@@ -16,7 +16,7 @@ function routes(controller: string, entries: Record<string, RoutePolicy | string
 }
 const session = { authenticated: true };
 const publicRoute = { public: true };
-const equipmentRead = ['equipment:view', 'requests:create', 'work_orders:create', 'schedules:view', 'operation_logs:view', 'operation_logs:create'];
+const equipmentRead = ['equipment:view', 'requests:create', 'work_orders:create', 'maintenance_orders:create', 'schedules:view', 'operation_logs:view', 'operation_logs:create'];
 const lookup = { authenticated: true };
 routes('AuthController', { 'login refresh logout adoptSession getSession': publicRoute, getMe: session });
 routes('HealthController', { check: publicRoute });
@@ -60,6 +60,16 @@ routes('WorkOrdersController', {
   'qaVerify qaReject': 'work_orders:qa_verify',
   cancel: 'work_orders:cancel', addItem: ['inventory:out', 'work_orders:edit'], materialReturn: 'inventory:in', remove: 'work_orders:delete',
 });
+routes('MaintenanceOrdersController', {
+  'findByEquipmentQr getExecutionLogs findAll findOne getTransactions getActiveSession getSessions': 'maintenance_orders:view',
+  create: 'maintenance_orders:create', assign: 'maintenance_orders:assign',
+  'createExecutionLog start pause resume complete startSession stopSession': 'maintenance_orders:execute',
+  update: 'maintenance_orders:edit',
+  submitHandover: ['maintenance_orders:execute', 'maintenance_orders:edit'],
+  'acceptHandover rejectHandover verify close': 'maintenance_orders:close',
+  'qaVerify qaReject': 'maintenance_orders:qa_verify',
+  cancel: 'maintenance_orders:cancel', addItem: ['inventory:out', 'maintenance_orders:edit'], materialReturn: 'inventory:in', remove: 'maintenance_orders:delete',
+});
 routes('SchedulesController', {
   'findAll findOne getHistory': 'schedules:view', create: 'schedules:create', 'update complete generateWorkOrder': 'schedules:edit', processDueSchedules: 'settings:system',
   'activate pause': 'schedules:pause_resume', cancel: 'schedules:cancel', remove: 'schedules:delete',
@@ -74,7 +84,11 @@ routes('InventoryController', {
 });
 routes('ChecklistTemplatesController', { 'findAll findOne': ['checklists:view', 'schedules:view'], create: 'checklists:create', 'update remove addItems removeItem reorderItems': 'checklists:edit' });
 routes('ChecklistExecutionsController', {
-  createExecution: 'checklists:create', 'getExecutions getExecutionById': 'checklists:view', updateItem: 'checklists:execute', completeExecution: 'checklists:approve', cancelExecution: 'checklists:edit',
+  'createExecution createForMaintenanceOrder': 'checklists:create',
+  'getExecutions getForMaintenanceOrder getExecutionById': 'checklists:view',
+  updateItem: 'checklists:execute',
+  completeExecution: 'checklists:approve',
+  cancelExecution: 'checklists:edit',
 });
 routes('ChecklistLibraryController', { findAll: ['checklists:view', 'schedules:view'], 'create update remove': 'checklists:edit' });
 routes('FeedbacksController', { create: 'feedbacks:create', 'findAll findOne': 'feedbacks:view', update: 'feedbacks:reply', remove: 'feedbacks:delete' });
@@ -88,7 +102,7 @@ routes('StandardTechnicalSpecsController', { 'findAll findOne': lookup, 'create 
 routes('UsersController', {
   'previewMerge confirmMerge getMergeHistory getMergeAudit': 'settings:merge_users',
   'syncHrmUsers identityAudit cleanDuplicates createUser updateUser deleteUser updateTechnicalProfile': 'settings:users',
-  'getUsers getAssignees getDepartments getUserById': lookup, updateAvailability: ['settings:users', 'work_orders:assign'],
+  'getUsers getAssignees getDepartments getUserById': lookup, updateAvailability: ['settings:users', 'work_orders:assign', 'maintenance_orders:assign'],
   updateRole: 'settings:roles', updateCustomPermissions: 'settings:user_perms',
 });
 routes('NotificationsController', { 'getNotifications markAsRead': session });

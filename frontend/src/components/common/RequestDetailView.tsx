@@ -786,21 +786,21 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
               </div>
             )}
 
-            <div className="modal-footer" style={{ padding: 0, marginTop: '12px' }}>
-              <button 
-                type="button" 
-                className="btn btn-secondary" 
+            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
                 onClick={() => { setApproveModalOpen(false); setHandlerType('WORKSHOP'); setAssignedTechnicianIds([]); setSupporterIds([]); setWatcherId(''); }}
               >
                 Hủy
               </button>
-              <button 
-                type="button" 
-                className="btn btn-success" 
+              <button
+                type="button"
+                className="btn btn-success"
                 onClick={handleApproveConfirm}
                 style={{ fontWeight: 700 }}
               >
-                Xác nhận Duyệt & Tạo Phiếu WO
+                Xác nhận
               </button>
             </div>
           </div>
@@ -809,14 +809,14 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
 
       {/* Resubmit Modal */}
       {resubmitModalOpen && (
-        <Modal isOpen={resubmitModalOpen} onClose={() => setResubmitModalOpen(false)} title={`Tái gửi yêu cầu ${req.requestCode}`}>
+        <Modal isOpen={resubmitModalOpen} onClose={() => setResubmitModalOpen(false)} title={`Gửi lại yêu cầu ${req.requestCode}`}>
           <div>
             <div className="form-group">
               <label className="form-label">Tiêu đề</label>
               <input type="text" className="form-input" value={resubmitFields.title || ''} onChange={(e) => setResubmitFields({ ...resubmitFields, title: e.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">Mô tả chi tiết (bổ sung thêm thông tin)</label>
+              <label className="form-label">Mô tả chi tiết</label>
               <textarea className="form-textarea" rows={3} value={resubmitFields.description || ''} onChange={(e) => setResubmitFields({ ...resubmitFields, description: e.target.value })} />
             </div>
             <div className="form-group">
@@ -830,12 +830,12 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
             </div>
             <div className="form-group">
               <label className="form-label">Ghi chú bổ sung</label>
-              <input type="text" className="form-input" value={resubmitComment} onChange={(e) => setResubmitComment(e.target.value)} placeholder="Đã bổ sung mô tả và hình ảnh..." />
+              <input type="text" className="form-input" value={resubmitComment} onChange={(e) => setResubmitComment(e.target.value)} placeholder="Nội dung đã bổ sung..." />
             </div>
-            <div className="modal-footer" style={{ padding: 0, marginTop: '20px' }}>
+            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '8px' }}>
               <button className="btn btn-secondary" onClick={() => setResubmitModalOpen(false)}>Hủy</button>
               <button className="btn btn-primary" onClick={handleResubmitConfirm}>
-                <Send size={14} /> Tái gửi Yêu cầu
+                <Send size={14} /> Xác nhận
               </button>
             </div>
           </div>
@@ -846,61 +846,56 @@ export const RequestDetailView: React.FC<RequestDetailViewProps> = ({
         <Modal
           isOpen={cancelModalOpen}
           onClose={() => { setCancelModalOpen(false); setCancelReason(''); }}
-          title="Đánh dấu hủy bản ghi sự cố"
+          title={`Hủy sự cố ${req.requestCode}`}
+          maxWidth="460px"
         >
-          <div style={{ padding: '6px 0' }}>
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
-              Bạn đang thực hiện đánh dấu hủy bản ghi báo sự cố <strong>{req.requestCode}</strong> ({req.title}).
-            </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {req.workOrders && req.workOrders.length > 0 && (
               <div style={{
-                padding: '10px 14px',
+                padding: '10px 12px',
                 backgroundColor: 'rgba(239, 68, 68, 0.08)',
                 border: '1px solid rgba(239, 68, 68, 0.25)',
                 borderRadius: '8px',
                 fontSize: '12.5px',
                 color: '#b91c1c',
-                marginBottom: '14px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
               }}>
-                <ShieldAlert size={18} style={{ flexShrink: 0 }} />
+                <ShieldAlert size={16} style={{ flexShrink: 0 }} />
                 <span>
-                  <strong>Lưu ý:</strong> Báo cáo sự cố này đã sinh phiếu sửa chữa <strong>{req.workOrders.map((w: any) => w.orderCode).join(', ')}</strong>. Khi đánh dấu hủy sự cố, các phiếu sửa chữa này cũng sẽ <strong>tự động bị hủy</strong> và không hiện trên danh sách phiếu sửa chữa nữa.
+                  Phiếu liên kết <strong>{req.workOrders.map((w: any) => w.orderCode).join(', ')}</strong> sẽ tự động hủy theo.
                 </span>
               </div>
             )}
-            <div className="form-group" style={{ marginBottom: '16px' }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label" style={{ fontWeight: 600 }}>
-                Lý do đánh dấu hủy <span style={{ color: 'var(--danger)' }}>*</span>
+                Lý do hủy <span style={{ color: 'var(--danger)' }}>*</span>
               </label>
               <textarea
                 className="form-textarea"
                 rows={3}
-                placeholder="Nhập chi tiết lý do hủy bản ghi báo sai..."
+                placeholder="Nhập lý do hủy..."
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
               />
             </div>
-            <div className="modal-footer" style={{ padding: 0, marginTop: '20px' }}>
+            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
               <button
                 type="button"
                 className="btn btn-secondary"
                 onClick={() => { setCancelModalOpen(false); setCancelReason(''); }}
                 disabled={isCancelling}
               >
-                Đóng
+                Hủy
               </button>
               <button
                 type="button"
                 className="btn btn-danger"
                 onClick={handleConfirmCancel}
                 disabled={isCancelling || !cancelReason.trim()}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
-                {isCancelling ? <Loader2 size={14} className="animate-spin" /> : <Ban size={14} />}
-                Xác nhận hủy
+                {isCancelling ? <Loader2 size={14} className="animate-spin" /> : 'Xác nhận'}
               </button>
             </div>
           </div>

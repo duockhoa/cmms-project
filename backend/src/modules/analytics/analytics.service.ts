@@ -1,5 +1,5 @@
 import { equipmentScope } from '../../common/auth/resource-scope';
-import { buildRequestScopeWhere, buildWorkOrderScopeWhere } from '../../common/utils/data-scope.helper';
+import { buildMaintenanceOrderScopeWhere, buildRequestScopeWhere, buildWorkOrderScopeWhere } from '../../common/utils/data-scope.helper';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -8,7 +8,10 @@ export class AnalyticsService {
   constructor(private prisma: PrismaService) {}
 
   async getDashboardSummary(actor?: any) {
-    const eq = equipmentScope(actor), requests = buildRequestScopeWhere(actor), workOrders = buildWorkOrderScopeWhere(actor);
+    const eq = equipmentScope(actor);
+    const requests = buildRequestScopeWhere(actor);
+    const workOrders = buildWorkOrderScopeWhere(actor);
+    const maintenanceOrders = buildMaintenanceOrderScopeWhere(actor);
     const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60 * 1000);
 
     const [
@@ -19,10 +22,14 @@ export class AnalyticsService {
       pendingRequests,
       activeWorkOrders,
       completedWorkOrders,
+      activeMaintenanceOrders,
+      completedMaintenanceOrders,
+      totalRepairCostResult,
       totalMaintenanceCostResult,
       lowStockItems,
       recentRequests,
       urgentWorkOrders,
+      upcomingMaintenanceOrders,
       overdueIncidents4hCount,
     ] = await Promise.all([
       this.prisma.equipment.count({ where: eq }),
@@ -31,11 +38,21 @@ export class AnalyticsService {
       this.prisma.equipment.count({ where: { AND: [eq], status: 'INCIDENT' } }),
       this.prisma.maintenanceRequest.count({ where: { AND: [requests], status: 'PENDING' } }),
       this.prisma.workOrder.count({
-        where: { AND: [workOrders], status: { in: ['PENDING', 'IN_PROGRESS', 'INSPECTION'] } },
+        where: { AND: [workOrders], status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'INSPECTION'] } },
       }),
-      this.prisma.workOrder.count({ where: { AND: [workOrders], status: 'COMPLETED' } }),
+      this.prisma.workOrder.count({ where: { AND: [workOrders], status: { in: ['COMPLETED', 'VERIFIED', 'CLOSED'] } } }),
+      this.prisma.maintenanceOrder.count({
+        where: { AND: [maintenanceOrders], status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'INSPECTION'] } },
+      }),
+      this.prisma.maintenanceOrder.count({
+        where: { AND: [maintenanceOrders], status: { in: ['COMPLETED', 'VERIFIED', 'CLOSED'] } },
+      }),
       this.prisma.workOrder.aggregate({
         where: workOrders,
+        _sum: { totalCost: true },
+      }),
+      this.prisma.maintenanceOrder.aggregate({
+        where: maintenanceOrders,
         _sum: { totalCost: true },
       }),
       this.prisma.inventoryItem.count({
@@ -48,10 +65,16 @@ export class AnalyticsService {
         include: { equipment: true },
       }),
       this.prisma.workOrder.findMany({
-        where: { AND: [workOrders], priority: { in: ['HIGH', 'URGENT'] }, status: { not: 'COMPLETED' } },
+        where: { AND: [workOrders], priority: { in: ['HIGH', 'URGENT'] }, status: { notIn: ['COMPLETED', 'VERIFIED', 'CLOSED', 'CANCELLED'] } },
         take: 5,
         orderBy: { createdAt: 'desc' },
         include: { equipment: true },
+      }),
+      this.prisma.maintenanceOrder.findMany({
+        where: { AND: [maintenanceOrders], status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD'] } },
+        take: 5,
+        orderBy: [{ scheduledDueDate: 'asc' }, { createdAt: 'desc' }],
+        include: { equipment: true, schedule: true },
       }),
       this.prisma.maintenanceRequest.count({
         where: {
@@ -67,6 +90,9 @@ export class AnalyticsService {
       }),
     ]);
 
+    const repairCost = totalRepairCostResult._sum.totalCost || 0;
+    const maintenanceCost = totalMaintenanceCostResult._sum.totalCost || 0;
+
     return {
       kpi: {
         totalEquipment,
@@ -76,12 +102,17 @@ export class AnalyticsService {
         pendingRequests,
         activeWorkOrders,
         completedWorkOrders,
-        totalCost: totalMaintenanceCostResult._sum.totalCost || 0,
+        activeMaintenanceOrders,
+        completedMaintenanceOrders,
+        repairCost,
+        maintenanceCost,
+        totalCost: repairCost + maintenanceCost,
         lowStockItems,
         overdueIncidents4hCount,
       },
       recentRequests,
       urgentWorkOrders,
+      upcomingMaintenanceOrders,
     };
   }
 

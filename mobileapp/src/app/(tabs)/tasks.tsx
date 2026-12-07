@@ -4,15 +4,18 @@ import { useRouter } from 'expo-router';
 import { api } from '../../services/api';
 
 export default function TasksScreen() {
+  const [activeTab, setActiveTab] = useState<'REPAIR' | 'MAINTENANCE'>('REPAIR');
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  const fetchTasks = async () => {
+  const fetchTasks = async (tab = activeTab) => {
     try {
       setLoading(true);
-      const res = await api.getWorkOrders();
-      setTasks(res.data || []);
+      const res = tab === 'MAINTENANCE'
+        ? await api.getMaintenanceOrders()
+        : await api.getWorkOrders();
+      setTasks(Array.isArray(res) ? res : (res?.data || []));
     } catch (err) {
       console.error(err);
     } finally {
@@ -21,8 +24,8 @@ export default function TasksScreen() {
   };
 
   useEffect(() => {
-    fetchTasks();
-  }, []);
+    fetchTasks(activeTab);
+  }, [activeTab]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -56,6 +59,20 @@ export default function TasksScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={{ flexDirection: 'row', padding: 12, gap: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#e2e8f0' }}>
+        <TouchableOpacity
+          style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: activeTab === 'REPAIR' ? '#2563eb' : '#f1f5f9' }}
+          onPress={() => setActiveTab('REPAIR')}
+        >
+          <Text style={{ fontWeight: '600', color: activeTab === 'REPAIR' ? '#fff' : '#475569' }}>Phiếu sửa chữa</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: activeTab === 'MAINTENANCE' ? '#0d9488' : '#f1f5f9' }}
+          onPress={() => setActiveTab('MAINTENANCE')}
+        >
+          <Text style={{ fontWeight: '600', color: activeTab === 'MAINTENANCE' ? '#fff' : '#475569' }}>Phiếu bảo trì</Text>
+        </TouchableOpacity>
+      </View>
       {loading ? (
         <ActivityIndicator style={{ marginTop: 20 }} size="large" color="#2563eb" />
       ) : (
@@ -64,9 +81,13 @@ export default function TasksScreen() {
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           contentContainerStyle={{ padding: 16 }}
-          ListEmptyComponent={<Text style={styles.emptyText}>Không có phiếu bảo trì nào được giao.</Text>}
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>
+              {activeTab === 'MAINTENANCE' ? 'Không có phiếu bảo trì nào được giao.' : 'Không có phiếu sửa chữa nào được giao.'}
+            </Text>
+          }
           refreshing={loading}
-          onRefresh={fetchTasks}
+          onRefresh={() => fetchTasks(activeTab)}
         />
       )}
     </View>

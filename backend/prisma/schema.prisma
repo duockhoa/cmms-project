@@ -71,10 +71,14 @@ model User {
   cancelledSchedules    MaintenanceSchedule[]    @relation("ScheduleCancelledBy")
   scheduleHistories     ScheduleHistory[]        @relation("ScheduleHistoryActedBy")
   responsibleLocations  Location[]               @relation("LocationResponsibleTech")
-  assignedWorkOrders    WorkOrder[]              @relation("WorkOrderAssignedTechnician")
-  watchedWorkOrders     WorkOrder[]              @relation("WorkOrderWatcher")
-  executionLogs         WorkOrderExecutionLog[]  @relation("UserExecutionLogs")
-  classifiedWorkOrders  WorkOrder[]              @relation("WorkOrderClassificationReporter")
+  assignedWorkOrders           WorkOrder[]                @relation("WorkOrderAssignedTechnician")
+  watchedWorkOrders            WorkOrder[]                @relation("WorkOrderWatcher")
+  executionLogs                WorkOrderExecutionLog[]    @relation("UserExecutionLogs")
+  classifiedWorkOrders         WorkOrder[]                @relation("WorkOrderClassificationReporter")
+  assignedMaintenanceOrders    MaintenanceOrder[]         @relation("MaintenanceOrderAssignedTechnician")
+  watchedMaintenanceOrders     MaintenanceOrder[]         @relation("MaintenanceOrderWatcher")
+  maintenanceExecutionLogs     MaintenanceExecutionLog[]  @relation("UserMaintenanceExecutionLogs")
+  maintenanceWorkSessions      MaintenanceWorkSession[]   @relation("UserMaintenanceWorkSessions")
   operationLogs         OperationLog[]           @relation("UserOperationLogs")
   voidedOperationLogs   OperationLog[]           @relation("UserVoidedOperationLogs")
   oeeRecords            EquipmentOeeRecord[]     @relation("UserOeeRecords")
@@ -231,10 +235,12 @@ model Equipment {
   createdAt             DateTime                  @default(now())
   updatedAt             DateTime                  @updatedAt
   version               Int                       @default(1)
-  requests              MaintenanceRequest[]
-  workOrders            WorkOrder[]
-  schedules             MaintenanceSchedule[]
-  executionLogs         WorkOrderExecutionLog[]   @relation("EquipmentExecutionLogs")
+  requests                  MaintenanceRequest[]
+  workOrders                WorkOrder[]
+  maintenanceOrders         MaintenanceOrder[]
+  schedules                 MaintenanceSchedule[]
+  executionLogs             WorkOrderExecutionLog[]    @relation("EquipmentExecutionLogs")
+  maintenanceExecutionLogs  MaintenanceExecutionLog[]  @relation("EquipmentMaintenanceExecutionLogs")
   parameters            EquipmentParameter[]
   technicalSpecs        EquipmentTechnicalSpec[]
   operationLogs         OperationLog[]
@@ -403,6 +409,7 @@ model MaintenanceSchedule {
   lastTriggerMeter         Float?
   nextDueMeter             Float?
   workOrders               WorkOrder[]
+  maintenanceOrders        MaintenanceOrder[]
   history                  ScheduleHistory[]
 
   @@index([status, nextDueDate])
@@ -423,11 +430,14 @@ model ScheduleHistory {
   actedBy       User?               @relation("ScheduleHistoryActedBy", fields: [actedById], references: [id], onDelete: SetNull)
   versionBefore Int?
   versionAfter  Int?
-  workOrderId   String?
-  workOrder     WorkOrder?          @relation("ScheduleHistoryWorkOrder", fields: [workOrderId], references: [id], onDelete: SetNull)
-  createdAt     DateTime            @default(now())
+  workOrderId        String?
+  workOrder          WorkOrder?        @relation("ScheduleHistoryWorkOrder", fields: [workOrderId], references: [id], onDelete: SetNull)
+  maintenanceOrderId String?
+  maintenanceOrder   MaintenanceOrder? @relation("ScheduleHistoryMaintenanceOrder", fields: [maintenanceOrderId], references: [id], onDelete: SetNull)
+  createdAt          DateTime          @default(now())
 
   @@index([scheduleId, createdAt])
+  @@index([maintenanceOrderId])
 }
 
 model InventoryItem {
@@ -446,8 +456,9 @@ model InventoryItem {
   createdAt           DateTime               @default(now())
   updatedAt           DateTime               @updatedAt
   version             Int                    @default(1)
-  workItems           WorkOrderItem[]
-  transactions        InventoryTransaction[]
+  workItems             WorkOrderItem[]
+  maintenanceOrderItems MaintenanceOrderItem[]
+  transactions          InventoryTransaction[]
   equipmentSpareParts EquipmentSparePart[]
   receiptItems        InventoryReceiptItem[]
 
@@ -495,9 +506,13 @@ model InventoryTransaction {
   inventoryItemId        String
   inventoryItem          InventoryItem  @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
   workOrderId            String?
-  workOrder              WorkOrder?     @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+  workOrder              WorkOrder?            @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
   workOrderItemId        String?
-  workOrderItem          WorkOrderItem? @relation(fields: [workOrderItemId], references: [id], onDelete: SetNull)
+  workOrderItem          WorkOrderItem?        @relation(fields: [workOrderItemId], references: [id], onDelete: SetNull)
+  maintenanceOrderId     String?
+  maintenanceOrder       MaintenanceOrder?     @relation(fields: [maintenanceOrderId], references: [id], onDelete: SetNull)
+  maintenanceOrderItemId String?
+  maintenanceOrderItem   MaintenanceOrderItem? @relation(fields: [maintenanceOrderItemId], references: [id], onDelete: SetNull)
   transactionType        String // "ISSUE", "RETURN", "ADJUST_IN", "ADJUST_OUT"
   quantity               Int
   unitPrice              Float
@@ -524,6 +539,7 @@ model InventoryTransaction {
   @@index([transactionType])
   @@index([createdAt])
   @@index([referenceCode])
+  @@index([maintenanceOrderId])
 }
 
 model InventoryReceipt {
@@ -580,13 +596,18 @@ model Attachment {
   createdAt    DateTime  @default(now())
 
   // New fields for Phase 4.x
-  workOrderId    String?
-  workOrder      WorkOrder?             @relation("WorkOrderAttachments", fields: [workOrderId], references: [id], onDelete: Restrict)
-  executionLogId String?
-  executionLog   WorkOrderExecutionLog? @relation("ExecutionLogAttachments", fields: [executionLogId], references: [id], onDelete: Restrict)
-  photoCategory  String? // BEFORE, DURING, AFTER, OTHER
+  workOrderId               String?
+  workOrder                 WorkOrder?               @relation("WorkOrderAttachments", fields: [workOrderId], references: [id], onDelete: Restrict)
+  executionLogId            String?
+  executionLog              WorkOrderExecutionLog?   @relation("ExecutionLogAttachments", fields: [executionLogId], references: [id], onDelete: Restrict)
+  maintenanceOrderId        String?
+  maintenanceOrder          MaintenanceOrder?        @relation("MaintenanceOrderAttachments", fields: [maintenanceOrderId], references: [id], onDelete: Restrict)
+  maintenanceExecutionLogId String?
+  maintenanceExecutionLog   MaintenanceExecutionLog? @relation("MaintenanceExecutionLogAttachments", fields: [maintenanceExecutionLogId], references: [id], onDelete: Restrict)
+  photoCategory             String? // BEFORE, DURING, AFTER, OTHER
 
   @@index([entityType, entityId])
+  @@index([maintenanceOrderId])
 }
 
 model ChecklistLibraryItem {
@@ -625,22 +646,26 @@ model ChecklistTemplateItem {
 }
 
 model ChecklistExecution {
-  id              String                    @id @default(uuid())
-  workOrderId     String
-  workOrder       WorkOrder                 @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
-  executedById    String?
-  executedBy      User?                     @relation("ExecutedByChecklists", fields: [executedById], references: [id], onDelete: SetNull)
-  cancelledById   String?
-  cancelledBy     User?                     @relation("CancelledByChecklists", fields: [cancelledById], references: [id], onDelete: SetNull)
-  cancelledAt     DateTime?
-  cancelReason    String?
-  startedAt       DateTime                  @default(now())
-  completedAt     DateTime?
-  templateVersion Int                       @default(1)
-  status          ChecklistExecutionStatus  @default(DRAFT)
-  result          ChecklistExecutionResult?
-  version         Int                       @default(1)
-  items           ChecklistExecutionItem[]
+  id                 String                    @id @default(uuid())
+  workOrderId        String?
+  workOrder          WorkOrder?                @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  maintenanceOrderId String?
+  maintenanceOrder   MaintenanceOrder?         @relation(fields: [maintenanceOrderId], references: [id], onDelete: Restrict)
+  executedById       String?
+  executedBy         User?                     @relation("ExecutedByChecklists", fields: [executedById], references: [id], onDelete: SetNull)
+  cancelledById      String?
+  cancelledBy        User?                     @relation("CancelledByChecklists", fields: [cancelledById], references: [id], onDelete: SetNull)
+  cancelledAt        DateTime?
+  cancelReason       String?
+  startedAt          DateTime                  @default(now())
+  completedAt        DateTime?
+  templateVersion    Int                       @default(1)
+  status             ChecklistExecutionStatus  @default(DRAFT)
+  result             ChecklistExecutionResult?
+  version            Int                       @default(1)
+  items              ChecklistExecutionItem[]
+
+  @@index([maintenanceOrderId])
 }
 
 model ChecklistExecutionItem {
@@ -875,8 +900,9 @@ model EquipmentFunctionalUnit {
   createdAt   DateTime               @default(now())
   updatedAt   DateTime               @updatedAt
 
-  requests   MaintenanceRequest[]
-  workOrders WorkOrder[]
+  requests          MaintenanceRequest[]
+  workOrders        WorkOrder[]
+  maintenanceOrders MaintenanceOrder[]
 
   @@index([equipmentId])
   @@index([libraryId])
@@ -1271,4 +1297,141 @@ model IncidentInitialAssessment {
   @@index([assessedAt])
   @@index([isWithinSla4h])
   @@index([assessorDepartment])
+}
+
+
+// =========================================================================
+// MODULE: PHIẾU BẢO TRÌ ĐỘC LẬP (PREVENTIVE / PERIODIC MAINTENANCE ORDERS)
+// Tách biệt hoàn toàn khỏi bảng WorkOrder (Phiếu sửa chữa sự cố)
+// =========================================================================
+
+model MaintenanceOrder {
+  id                    String                    @id @default(uuid())
+  orderCode             String                    @unique // PM-0001 (hoặc giữ WO-MS-xxxx cho dữ liệu cũ đã migrate)
+  equipmentId           String
+  equipment             Equipment                 @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  functionalUnitId      String?
+  functionalUnit        EquipmentFunctionalUnit?  @relation(fields: [functionalUnitId], references: [id], onDelete: SetNull)
+  scheduleId            String?
+  schedule              MaintenanceSchedule?      @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  scheduledDueDate      DateTime?
+  scheduledDueMeter     Float?
+  generationKey         String?                   @unique
+  maintenanceType       String                    @default("PREVENTIVE") // PREVENTIVE, INSPECTION, CALIBRATION, ADHOC
+  title                 String
+  description           String                    @db.Text
+  priority              String                    @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  status                String                    @default("PENDING") // PENDING, ASSIGNED, IN_PROGRESS, ON_HOLD, COMPLETED, INSPECTION, VERIFIED, CLOSED, CANCELLED
+  technicianName        String?
+  assignedTechnicianId  String?
+  assignedTechnician    User?                     @relation("MaintenanceOrderAssignedTechnician", fields: [assignedTechnicianId], references: [id], onDelete: Restrict)
+  assignedTechnicianIds Json?
+  supporterIds          Json?
+  watcherId             String?
+  watcher               User?                     @relation("MaintenanceOrderWatcher", fields: [watcherId], references: [id], onDelete: SetNull)
+  plannedStartDate      DateTime?
+  plannedEndDate        DateTime?
+  actualStartDate       DateTime?
+  actualEndDate         DateTime?
+  completedAt           DateTime?
+  verifiedAt            DateTime?
+  closedAt              DateTime?
+  summary               String?                   @db.Text // Kết quả / nội dung bảo trì tổng thể
+  recommendations       String?                   @db.Text // Khuyến nghị sau bảo trì
+  totalCost             Float                     @default(0)
+  actualHours           Float                     @default(0)
+  version               Int                       @default(1)
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+
+  items               MaintenanceOrderItem[]
+  transactions        InventoryTransaction[]
+  checklistExecutions ChecklistExecution[]
+  scheduleHistories   ScheduleHistory[]         @relation("ScheduleHistoryMaintenanceOrder")
+  executionLogs       MaintenanceExecutionLog[] @relation("MaintenanceOrderExecutionLogs")
+  attachments         Attachment[]              @relation("MaintenanceOrderAttachments")
+  workSessions        MaintenanceWorkSession[]
+
+  @@unique([scheduleId, scheduledDueDate])
+  @@index([scheduleId])
+  @@index([functionalUnitId])
+  @@index([status, createdAt])
+  @@index([equipmentId])
+  @@index([assignedTechnicianId])
+  @@index([priority])
+  @@index([createdAt])
+}
+
+model MaintenanceOrderItem {
+  id                 String                 @id @default(uuid())
+  maintenanceOrderId String
+  maintenanceOrder   MaintenanceOrder       @relation(fields: [maintenanceOrderId], references: [id], onDelete: Cascade)
+  inventoryItemId    String
+  inventoryItem      InventoryItem          @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  quantity           Int                    @default(1)
+  unitPrice          Float                  @default(0)
+  transactions       InventoryTransaction[]
+
+  @@index([maintenanceOrderId])
+  @@index([inventoryItemId])
+}
+
+model MaintenanceExecutionLog {
+  id                              String                    @id @default(uuid())
+  maintenanceOrderId              String
+  maintenanceOrder                MaintenanceOrder          @relation("MaintenanceOrderExecutionLogs", fields: [maintenanceOrderId], references: [id], onDelete: Restrict)
+  equipmentId                     String
+  equipment                       Equipment                 @relation("EquipmentMaintenanceExecutionLogs", fields: [equipmentId], references: [id], onDelete: Restrict)
+  performedById                   String
+  performedBy                     User                      @relation("UserMaintenanceExecutionLogs", fields: [performedById], references: [id], onDelete: Restrict)
+  performerUnitType               PerformerUnitType         @default(MAINTENANCE)
+  performerDepartmentId           String?
+  performerDepartmentCodeSnapshot String?
+  performerDepartmentNameSnapshot String?
+  actionType                      ExecutionLogActionType
+  content                         String                    @db.Text
+  result                          String?                   @db.Text
+  notes                           String?                   @db.Text
+  recordedAt                      DateTime                  @default(now())
+
+  pauseReason          String?
+  workDone             String?                   @db.Text
+  equipmentStatusAfter String?
+  testResult           String?                   @db.Text
+  conclusion           String?
+  recommendations      String?                   @db.Text
+
+  adjustedLogId    String?                   @unique
+  adjustedLog      MaintenanceExecutionLog?  @relation("MaintenanceExecutionLogAdjustments", fields: [adjustedLogId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  adjustments      MaintenanceExecutionLog?  @relation("MaintenanceExecutionLogAdjustments")
+  adjustmentReason String?
+
+  attachments Attachment[] @relation("MaintenanceExecutionLogAttachments")
+
+  @@index([maintenanceOrderId, recordedAt])
+  @@index([equipmentId])
+  @@index([performedById])
+}
+
+model MaintenanceWorkSession {
+  id                 String           @id @default(uuid())
+  maintenanceOrderId String
+  maintenanceOrder   MaintenanceOrder @relation(fields: [maintenanceOrderId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User             @relation("UserMaintenanceWorkSessions", fields: [userId], references: [id], onDelete: Restrict)
+  sessionIndex       Int              @default(1)
+  startedAt          DateTime
+  endedAt            DateTime?
+  durationMinutes    Int?
+  durationHours      Float?
+  taskContent        String?          @db.Text
+  resultNotes        String?          @db.Text
+  photos             String?          @db.LongText
+  materialsUsed      String?          @db.LongText
+  status             String           @default("IN_PROGRESS") // IN_PROGRESS, COMPLETED, AUTO_CLOSED
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([maintenanceOrderId, startedAt])
+  @@index([userId, status])
 }

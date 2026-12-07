@@ -9,6 +9,8 @@ const extraReferences = [
   ['FabricationOrder', 'acceptedById', false],
   ['WorkOrder', 'assignedTechnicianIds', true],
   ['WorkOrder', 'supporterIds', true],
+  ['MaintenanceOrder', 'assignedTechnicianIds', true],
+  ['MaintenanceOrder', 'supporterIds', true],
   ['FabricationOrder', 'supporterIds', true],
 ] as const;
 

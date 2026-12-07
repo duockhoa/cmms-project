@@ -27,12 +27,10 @@ export const WorkOrderStatusModal: React.FC<WorkOrderStatusModalProps> = ({
     title={`Tạm dừng phiếu: ${workOrder?.orderCode || ''}`}
     maxWidth="480px"
   >
-    <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <div>
-        <p style={{ fontSize: '14px', marginBottom: '8px', color: 'var(--text-primary)' }}>
-          Vui lòng cung cấp lý do tạm dừng thực hiện công việc bảo trì cho thiết bị <strong>{workOrder?.equipment?.name || '---'}</strong>:
-        </p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+        <label className="form-label">Lý do tạm dừng *</label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
           {pauseReasons.map((preset) => (
             <button
               key={preset}
@@ -63,10 +61,10 @@ export const WorkOrderStatusModal: React.FC<WorkOrderStatusModalProps> = ({
           autoFocus
         />
       </div>
-      <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
-        <button type="button" className="btn btn-secondary" disabled={submitting} onClick={onClose}>Hủy bỏ</button>
-        <button type="submit" className="btn btn-warning" disabled={submitting || !reason.trim()} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <Pause size={14} /> {submitting ? 'Đang cập nhật...' : 'Xác nhận tạm dừng'}
+      <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
+        <button type="button" className="btn btn-secondary" disabled={submitting} onClick={onClose}>Hủy</button>
+        <button type="submit" className="btn btn-warning" disabled={submitting || !reason.trim()}>
+          <Pause size={14} /> {submitting ? 'Đang lưu...' : 'Xác nhận'}
         </button>
       </div>
     </form>

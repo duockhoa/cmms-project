@@ -2071,16 +2071,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               )}
             </div>
 
-            <div className="modal-footer" style={{ padding: 0, marginTop: '16px', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setIsLogProgressModalOpen(false)}>Hủy</button>
               <button type="submit" className="btn btn-primary" disabled={saving || !progressContent.trim()}>
-                {saving ? (
-                  <Loader2 className="animate-spin" size={14} />
-                ) : mySession ? (
-                  "Lưu tiến độ & Kết thúc ca"
-                ) : (
-                  "Lưu vào nhật ký công việc"
-                )}
+                {saving ? <Loader2 className="animate-spin" size={14} /> : mySession ? 'Lưu & Chốt ca' : 'Lưu'}
               </button>
             </div>
           </form>
@@ -2181,10 +2175,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               </div>
             )}
 
-            <div className="modal-footer" style={{ padding: 0, marginTop: '16px', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setIsPauseModalOpen(false)}>Hủy</button>
               <button type="submit" className="btn btn-warning" disabled={saving}>
-                {saving ? <Loader2 className="animate-spin" size={14} /> : "Xác nhận tạm dừng"}
+                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
               </button>
             </div>
           </form>
@@ -2203,12 +2197,9 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <label className="form-label" style={{ marginBottom: 0, fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Users size={15} color="#2563eb" /> Nhân sự thực hiện (Có thể chọn nhiều người) *
+                  <Users size={15} color="#2563eb" /> Nhân sự thực hiện *
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
-                    Đã chọn: <strong style={{ color: '#2563eb' }}>{([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length}</strong> người
-                  </span>
                   {([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length > 0 && (
                     <button
                       type="button"
@@ -2219,7 +2210,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                         setNewSupporterIds([]);
                       }}
                     >
-                      Bỏ chọn tất cả
+                      Bỏ chọn ({([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length})
                     </button>
                   )}
                 </div>
@@ -2241,7 +2232,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               >
                 {([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length === 0 ? (
                   <span style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic', alignSelf: 'center' }}>
-                    Chưa chọn nhân sự nào — Vui lòng tick chọn ít nhất 1 người bên dưới
+                    Chưa chọn nhân sự
                   </span>
                 ) : (
                   [newPrimaryTechId, ...newSupporterIds].filter(Boolean).map((tId, idx) => {
@@ -2377,14 +2368,14 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             </div>
 
-            <div className="modal-footer" style={{ padding: 0, marginTop: '16px', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setIsReassignModalOpen(false)}>Hủy</button>
               <button
                 type="submit"
                 className="btn btn-primary"
                 disabled={saving || (!newPrimaryTechId && newSupporterIds.length === 0)}
               >
-                {saving ? <Loader2 className="animate-spin" size={14} /> : "Xác nhận phân công"}
+                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
               </button>
             </div>
           </form>
@@ -2396,121 +2387,121 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         <Modal
           isOpen={isAcceptanceModalOpen}
           onClose={() => setIsAcceptanceModalOpen(false)}
-          title={`Biên bản Nghiệm thu Bàn giao (Phân xưởng): ${job.orderCode}`}
-          maxWidth="620px"
+          title={`Nghiệm thu bàn giao: ${job.orderCode}`}
+          maxWidth="540px"
         >
-          <form onSubmit={handleWorkshopAcceptSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Tình trạng quy cách & kích thước bản vẽ *</label>
+          <form onSubmit={handleWorkshopAcceptSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" style={{ fontWeight: 600 }}>Quy cách & kích thước bản vẽ *</label>
               <select
                 className="form-select"
                 value={testRunResult}
                 onChange={(e) => setTestRunResult(e.target.value)}
               >
-                <option value="Đúng bản vẽ & quy cách kỹ thuật, dung sai chuẩn xác">Đúng bản vẽ & quy cách kỹ thuật, dung sai chuẩn xác</option>
-                <option value="Đạt tiêu chuẩn sử dụng thực tế, dung sai trong mức cho phép">Đạt tiêu chuẩn sử dụng thực tế, dung sai trong mức cho phép</option>
-                <option value="Đạt mức cơ bản, cần theo dõi thêm trong quá trình vận hành">Đạt mức cơ bản, cần theo dõi thêm trong quá trình vận hành</option>
+                <option value="Đúng bản vẽ & quy cách kỹ thuật, dung sai chuẩn xác">Đúng bản vẽ & dung sai chuẩn</option>
+                <option value="Đạt tiêu chuẩn sử dụng thực tế, dung sai trong mức cho phép">Đạt chuẩn sử dụng thực tế</option>
+                <option value="Đạt mức cơ bản, cần theo dõi thêm trong quá trình vận hành">Đạt cơ bản, cần theo dõi thêm</option>
               </select>
             </div>
 
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Tình trạng mài nhẵn bavia & vệ sinh 5S *</label>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" style={{ fontWeight: 600 }}>Mài nhẵn bavia & vệ sinh 5S *</label>
               <select
                 className="form-select"
                 value={cleanlinessResult}
                 onChange={(e) => setCleanlinessResult(e.target.value)}
               >
-                <option value="Bề mặt mài nhẵn bavia, đã xử lý sơn/chống rỉ, đạt tiêu chuẩn 5S">Bề mặt mài nhẵn bavia, đã xử lý sơn/chống rỉ, đạt tiêu chuẩn 5S</option>
-                <option value="Đã mài nhẵn sơ bộ, khu vực lắp đặt sạch sẽ không rơi vãi phôi thừa">Đã mài nhẵn sơ bộ, khu vực lắp đặt sạch sẽ không rơi vãi phôi thừa</option>
+                <option value="Bề mặt mài nhẵn bavia, đã xử lý sơn/chống rỉ, đạt tiêu chuẩn 5S">Mài nhẵn bavia, đạt chuẩn 5S</option>
+                <option value="Đã mài nhẵn sơ bộ, khu vực lắp đặt sạch sẽ không rơi vãi phôi thừa">Mài nhẵn sơ bộ, khu vực sạch</option>
               </select>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <div className="form-group">
+            <div className="grid-2" style={{ gap: '12px' }}>
+              <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label" style={{ fontWeight: 600 }}>Đánh giá xếp loại *</label>
                 <select
                   className="form-select"
                   value={acceptanceRating}
                   onChange={(e) => setAcceptanceRating(e.target.value)}
                 >
-                  <option value="EXCELLENT">⭐ Xuất sắc (Vượt tiến độ / Chuẩn xác cao)</option>
-                  <option value="GOOD">✅ Đạt chuẩn chất lượng kỹ thuật</option>
-                  <option value="ACCEPTABLE">🆗 Chấp nhận được (Cần lưu ý thêm)</option>
+                  <option value="EXCELLENT">⭐ Xuất sắc</option>
+                  <option value="GOOD">✅ Đạt chuẩn</option>
+                  <option value="ACCEPTABLE">🆗 Chấp nhận được</option>
                 </select>
               </div>
 
-              <div className="form-group">
-                <label className="form-label" style={{ fontWeight: 600 }}>Người đại diện tiếp nhận *</label>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label" style={{ fontWeight: 600 }}>Người tiếp nhận *</label>
                 <input
                   type="text"
                   className="form-input"
                   required
-                  placeholder="Nhập họ tên người nhận..."
+                  placeholder="Họ tên người nhận..."
                   value={acceptedByName}
                   onChange={(e) => setAcceptedByName(e.target.value)}
                 />
               </div>
             </div>
 
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Ý kiến / Nhận xét của bên tiếp nhận *</label>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" style={{ fontWeight: 600 }}>Nhận xét của bên tiếp nhận *</label>
               <textarea
                 className="form-input"
                 rows={3}
                 required
-                placeholder="Nhập ý kiến cụ thể từ bên tiếp nhận (VD: Đã lắp thử nghiệm vào dây chuyền, máy vận hành êm, chi tiết cơ khí khớp tốt...)"
+                placeholder="Nhập nhận xét nghiệm thu..."
                 value={workshopComment}
                 onChange={(e) => setWorkshopComment(e.target.value)}
               />
             </div>
 
-            <div className="modal-footer" style={{ padding: 0, marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <button 
-                type="button" 
+            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
+              <button type="button" className="btn btn-secondary" onClick={() => setIsAcceptanceModalOpen(false)}>
+                Hủy
+              </button>
+              <button
+                type="button"
                 className="btn btn-danger"
                 onClick={() => {
                   setIsAcceptanceModalOpen(false);
                   setIsRejectModalOpen(true);
                 }}
               >
-                Yêu cầu xử lý lại
+                Làm lại
               </button>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setIsAcceptanceModalOpen(false)}>Hủy</button>
-                <button type="submit" className="btn btn-success" disabled={saving}>
-                  {saving ? <Loader2 className="animate-spin" size={14} /> : "Xác nhận Nghiệm thu & Bàn giao"}
-                </button>
-              </div>
+              <button type="submit" className="btn btn-success" disabled={saving}>
+                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
+              </button>
             </div>
           </form>
         </Modal>
       )}
 
-      {/* 2. Modal Yêu cầu xử lý lại (Từ chối nghiệm thu) */}
+      {/* 2. Modal Yêu cầu xử lý lại */}
       {isRejectModalOpen && (
         <Modal
           isOpen={isRejectModalOpen}
           onClose={() => setIsRejectModalOpen(false)}
-          title="Yêu cầu xử lý lại (Từ chối nghiệm thu)"
-          maxWidth="540px"
+          title="Yêu cầu xử lý lại"
+          maxWidth="480px"
         >
-          <form onSubmit={handleRejectReworkSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 700, color: '#e11d48' }}>Lý do yêu cầu xử lý lại & Chỉ dẫn cụ thể *</label>
+          <form onSubmit={handleRejectReworkSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" style={{ fontWeight: 700, color: '#e11d48' }}>Lý do yêu cầu xử lý lại *</label>
               <textarea
                 className="form-input"
-                rows={4}
+                rows={3}
                 required
-                placeholder="Ghi rõ các lỗi cần khắc phục (VD: Kích thước thanh giằng bị lệch 3mm, mối hàn chân đế chưa ngấu, bavia chưa mài phẳng...)"
+                placeholder="Nhập lỗi cần khắc phục..."
                 value={reworkReason}
                 onChange={(e) => setReworkReason(e.target.value)}
               />
             </div>
 
-            <div className="modal-footer" style={{ padding: 0, marginTop: '16px', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setIsRejectModalOpen(false)}>Hủy</button>
               <button type="submit" className="btn btn-danger" disabled={saving || !reworkReason.trim()}>
-                {saving ? <Loader2 className="animate-spin" size={14} /> : "Xác nhận gửi yêu cầu xử lý lại"}
+                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
               </button>
             </div>
           </form>
