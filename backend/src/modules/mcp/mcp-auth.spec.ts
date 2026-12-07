@@ -2,7 +2,10 @@ import { ConfigService } from '@nestjs/config';
 import { UnauthorizedException } from '@nestjs/common';
 import { createHash } from 'crypto';
 import * as jwt from 'jsonwebtoken';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpController } from './mcp.controller';
+import { McpService } from './mcp.service';
 import { WellKnownController } from './well-known.controller';
 
 describe('MCP authorization uses managed QLTB sessions', () => {
@@ -82,5 +85,44 @@ describe('MCP authorization uses managed QLTB sessions', () => {
     expect(metadata.grant_types_supported).toEqual(['authorization_code']);
     expect(metadata.code_challenge_methods_supported).toEqual(['S256']);
     expect(controller.getOAuthDiscovery(request()).grant_types_supported).toEqual(['authorization_code']);
+  });
+});
+
+describe('MCP maintenance KPI', () => {
+  it.each([true, false])('honors maintenance permission (%s) and preserves repair totals', async canViewMaintenance => {
+    const prisma = {
+      equipment: { count: jest.fn().mockResolvedValue(2) },
+      workOrder: { count: jest.fn().mockResolvedValue(1), aggregate: jest.fn().mockResolvedValue({ _sum: { totalCost: 4, actualHours: 1 } }) },
+      maintenanceOrder: { count: jest.fn().mockResolvedValue(1), aggregate: jest.fn().mockResolvedValue({ _sum: { totalCost: 9, actualHours: 2 } }) },
+    };
+    const permissions = ['equipment:view', 'work_orders:view'];
+    if (canViewMaintenance) permissions.push('maintenance_orders:view');
+    const server = new McpService(prisma as any).createServerInstance({
+      id: 'operator', role: 'USER', department: 'QA', dataScopeOverride: 'DEPARTMENT',
+      customPermissions: JSON.stringify(permissions),
+    });
+    const client = new Client({ name: 'cmms-kpi-test', version: '1' });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    try {
+      await server.connect(serverTransport);
+      await client.connect(clientTransport);
+      const result = await client.callTool({ name: 'get_maintenance_kpis', arguments: {} });
+      expect(result.isError).not.toBe(true);
+      const [content] = result.content as { text: string }[];
+      const kpi = JSON.parse(content.text);
+      expect(kpi).toMatchObject({ completedWorkOrders: 1, repairCost: 4, totalCost: canViewMaintenance ? 13 : 4 });
+      if (canViewMaintenance) {
+        expect(kpi).toMatchObject({ completedMaintenanceOrders: 1, maintenanceCost: 9 });
+        expect(prisma.maintenanceOrder.count).toHaveBeenCalledWith(expect.objectContaining({
+          where: { AND: [{}, { OR: expect.arrayContaining([{ equipment: { department: { equals: 'QA' } } }]) }] },
+        }));
+      } else {
+        expect(kpi).not.toHaveProperty('maintenanceCost');
+        expect(prisma.maintenanceOrder.count).not.toHaveBeenCalled();
+      }
+    } finally {
+      await client.close();
+      await server.close();
+    }
   });
 });

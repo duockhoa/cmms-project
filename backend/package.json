@@ -7,7 +7,7 @@
     "build": "tsc",
     "start": "ts-node src/main.ts",
     "start:dev": "ts-node-dev --respawn --transpile-only src/main.ts",
-    "start:prod": "node dist/main.js",
+    "start:prod": "node dist/src/main.js",
     "db:push": "prisma db push",
     "db:migrate:rbac-scope": "ts-node prisma/migrate-rbac-data-scope.ts",
     "db:migrate:maintenance-orders": "ts-node prisma/migrate-separate-maintenance-orders.ts",
@@ -19,6 +19,7 @@
     "sessions:audit": "node --env-file=.env -r ts-node/register scripts/maintain-browser-sessions.ts --audit",
     "sessions:cleanup": "node --env-file=.env -r ts-node/register scripts/maintain-browser-sessions.ts --execute",
     "test:auth:mysql": "node --env-file=.env -r ts-node/register scripts/verify-browser-sessions-mysql.ts --isolated-local-test",
+    "test:release:mysql": "node --env-file=.env -r ts-node/register scripts/verify-mysql-release.ts --isolated-local-test",
     "test": "npx jest --runInBand"
   },
   "dependencies": {

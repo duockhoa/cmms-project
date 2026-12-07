@@ -1,7 +1,7 @@
 import * as passport from 'passport';
 import { WebSocketGateway, WebSocketServer, OnGatewayConnection, OnGatewayDisconnect } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { isGlobalAdmin, parseDepartmentList } from '../../common/utils/rbac.helper';
+import { getUserDepartments, isGlobalAdmin } from '../../common/utils/rbac.helper';
 import { browserOrigin, allowedBrowserOrigins } from '../../common/auth/browser-origin';
 import { UserConnectionsService } from './user-connections.service';
 
@@ -49,7 +49,7 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
 
       client.join(`user:${user.id}`);
       client.join(`role:${user.role}`);
-      for (const department of parseDepartmentList(user.managedDepartments || user.department)) {
+      for (const department of getUserDepartments(user)) {
         client.join(`dept:${department}`);
         if (user.role) {
           client.join(`role:${user.role}:dept:${department}`);
@@ -83,7 +83,7 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
         userAgent,
       })?.catch((err) => console.error('[UserConnections] Failed to record connection:', err?.message));
 
-      const signature = JSON.stringify([user.id, user.role, user.managedDepartments, user.department]);
+      const signature = JSON.stringify([user.id, user.role, getUserDepartments(user), isGlobalAdmin(user)]);
       let verifying = false;
       this.sessions.set(client.id, setInterval(async () => {
         if (verifying) return;
@@ -91,7 +91,7 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
         try {
           const latestCookie = typeof client.handshake.headers?.cookie === 'string' ? client.handshake.headers.cookie : cookieHeader;
           const current = await this.authenticateClient(activeToken || undefined, latestCookie || undefined);
-          if (JSON.stringify([current.id, current.role, current.managedDepartments, current.department]) !== signature) {
+          if (JSON.stringify([current.id, current.role, getUserDepartments(current), isGlobalAdmin(current)]) !== signature) {
             client.disconnect(true);
             return;
           }
@@ -131,24 +131,14 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
       this.server.to(`user:${userId}`).emit('notification', notification);
       return;
     }
-    if (role && department) {
-      this.server.to(`role:${role}:dept:${department}`).emit('notification', notification);
-      this.server.to('global:admins').emit('notification', notification);
+    if (!role && !department) {
+      this.server.to('global').emit('notification', notification);
       return;
     }
-    if (role) {
-      this.server.to(`role:${role}`).emit('notification', notification);
-      if (role !== 'ADMIN' && role !== 'SUPER_ADMIN') {
-        this.server.to('global:admins').emit('notification', notification);
-      }
-      return;
-    }
-    if (department) {
-      this.server.to(`dept:${department}`).emit('notification', notification);
-      this.server.to('global:admins').emit('notification', notification);
-      return;
-    }
-    this.server.to('global').emit('notification', notification);
+    const room = role
+      ? department ? `role:${role}:dept:${department}` : `role:${role}`
+      : `dept:${department}`;
+    this.server.to([room, 'global:admins']).emit('notification', notification);
   }
 
   broadcastDataChange(payload: {

@@ -8,9 +8,9 @@ describe('passport JWT identity boundary', () => {
   const jwt = new JwtService({ secret });
   let identities: any;
   const account = { id: 'local-b', hrmId: '1120', email: 'b@example.test', name: 'Outdated Name', role: 'USER', isActive: true };
-  const verify = (headers: any, url = '/api/v1/auth/me') => new Promise<any>((resolve, reject) => {
+  const verify = (headers: any, url = '/api/v1/auth/me', query = {}) => new Promise<any>((resolve, reject) => {
     passport.authenticate('jwt', { session: false }, (error: any, user: any) => error ? reject(error) : resolve(user))(
-      { headers, originalUrl: url } as any, {} as any, reject,
+      { headers, originalUrl: url, query } as any, {} as any, reject,
     );
   });
   beforeEach(() => {
@@ -45,6 +45,16 @@ describe('passport JWT identity boundary', () => {
     const a = jwt.sign({ sub: 'a' }), b = jwt.sign({ sub: 'b' });
     expect(await verify({ cookie: `accessToken=${a}; access_token=${b}` })).toBe(false);
     expect(identities.validateSession).not.toHaveBeenCalled();
+  });
+  it('does not fall back to a query token when cookies disagree', async () => {
+    const a = jwt.sign({ sub: 'a' }), b = jwt.sign({ sub: 'b' });
+    expect(await verify({ cookie: `accessToken=${a}; accessToken=${b}` }, '/api/v1/auth/me', { token: a })).toBe(false);
+    expect(identities.validateSession).not.toHaveBeenCalled();
+  });
+  it('uses the same cookie for JWT verification and HRM validation when a query token is present', async () => {
+    const a = jwt.sign({ sub: 'a' }), b = jwt.sign({ sub: 'b' });
+    expect((await verify({ cookie: `accessToken=${a}` }, '/api/v1/auth/me', { token: b })).id).toBe('local-b');
+    expect(identities.validateSession).toHaveBeenCalledWith(a, true);
   });
   it('accepts a consistent cookie pair and rechecks local inactivity', async () => {
     const token = jwt.sign({ sub: 'b' });

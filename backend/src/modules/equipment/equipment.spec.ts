@@ -2,21 +2,20 @@ const baseDbUrl = process.env.DATABASE_URL || "mysql://root:123456@localhost:330
 process.env.DATABASE_URL = baseDbUrl.includes('?')
   ? baseDbUrl.replace(/\/([^/?]+)\?/, '/dk_cmms_test_equipment?eq')
   : baseDbUrl.replace(/\/([^/]+)$/, '/dk_cmms_test_equipment');
+process.env.HRM_JWT_SECRET = 'equipment-integration-tests-only';
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../../app.module';
-import { PrismaService } from '../../prisma/prisma.service';
 import { execSync } from 'child_process';
-import * as fs from 'fs';
-import * as path from 'path';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+import { integrationIdentity } from '../../common/test-utils';
 
 jest.setTimeout(30000);
 
 describe('Equipment Module integration tests', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  const identity = integrationIdentity();
   
 
   beforeAll(async () => {
@@ -31,7 +30,7 @@ describe('Equipment Module integration tests', () => {
     app = nestApp;
     app.setGlobalPrefix('api/v1');
     await app.init();
-    prisma = app.get(PrismaService);
+    await identity.install(app, ['equipment:view', 'equipment:create', 'equipment:edit', 'equipment:delete']);
   });
 
   afterAll(async () => {
@@ -45,7 +44,7 @@ describe('Equipment Module integration tests', () => {
     // 1. Create equipment
     const createRes = await request(app.getHttpServer())
       .post('/api/v1/equipment')
-      .set('x-user-id', 'tech-user-id')
+      .set('Authorization', identity.authorization)
       .send({
         code: 'EQ-SPEC-001',
         name: 'Máy ép thủy lực Spec',
@@ -62,7 +61,7 @@ describe('Equipment Module integration tests', () => {
     // 2. Update equipment (expectedVersion is required)
     const updateRes = await request(app.getHttpServer())
       .patch(`/api/v1/equipment/${eqId}`)
-      .set('x-user-id', 'tech-user-id')
+      .set('Authorization', identity.authorization)
       .send({
         name: 'Máy ép thủy lực Spec (Updated)',
         expectedVersion: 1,
@@ -75,13 +74,13 @@ describe('Equipment Module integration tests', () => {
     // 3. Soft-delete equipment
     await request(app.getHttpServer())
       .delete(`/api/v1/equipment/${eqId}`)
-      .set('x-user-id', 'tech-user-id')
+      .set('Authorization', identity.authorization)
       .expect(204);
 
     // 4. Verify equipment is soft-deleted (not returned in list of active equipment)
     const listRes = await request(app.getHttpServer())
       .get('/api/v1/equipment')
-      .set('x-user-id', 'tech-user-id')
+      .set('Authorization', identity.authorization)
       .expect(200);
 
     const found = listRes.body.some((item: any) => item.id === eqId);

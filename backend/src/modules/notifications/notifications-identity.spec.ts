@@ -19,6 +19,26 @@ describe('notification identity', () => {
     await gateway.handleConnection(client);
     expect(client.join.mock.calls.map(([room]: any) => room)).toEqual(['user:verified-b', 'role:USER', 'dept:QA', 'role:USER:dept:QA', 'global']);
   });
+  it('joins both the primary and managed department rooms used by the notifications API', async () => {
+    (authenticate as jest.Mock).mockImplementation((_strategy, _options, callback) => () => callback(null, {
+      id: 'verified-b', role: 'MANAGER', department: 'QA', managedDepartments: '["Production","QA"]',
+    }));
+    await gateway.handleConnection(client);
+    expect(client.join.mock.calls.map(([room]: any) => room)).toEqual([
+      'user:verified-b', 'role:MANAGER', 'dept:QA', 'role:MANAGER:dept:QA',
+      'dept:Production', 'role:MANAGER:dept:Production', 'global',
+    ]);
+  });
+  it('sends role notices to administrators in one emission and keeps personal notices private', () => {
+    const emit = jest.fn();
+    const to = jest.fn().mockReturnValue({ emit });
+    gateway.server = { to } as any;
+    const notification = { id: 'notice' };
+    gateway.sendNotificationToRooms(null, 'ADMIN', null, notification);
+    gateway.sendNotificationToRooms('verified-b', 'ADMIN', 'QA', notification);
+    expect(to.mock.calls).toEqual([[['role:ADMIN', 'global:admins']], ['user:verified-b']]);
+    expect(emit.mock.calls).toEqual([['notification', notification], ['notification', notification]]);
+  });
   it('disconnects unauthenticated clients before joining any room', async () => {
     delete client.handshake.auth.token;
     await gateway.handleConnection(client);

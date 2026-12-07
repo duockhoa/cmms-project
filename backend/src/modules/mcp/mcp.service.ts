@@ -1,4 +1,5 @@
 import { scopedReader } from '../../common/auth/scoped-reader';
+import { hasPermission } from '../../common/utils/rbac.helper';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -446,19 +447,26 @@ export class McpService {
     // =========================================================================
     server.tool(
       'get_maintenance_kpis',
-      'Báo cáo KPIs tổng thể: số lượng máy sẵn sàng, tổng số phiếu sửa chữa, chi phí vật tư đã dùng.',
+      'Báo cáo số thiết bị sẵn sàng, số phiếu và chi phí của sửa chữa và bảo trì trong phạm vi được cấp quyền.',
       {},
       async () => {
-        const [totalEquipments, operationalEquipments, totalWorkOrders, completedWorkOrders] = await Promise.all([
+        const completed = { status: { in: ['COMPLETED', 'VERIFIED', 'CLOSED'] } };
+        const sums = { _sum: { totalCost: true, actualHours: true } };
+        const hasMaintenanceAccess = hasPermission(actor, 'maintenance_orders:view');
+        const [totalEquipments, operationalEquipments, totalWorkOrders, completedWorkOrders, repairTotals, maintenance] = await Promise.all([
           db.equipment.count({ where: { isActive: true } }),
           db.equipment.count({ where: { isActive: true, status: 'OPERATIONAL' } }),
           db.workOrder.count(),
-          db.workOrder.count({ where: { status: { in: ['COMPLETED', 'VERIFIED', 'CLOSED'] } } }),
+          db.workOrder.count({ where: completed }),
+          db.workOrder.aggregate(sums),
+          hasMaintenanceAccess ? Promise.all([
+            db.maintenanceOrder.count(),
+            db.maintenanceOrder.count({ where: completed }),
+            db.maintenanceOrder.aggregate(sums),
+          ]) : undefined,
         ]);
-
-        const costAgg = await db.workOrder.aggregate({
-          _sum: { totalCost: true, actualHours: true },
-        });
+        const repairCost = repairTotals._sum.totalCost || 0;
+        const maintenanceCost = maintenance ? maintenance[2]._sum.totalCost || 0 : undefined;
 
         return {
           content: [
@@ -474,8 +482,14 @@ export class McpService {
                   completedWorkOrders,
                   workOrderCompletionRate:
                     totalWorkOrders > 0 ? ((completedWorkOrders / totalWorkOrders) * 100).toFixed(1) + '%' : '0%',
-                  totalMaintenanceCost: costAgg._sum.totalCost || 0,
-                  totalHours: costAgg._sum.actualHours || 0,
+                  totalMaintenanceOrders: maintenance?.[0],
+                  completedMaintenanceOrders: maintenance?.[1],
+                  repairCost,
+                  maintenanceCost,
+                  totalCost: repairCost + (maintenanceCost ?? 0),
+                  totalMaintenanceCost: repairCost,
+                  totalHours: repairTotals._sum.actualHours || 0,
+                  maintenanceHours: maintenance ? maintenance[2]._sum.actualHours || 0 : undefined,
                 },
                 null,
                 2,

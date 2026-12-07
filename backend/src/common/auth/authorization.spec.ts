@@ -84,22 +84,38 @@ describe('machine credential isolation', () => {
 });
 
 describe('resource scope and native MCP', () => {
-  const actor = { id: 'u', role: 'USER', department: 'QA', isActive: true, customPermissions: '["equipment:view"]' };
+  const actor = { id: 'u', role: 'USER', department: 'QA', isActive: true, customPermissions: '["equipment:view"]', dataScopeOverride: 'DEPARTMENT' };
+  const equipmentScope = { OR: [{ department: { in: ['QA'] } }, { department: null }] };
   it('denies foreign equipment and creation outside known departments', async () => {
     const prisma: any = { equipment: { findFirst: jest.fn().mockResolvedValue(null) } };
     const resources = new ResourceAccessService(prisma);
     await expect(resources.assertRequest('EquipmentController', { user: actor, params: { id: 'foreign' } })).rejects.toMatchObject({ status: 403 });
-    expect(prisma.equipment.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { AND: [{ id: 'foreign' }, { department: { in: ['QA'] } }] } }));
+    expect(prisma.equipment.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { AND: [{ id: 'foreign' }, equipmentScope] } }));
+    await expect(resources.assertRequest('EquipmentController', { user: actor, body: { department: 'Production' } })).rejects.toMatchObject({ status: 403 });
     await expect(resources.assertRequest('EquipmentController', { user: { ...actor, department: null }, body: { department: 'QA' } })).rejects.toMatchObject({ status: 403 });
+    await expect(resources.assertRequest('EquipmentController', { user: actor, body: { department: 'QA' } })).resolves.toBeUndefined();
   });
   it('filters MCP query scope, strips unauthorized relations and forbids SQL and writes', async () => {
     const prisma: any = { equipment: { findFirst: jest.fn().mockResolvedValue(null) } };
     const db = scopedReader(prisma, actor);
     await db.equipment.findUnique({ where: { id: 'eq' }, include: { requests: true } });
-    expect(prisma.equipment.findFirst).toHaveBeenCalledWith({ where: { AND: [{ id: 'eq' }, { department: { in: ['QA'] } }] }, include: { requests: false } });
+    expect(prisma.equipment.findFirst).toHaveBeenCalledWith({ where: { AND: [{ id: 'eq' }, equipmentScope] }, include: { requests: false } });
     expect(() => db.maintenanceRequest.findMany()).toThrow();
     expect(() => db.equipment.delete({ where: { id: 'eq' } })).toThrow();
     expect(() => db.$queryRawUnsafe('SELECT * FROM User')).toThrow();
+  });
+  it('does not inherit unrestricted equipment access when explicit department scope has no departments', async () => {
+    const prisma: any = { equipment: { findMany: jest.fn().mockResolvedValue([]) } };
+    await scopedReader(prisma, { ...actor, department: null }).equipment.findMany();
+    expect(prisma.equipment.findMany).toHaveBeenCalledWith({ where: { AND: [{}, { id: { in: [] } }] } });
+  });
+  it('checks the equipment scope when details are requested by a printed code', async () => {
+    const prisma: any = { equipment: { findFirst: jest.fn().mockResolvedValue({ id: 'machine' }) } };
+    const resources = new ResourceAccessService(prisma);
+    await resources.assertRequest('EquipmentController', { user: actor, params: { id: 'eq-1' } }, 'findOne');
+    expect(prisma.equipment.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { AND: [{ OR: expect.arrayContaining([{ code: 'EQ-1' }]) }, equipmentScope] },
+    }));
   });
   it('rechecks mutated session grants instead of keeping old privileges', () => {
     const principal = { ...actor };

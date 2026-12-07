@@ -34,7 +34,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     if (policy.any?.length && !policy.any.some(permission => hasPermission(request.user, permission))) {
       throw new ForbiddenException('Permission denied.');
     }
-    if (request.user.kind !== 'machine') await this.resources.assertRequest(context.getClass().name, request);
+    if (request.user.kind !== 'machine') await this.resources.assertRequest(context.getClass().name, request, context.getHandler().name);
     request[AUTHENTICATED_REQUEST] = true;
     return true;
   }

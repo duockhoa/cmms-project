@@ -6,6 +6,19 @@ import {
   UserWithPermissions,
 } from '../utils/rbac.helper';
 
+export function equipmentIdentifierWhere(identifier: string) {
+  return {
+    OR: [
+      { id: identifier },
+      { code: identifier },
+      { oldCode: identifier },
+      { accountingCode: identifier },
+      { code: identifier.toUpperCase() },
+      { oldCode: identifier.toUpperCase() },
+    ],
+  };
+}
+
 export function equipmentScope(actor?: UserWithPermissions | null): any {
   if (!actor || isGlobalAdmin(actor)) {
     return {};
@@ -17,7 +30,9 @@ export function equipmentScope(actor?: UserWithPermissions | null): any {
   }
   if (explicitScope === 'DEPARTMENT' || explicitScope === 'OWN') {
     const departments = getUserDepartments(actor);
-    return departments.length ? { OR: [{ department: { in: departments } }, { department: null }] } : {};
+    return departments.length
+      ? { OR: [{ department: { in: departments } }, { department: null }] }
+      : { id: { in: [] } };
   }
 
   // Legacy fallback when no explicit dataScope is configured on the role/user

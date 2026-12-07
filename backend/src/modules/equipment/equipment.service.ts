@@ -1,4 +1,4 @@
-import { equipmentScope } from '../../common/auth/resource-scope';
+import { equipmentIdentifierWhere, equipmentScope } from '../../common/auth/resource-scope';
 import { Injectable, NotFoundException, ConflictException, BadRequestException, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UpdateEquipmentDto } from './dto/equipment.dto';
@@ -226,18 +226,10 @@ export class EquipmentService implements OnModuleInit {
     });
   }
 
-  async findOne(idOrCode: string) {
+  async findOne(idOrCode: string, actor?: any) {
+    const identity = equipmentIdentifierWhere(idOrCode);
     const item = await this.prisma.equipment.findFirst({
-      where: {
-        OR: [
-          { id: idOrCode },
-          { code: idOrCode },
-          { oldCode: idOrCode },
-          { accountingCode: idOrCode },
-          { code: idOrCode.toUpperCase() },
-          { oldCode: idOrCode.toUpperCase() },
-        ],
-      },
+      where: actor ? { AND: [identity, equipmentScope(actor)] } : identity,
       include: {
         requests: { orderBy: { createdAt: 'desc' }, take: 10 },
         workOrders: { orderBy: { createdAt: 'desc' }, take: 10, include: { items: { include: { inventoryItem: true } } } },

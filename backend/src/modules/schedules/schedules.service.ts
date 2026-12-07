@@ -5,6 +5,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -26,7 +27,10 @@ import { EquipmentStatusService } from '../equipment/equipment-status.service';
 import { isGlobalAdmin, hasPermission } from '../../common/utils/rbac.helper';
 
 @Injectable()
-export class SchedulesService implements OnModuleInit {
+export class SchedulesService implements OnModuleInit, OnModuleDestroy {
+  private bootScan?: ReturnType<typeof setImmediate>;
+  private periodicScan?: ReturnType<typeof setInterval>;
+
   constructor(
     private prisma: PrismaService,
     private eventEmitter: EventEmitter2,
@@ -36,7 +40,7 @@ export class SchedulesService implements OnModuleInit {
   async onModuleInit() {
     if (process.env.NODE_ENV === 'development' && process.env.LOCAL_REVIEW_MODE === 'true') return;
     // Non-blocking boot-time scan for due maintenance schedules
-    setImmediate(async () => {
+    this.bootScan = setImmediate(async () => {
       try {
         const summary = await this.processDueSchedules();
         if (summary.generated > 0) {
@@ -49,7 +53,7 @@ export class SchedulesService implements OnModuleInit {
 
     // Periodic background check every 6 hours
     const SIX_HOURS = 6 * 60 * 60 * 1000;
-    setInterval(async () => {
+    this.periodicScan = setInterval(async () => {
       try {
         const summary = await this.processDueSchedules();
         if (summary.generated > 0) {
@@ -59,6 +63,11 @@ export class SchedulesService implements OnModuleInit {
         console.warn(`[AutoScheduler] Periodic scan error: ${err.message}`);
       }
     }, SIX_HOURS);
+  }
+
+  onModuleDestroy() {
+    if (this.bootScan) clearImmediate(this.bootScan);
+    if (this.periodicScan) clearInterval(this.periodicScan);
   }
 
   private async validateActedBy(tx: any, actedById?: string) {
