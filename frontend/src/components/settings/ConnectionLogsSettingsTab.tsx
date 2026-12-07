@@ -315,7 +315,7 @@ export const ConnectionLogsSettingsTab: React.FC = () => {
             width: '38px',
             height: '38px',
             borderRadius: '50%',
-            backgroundColor: '#f1f5f9',
+            backgroundColor: 'var(--bg-hover)',
             color: '#64748b',
             display: 'flex',
             alignItems: 'center',
@@ -484,7 +484,7 @@ export const ConnectionLogsSettingsTab: React.FC = () => {
                           borderRadius: '20px',
                           fontSize: '12.5px',
                           fontWeight: 500,
-                          backgroundColor: '#f1f5f9',
+                          backgroundColor: 'var(--bg-hover)',
                           color: '#64748b',
                         }}>
                           <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#94a3b8' }}></span>

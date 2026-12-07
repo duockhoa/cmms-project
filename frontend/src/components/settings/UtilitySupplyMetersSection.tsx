@@ -56,7 +56,7 @@ export const UtilitySupplyMetersSection: React.FC<UtilitySupplyMetersSectionProp
             <div>Đang tải chỉ số đầu kỳ nguồn tổng cấp...</div>
           </div>
         ) : supplyMeters.length === 0 ? (
-          <div style={{ padding: '16px', backgroundColor: '#f8fafc', borderRadius: '8px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
+          <div style={{ padding: '16px', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '13px' }}>
             Chưa có đồng hồ nào được đánh dấu là nguồn tổng cấp.
           </div>
         ) : (
@@ -70,7 +70,7 @@ export const UtilitySupplyMetersSection: React.FC<UtilitySupplyMetersSectionProp
                 <div
                   key={meter.pointId}
                   style={{
-                    backgroundColor: '#ffffff',
+                    backgroundColor: 'var(--bg-card)',
                     border: `1.5px solid ${isElectric ? '#fde68a' : '#bfdbfe'}`,
                     borderLeft: `5px solid ${isElectric ? '#f59e0b' : '#3b82f6'}`,
                     borderRadius: '10px',
@@ -114,7 +114,7 @@ export const UtilitySupplyMetersSection: React.FC<UtilitySupplyMetersSectionProp
                     {/* Hộp Thông tin mốc chu kỳ tính toán */}
                     <div
                       style={{
-                        backgroundColor: '#f8fafc',
+                        backgroundColor: 'var(--bg-secondary)',
                         border: '1px solid #e2e8f0',
                         borderRadius: '6px',
                         padding: '10px 12px',

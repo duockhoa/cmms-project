@@ -584,7 +584,7 @@ export const MailSettingsTab: React.FC = () => {
             fontWeight: 600,
             padding: '4px 11px',
             borderRadius: '999px',
-            backgroundColor: '#f1f5f9',
+            backgroundColor: 'var(--bg-hover)',
             color: '#475569',
             border: '1px solid #cbd5e1',
           }}
@@ -770,7 +770,7 @@ export const MailSettingsTab: React.FC = () => {
               padding: '16px 18px',
               borderRadius: '8px',
               border: '1px solid var(--border-color, #e2e8f0)',
-              backgroundColor: '#f8fafc',
+              backgroundColor: 'var(--bg-secondary)',
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
               gap: '14px',
@@ -1078,7 +1078,7 @@ export const MailSettingsTab: React.FC = () => {
             style={{
               padding: '18px 20px',
               borderRadius: '8px',
-              backgroundColor: '#f8fafc',
+              backgroundColor: 'var(--bg-secondary)',
               border: '1px solid #cbd5e1',
               borderLeft: '4px solid #0284c7',
             }}
@@ -1132,7 +1132,7 @@ export const MailSettingsTab: React.FC = () => {
               padding: '20px',
               borderRadius: '8px',
               border: '1px solid var(--border-color, #e2e8f0)',
-              backgroundColor: '#f8fafc',
+              backgroundColor: 'var(--bg-secondary)',
             }}
           >
             <h4 style={{ margin: '0 0 14px 0', fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
@@ -1219,7 +1219,7 @@ export const MailSettingsTab: React.FC = () => {
                 <div
                   style={{
                     padding: '12px 16px',
-                    backgroundColor: '#f8fafc',
+                    backgroundColor: 'var(--bg-secondary)',
                     borderBottom: '1px solid var(--border-color, #e2e8f0)',
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -1348,7 +1348,7 @@ export const MailSettingsTab: React.FC = () => {
                               marginTop: '12px',
                               padding: '12px 14px',
                               borderRadius: '6px',
-                              backgroundColor: '#f8fafc',
+                              backgroundColor: 'var(--bg-secondary)',
                               border: '1px solid #e2e8f0',
                               display: 'grid',
                               gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
@@ -1373,7 +1373,7 @@ export const MailSettingsTab: React.FC = () => {
                                   overflowY: 'auto',
                                   border: '1px solid #e2e8f0',
                                   borderRadius: '6px',
-                                  backgroundColor: '#ffffff',
+                                  backgroundColor: 'var(--bg-card)',
                                   padding: '4px',
                                 }}
                               >
@@ -1474,7 +1474,7 @@ export const MailSettingsTab: React.FC = () => {
               marginBottom: '16px',
             }}
           >
-            <div style={{ padding: '12px 14px', borderRadius: '8px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
+            <div style={{ padding: '12px 14px', borderRadius: '8px', backgroundColor: 'var(--bg-secondary)', border: '1px solid #e2e8f0' }}>
               <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>Tổng tài khoản</div>
               <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>{userStats.total}</div>
             </div>

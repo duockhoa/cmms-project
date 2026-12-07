@@ -489,7 +489,7 @@ export const RolesSettingsTab: React.FC = () => {
             </div>
 
             {/* RIGHT DETAIL PANE: Chi tiết từng quyền */}
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#ffffff' }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: 'var(--bg-card)' }}>
               {selectedModuleId === 'all' ? (
                 // View all modules
                 <div style={{ flex: 1, overflowY: 'auto', padding: '14px' }}>
@@ -541,7 +541,7 @@ export const RolesSettingsTab: React.FC = () => {
                             display: 'grid', 
                             gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', 
                             gap: '8px',
-                            backgroundColor: '#ffffff'
+                            backgroundColor: 'var(--bg-card)'
                           }}>
                             {m.permissions.map(p => {
                               const checked = form.permissions.includes(p.code);

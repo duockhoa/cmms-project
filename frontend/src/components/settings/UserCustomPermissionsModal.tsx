@@ -387,7 +387,7 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
             </div>
           </div>
 
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#ffffff' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: 'var(--bg-card)' }}>
             {selectedModuleId === 'all' ? (
               <div style={{ flex: 1, overflowY: 'auto', padding: '14px' }}>
                 <div style={{ marginBottom: '12px', paddingBottom: '10px', borderBottom: '1px solid var(--border-color)' }}>
@@ -447,7 +447,7 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
                           display: 'grid', 
                           gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', 
                           gap: '8px',
-                          backgroundColor: '#ffffff'
+                          backgroundColor: 'var(--bg-card)'
                         }}>
                           {m.permissions.map(p => {
                             const isInherited = rolePermissions.includes(p.code);

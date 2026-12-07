@@ -15,6 +15,7 @@ import { Modal } from '../common/Modal';
 import { CameraCaptureModal } from '../common/CameraCaptureModal';
 import { DetailViewSkeleton } from '../common/Skeleton';
 import { FabricationProgressLogTable } from './FabricationProgressLogTable';
+import { Button } from '../ui/button';
 
 // Reusable Circular Action Button (CMMS Standard)
 const ActionButton = ({ onClick, disabled, icon: Icon, label, color }: any) => (
@@ -22,42 +23,15 @@ const ActionButton = ({ onClick, disabled, icon: Icon, label, color }: any) => (
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="action-button-item"
-    style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: '8px',
-      background: 'none',
-      border: 'none',
-      cursor: disabled ? 'not-allowed' : 'pointer',
-      opacity: disabled ? 0.5 : 1,
-    }}
+    className="action-button-item group flex flex-col items-center gap-2 border-0 bg-transparent transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
   >
     <div
-      className="action-grid-btn"
-      style={{
-        borderRadius: '50%',
-        backgroundColor: color,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: '#fff',
-        boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
-      }}
+      className="action-grid-btn flex items-center justify-center rounded-full text-white shadow-sm transition-transform group-hover:scale-105 group-disabled:scale-100"
+      style={{ backgroundColor: color }}
     >
       <Icon size={24} />
     </div>
-    <span
-      style={{
-        fontSize: '12px',
-        fontWeight: 600,
-        color: 'var(--text-primary)',
-        textAlign: 'center',
-        lineHeight: '1.3',
-        maxWidth: '110px',
-      }}
-    >
+    <span className="max-w-[110px] text-center text-xs font-semibold leading-tight text-foreground">
       {label}
     </span>
   </button>
@@ -1124,130 +1098,80 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
       />
 
       {/* Title Bar (Synchronized with WorkOrderDetailView) */}
-      <div
-        className="no-print fabrication-detail-header"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '16px 24px',
-          borderBottom: '1px solid var(--border-color)',
-          backgroundColor: 'var(--bg-card)',
-          gap: '12px',
-        }}
-      >
-        <div className="fabrication-detail-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+      <div className="no-print fabrication-detail-header flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-6">
+        <div className="fabrication-detail-header-left flex min-w-0 items-center gap-2.5">
           {onClose && (
-            <button
+            <Button
               type="button"
-              className="btn btn-secondary btn-sm"
+              variant="outline"
+              size="sm"
               onClick={onClose}
               title="Quay lại danh sách phiếu"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '6px 10px',
-                fontWeight: 600,
-                flexShrink: 0,
-              }}
+              className="shrink-0 gap-1 font-semibold"
             >
-              <ArrowLeft size={16} /> <span>Trở về</span>
-            </button>
+              <ArrowLeft className="h-4 w-4" /> <span>Trở về</span>
+            </Button>
           )}
-          <h2 className="fabrication-detail-header-title" style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#1e3a8a' }}>
-            {job.title} <span style={{ color: 'var(--text-muted)' }}>- {job.orderCode}</span>
+          <h2 className="fabrication-detail-header-title m-0 truncate text-base font-bold text-primary sm:text-lg">
+            {job.title} <span className="font-medium text-muted-foreground">- {job.orderCode}</span>
           </h2>
         </div>
 
-        <div className="fabrication-detail-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="fabrication-detail-header-actions flex items-center gap-2">
           {canDelete && (
-            <button
+            <Button
               type="button"
-              className="btn btn-secondary btn-sm"
+              variant="outline"
+              size="sm"
               onClick={handleDeleteJob}
               disabled={deleting || saving}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                fontSize: '12px',
-                color: '#ef4444',
-                borderColor: '#fca5a5',
-                backgroundColor: '#fef2f2',
-                fontWeight: 600,
-              }}
+              className="gap-1 border-destructive/40 bg-destructive/5 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
               title="Xóa phiếu gia công này"
             >
-              <Trash2 size={13} /> {deleting ? 'Đang xóa...' : 'Xóa phiếu'}
-            </button>
+              <Trash2 className="h-3.5 w-3.5" /> {deleting ? 'Đang xóa...' : 'Xóa phiếu'}
+            </Button>
           )}
 
-          <button
+          <Button
             type="button"
-            className="btn btn-secondary btn-sm"
+            variant="outline"
+            size="sm"
             onClick={handlePrint}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
+            className="gap-1 text-xs"
           >
-            <Printer size={13} /> In phiếu
-          </button>
+            <Printer className="h-3.5 w-3.5" /> In phiếu
+          </Button>
 
-          <button
+          <Button
             type="button"
-            className="btn btn-primary btn-sm"
+            size="sm"
             onClick={() => handleSave()}
             disabled={saving || deleting}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: 600 }}
+            className="gap-1 text-xs font-semibold"
           >
-            <Save size={13} /> {saving ? 'Đang lưu...' : 'Lưu'}
-          </button>
+            <Save className="h-3.5 w-3.5" /> {saving ? 'Đang lưu...' : 'Lưu'}
+          </Button>
 
           {onClose && (
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               onClick={onClose}
-              className="btn-icon"
               title="Đóng chi tiết"
-              style={{
-                marginLeft: '4px',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--text-secondary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '4px',
-              }}
+              className="h-8 w-8 text-muted-foreground hover:text-foreground"
             >
-              <XOctagon size={20} />
-            </button>
+              <XOctagon className="h-5 w-5" />
+            </Button>
           )}
         </div>
       </div>
 
       {/* Main Scrollable Detail Container */}
-      <div
-        className="work-order-detail-container"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '24px',
-          flex: 1,
-          padding: '24px',
-          overflowY: 'auto',
-        }}
-      >
+      <div className="work-order-detail-container flex flex-1 flex-col gap-5 overflow-y-auto p-4 sm:gap-6 sm:p-6">
         {/* TOP HEADER CARD - ACTION GRID (Identical to WorkOrder Header) */}
-        <div
-          className="card no-print fabrication-action-card"
-          style={{
-            padding: '24px',
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-          }}
-        >
-          <h3 className="fabrication-action-title" style={{ fontSize: '18px', fontWeight: 800, color: '#1e3a8a', textAlign: 'center', marginBottom: '24px' }}>
+        <div className="no-print fabrication-action-card rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <h3 className="fabrication-action-title mb-5 text-center text-base font-extrabold text-primary sm:text-lg">
             {job.title} - {job.orderCode}
           </h3>
 

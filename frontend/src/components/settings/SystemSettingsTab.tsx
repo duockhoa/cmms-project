@@ -367,7 +367,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
                           style={{
                             padding: '14px 16px',
                             borderRadius: '8px',
-                            backgroundColor: '#f8fafc',
+                            backgroundColor: 'var(--bg-secondary)',
                             border: `1px solid ${isElec ? '#fde68a' : '#bfdbfe'}`,
                             borderLeft: `4px solid ${isElec ? '#f59e0b' : '#3b82f6'}`,
                           }}
@@ -519,7 +519,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
                 style={{
                   padding: '16px 18px',
                   borderRadius: '8px',
-                  backgroundColor: '#f8fafc',
+                  backgroundColor: 'var(--bg-secondary)',
                   border: '1px solid #e2e8f0',
                   borderLeft: '4px solid #0284c7',
                 }}

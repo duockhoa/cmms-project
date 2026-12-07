@@ -103,7 +103,7 @@ export const UtilitySettingsControls: React.FC<UtilitySettingsControlsProps> = (
 
       <div
         style={{
-          backgroundColor: '#f8fafc',
+          backgroundColor: 'var(--bg-secondary)',
           border: '1.5px solid #e2e8f0',
           borderRadius: '10px',
           padding: '16px 20px',

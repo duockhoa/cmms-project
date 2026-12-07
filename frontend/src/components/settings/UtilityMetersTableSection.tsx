@@ -135,10 +135,10 @@ export const UtilityMetersTableSection: React.FC<UtilityMetersTableSectionProps>
         </div>
 
         {/* Bảng danh sách */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', overflowX: 'auto' }}>
+        <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px', overflowX: 'auto' }}>
           <table className="table" style={{ margin: 0, width: '100%', fontSize: '12.5px' }}>
             <thead>
-              <tr style={{ backgroundColor: '#f8fafc', color: '#475569', textAlign: 'left' }}>
+              <tr style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-secondary)', textAlign: 'left' }}>
                 <th style={{ width: '120px', padding: '10px 12px' }}>Mã đồng hồ</th>
                 <th style={{ minWidth: '170px', padding: '10px 12px' }}>Tên điểm đo & Vị trí</th>
                 <th style={{ width: '110px', padding: '10px 12px' }}>Loại & Đơn vị</th>
@@ -290,7 +290,7 @@ export const UtilityMetersTableSection: React.FC<UtilityMetersTableSectionProps>
                             fontWeight: 700,
                             color: '#047857',
                             borderColor: !isNaN(cNum) && cNum !== meter.lastReadingValue ? '#10b981' : '#bbf7d0',
-                            backgroundColor: '#ffffff',
+                            backgroundColor: 'var(--bg-card)',
                           }}
                           value={edit.currentValue}
                           onChange={(e) => handleCurrentValueChange(meter.pointId, e.target.value)}
