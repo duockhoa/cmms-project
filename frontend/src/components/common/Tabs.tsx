@@ -1,5 +1,6 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export interface TabItem {
   key: string;
@@ -31,70 +32,24 @@ export const Tabs: React.FC<TabsProps> = ({
   className = '',
   style = {},
 }) => {
+  const isVertical = orientation === 'vertical';
+
   return (
     <div
-      className={`tabs-nav-container tabs-${variant} ${className}`}
       role="tablist"
-      style={{
-        display: 'flex',
-        flexDirection: orientation === 'vertical' ? 'column' : 'row',
-        alignItems: orientation === 'vertical' ? 'stretch' : 'center',
-        gap: variant === 'segmented' ? '4px' : '8px',
-        overflowX: orientation === 'horizontal' ? 'auto' : undefined,
-        whiteSpace: orientation === 'horizontal' ? 'nowrap' : undefined,
-        scrollbarWidth: 'none',
-        msOverflowStyle: 'none',
-        borderBottom: variant === 'underline' ? '1px solid var(--border-color)' : undefined,
-        backgroundColor: variant === 'segmented' ? 'var(--bg-secondary)' : undefined,
-        padding: variant === 'segmented' ? '4px' : '0 0 2px 0',
-        borderRadius: variant === 'segmented' ? '8px' : undefined,
-        ...style,
-      }}
+      style={style}
+      className={cn(
+        'tabs-nav-container flex',
+        isVertical ? 'flex-col items-stretch gap-1' : 'flex-row items-center overflow-x-auto whitespace-nowrap',
+        variant === 'underline' && !isVertical && 'border-b border-border gap-1 pb-0',
+        variant === 'segmented' && 'rounded-lg bg-muted p-1 gap-1',
+        variant === 'pills' && 'gap-1.5',
+        className,
+      )}
     >
       {items.map((tab) => {
         const isActive = tab.key === activeKey;
         const Icon = tab.icon;
-
-        let buttonStyle: React.CSSProperties = {
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: variant === 'underline' ? '10px 16px' : '8px 14px',
-          fontSize: '14px',
-          fontWeight: isActive ? 600 : 500,
-          borderRadius: variant === 'pills' ? '20px' : variant === 'segmented' ? '6px' : '0',
-          border: 'none',
-          cursor: tab.disabled ? 'not-allowed' : 'pointer',
-          opacity: tab.disabled ? 0.5 : 1,
-          transition: 'all 0.2s ease',
-          outline: 'none',
-          position: 'relative',
-          width: orientation === 'vertical' ? '100%' : undefined,
-          textAlign: 'left',
-        };
-
-        if (variant === 'underline') {
-          buttonStyle = {
-            ...buttonStyle,
-            background: 'transparent',
-            color: isActive ? 'var(--accent-primary)' : 'var(--text-secondary)',
-            borderBottom: isActive ? '2px solid var(--accent-primary)' : '2px solid transparent',
-            marginBottom: '-1px',
-          };
-        } else if (variant === 'pills') {
-          buttonStyle = {
-            ...buttonStyle,
-            background: isActive ? 'var(--accent-primary)' : 'var(--bg-secondary)',
-            color: isActive ? '#ffffff' : 'var(--text-secondary)',
-          };
-        } else if (variant === 'segmented') {
-          buttonStyle = {
-            ...buttonStyle,
-            background: isActive ? 'var(--bg-primary)' : 'transparent',
-            color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-            boxShadow: isActive ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-          };
-        }
 
         return (
           <button
@@ -102,31 +57,51 @@ export const Tabs: React.FC<TabsProps> = ({
             type="button"
             disabled={tab.disabled}
             onClick={() => !tab.disabled && onChange(tab.key)}
-            style={buttonStyle}
-            className={`tab-btn ${isActive ? 'active' : ''}`}
             role="tab"
             aria-selected={isActive}
+            className={cn(
+              'inline-flex items-center gap-2 text-[13px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 cursor-pointer border-0',
+              isVertical && 'w-full justify-start text-left',
+              variant === 'underline' && [
+                'px-3.5 py-2.5 bg-transparent border-b-2 -mb-px rounded-none',
+                isActive
+                  ? 'border-primary text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border',
+              ],
+              variant === 'segmented' && [
+                'px-3 py-1.5 rounded-md',
+                isActive
+                  ? 'bg-card text-foreground shadow-xs'
+                  : 'bg-transparent text-muted-foreground hover:text-foreground',
+              ],
+              variant === 'pills' && [
+                'px-3.5 py-1.5 rounded-full',
+                isActive
+                  ? 'bg-primary text-primary-foreground shadow-xs'
+                  : 'bg-muted text-muted-foreground hover:text-foreground',
+              ],
+            )}
           >
-            {Icon && <Icon size={16} />}
-            <span style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            {Icon && <Icon size={15} className="shrink-0" />}
+            <span className="flex flex-col overflow-hidden">
               <span className={tab.shortLabel ? 'tab-label-full' : undefined}>{tab.label}</span>
               {tab.shortLabel && <span className="tab-label-short">{tab.shortLabel}</span>}
               {tab.description && (
-                <span style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '1px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <span className="text-[11px] font-normal text-muted-foreground truncate mt-0.5">
                   {tab.description}
                 </span>
               )}
             </span>
             {tab.count !== undefined && (
               <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '2px 6px',
-                  borderRadius: '10px',
-                  backgroundColor: tab.badgeColor || (isActive && variant === 'pills' ? 'rgba(255,255,255,0.25)' : 'var(--bg-tertiary, #e2e8f0)'),
-                  color: isActive && variant === 'pills' ? '#ffffff' : 'var(--text-primary)',
-                }}
+                style={tab.badgeColor ? { backgroundColor: tab.badgeColor, color: '#fff' } : undefined}
+                className={cn(
+                  'ml-1 inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-bold leading-none',
+                  !tab.badgeColor &&
+                    (isActive && variant === 'pills'
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
+                      : 'bg-muted text-foreground'),
+                )}
               >
                 {tab.count}
               </span>

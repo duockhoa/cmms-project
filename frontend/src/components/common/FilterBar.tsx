@@ -1,5 +1,8 @@
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 export interface FilterBarProps {
   children: React.ReactNode;
@@ -20,44 +23,40 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   className = '',
   card = true,
 }) => {
-  const containerClasses = [
-    card ? 'card mb-4' : '',
-    'filter-bar-responsive',
-    className,
-  ].filter(Boolean).join(' ');
-
-  return (
-    <div className={containerClasses}>
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', flex: 1 }}>
+  const inner = (
+    <>
+      <div className="flex flex-1 flex-wrap items-center gap-2.5">
         {children}
 
         {onReset && hasActiveFilters && (
-          <button
+          <Button
             type="button"
-            className="btn btn-secondary"
+            variant="outline"
+            size="sm"
             onClick={onReset}
-            style={{
-              padding: '7px 12px',
-              fontSize: '12px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              color: 'var(--text-secondary)',
-              borderColor: 'var(--border-color)',
-            }}
             title="Xóa tất cả bộ lọc hiện tại về mặc định"
           >
             <RotateCcw size={13} />
             <span>{resetLabel}</span>
-          </button>
+          </Button>
         )}
       </div>
 
       {extraActions && (
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginLeft: 'auto', flexWrap: 'wrap' }}>
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
           {extraActions}
         </div>
       )}
-    </div>
+    </>
   );
+
+  if (card) {
+    return (
+      <Card className={cn('filter-bar-responsive mb-4 p-3.5', className)}>
+        {inner}
+      </Card>
+    );
+  }
+
+  return <div className={cn('filter-bar-responsive', className)}>{inner}</div>;
 };

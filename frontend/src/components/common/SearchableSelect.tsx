@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Search, X, ChevronDown, Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export function removeVietnameseTones(str: string): string {
   if (!str) return '';
@@ -40,7 +41,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   options,
   value,
   onChange,
-  placeholder = '🔍 Tìm kiếm hoặc chọn...',
+  placeholder = 'Tìm kiếm hoặc chọn...',
   disabled = false,
   className = '',
   compact = false,
@@ -55,19 +56,17 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Selected Option
-  const selectedOption = useMemo(() => {
-    return options.find((opt) => opt.value === value);
-  }, [options, value]);
+  const selectedOption = useMemo(
+    () => options.find((opt) => opt.value === value),
+    [options, value],
+  );
 
-  // Đồng bộ inputText với selectedOption khi không đang gõ
   useEffect(() => {
     if (!isTyping) {
       setInputText(selectedOption ? selectedOption.label : '');
     }
   }, [selectedOption, isTyping]);
 
-  // Click outside to close
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -80,7 +79,6 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [selectedOption]);
 
-  // Filtered options with Vietnamese accent-insensitive matching
   const filteredOptions = useMemo(() => {
     if (!isTyping || !inputText.trim()) return options;
     const cleanQuery = removeVietnameseTones(inputText.trim());
@@ -97,7 +95,6 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     if (disabled) return;
     setIsOpen(true);
     setIsTyping(true);
-    // Khi click vào để tìm lại, bôi đen text hiện tại để dễ gõ đè
     inputRef.current?.select();
   };
 
@@ -125,51 +122,24 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   };
 
   return (
-    <div
-      ref={containerRef}
-      className={`searchable-select-container ${className}`}
-      style={{ position: 'relative', width: '100%' }}
-    >
-      {/* Direct Input Trigger */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          position: 'relative',
-          width: '100%',
-        }}
-      >
-        <Search
-          size={14}
-          style={{
-            position: 'absolute',
-            left: '8px',
-            color: '#94a3b8',
-            pointerEvents: 'none',
-          }}
-        />
+    <div ref={containerRef} className={cn('searchable-select-container relative w-full', className)}>
+      <div className="relative flex w-full items-center">
+        <Search size={14} className="pointer-events-none absolute left-3 text-muted-foreground" />
 
         <input
           ref={inputRef}
           type="text"
-          className="form-input"
           disabled={disabled}
           value={inputText}
           onChange={handleInputChange}
           onFocus={handleInputFocus}
           placeholder={placeholder}
-          style={{
-            height: compact ? '34px' : '38px',
-            fontSize: compact ? '12.5px' : '13px',
-            paddingLeft: '28px',
-            paddingRight: clearable && selectedOption ? '48px' : '28px',
-            backgroundColor: disabled ? '#f8fafc' : '#ffffff',
-            borderColor: isOpen ? '#2563eb' : '#cbd5e1',
-            boxShadow: isOpen ? '0 0 0 2px rgba(37,99,235,0.18)' : 'none',
-            fontWeight: selectedOption && !isTyping ? 600 : 400,
-            color: selectedOption && !isTyping ? '#1e293b' : '#334155',
-            cursor: disabled ? 'not-allowed' : 'text',
-          }}
+          className={cn(
+            'flex w-full rounded-md border border-input bg-card pl-8 text-base md:text-sm text-foreground shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+            compact ? 'h-8 text-xs' : 'h-9',
+            clearable && selectedOption ? 'pr-12' : 'pr-8',
+            selectedOption && !isTyping && 'font-semibold',
+          )}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               setIsOpen(false);
@@ -186,29 +156,12 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
           }}
         />
 
-        {/* Right Action Icons */}
-        <div
-          style={{
-            position: 'absolute',
-            right: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '3px',
-          }}
-        >
+        <div className="absolute right-2 flex items-center gap-1">
           {clearable && selectedOption && !disabled && (
             <button
               type="button"
               onClick={handleClear}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                padding: '2px',
-                display: 'flex',
-                color: '#94a3b8',
-                borderRadius: '50%',
-              }}
+              className="flex items-center justify-center rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer border-0 bg-transparent"
               title="Xóa lựa chọn"
             >
               <X size={14} />
@@ -219,82 +172,43 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             size={14}
             onClick={() => {
               if (!disabled) {
-                if (isOpen) {
-                  setIsOpen(false);
-                } else {
-                  inputRef.current?.focus();
-                }
+                if (isOpen) setIsOpen(false);
+                else inputRef.current?.focus();
               }
             }}
-            style={{
-              color: '#94a3b8',
-              cursor: 'pointer',
-              transform: isOpen ? 'rotate(180deg)' : 'none',
-              transition: 'transform 0.15s ease',
-            }}
+            className={cn(
+              'cursor-pointer text-muted-foreground transition-transform duration-150',
+              isOpen && 'rotate-180',
+            )}
           />
         </div>
       </div>
 
-      {/* Hidden input for HTML5 required form validation */}
       {required && (
         <input
           type="text"
           value={value}
           required
           onChange={() => {}}
-          style={{ position: 'absolute', opacity: 0, pointerEvents: 'none', width: 0, height: 0 }}
+          className="pointer-events-none absolute h-0 w-0 opacity-0"
         />
       )}
 
-      {/* Floating Dropdown List */}
       {isOpen && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 4px)',
-            left: 0,
-            right: 0,
-            width: '100%',
-            zIndex: 99999,
-            backgroundColor: '#ffffff',
-            borderRadius: '8px',
-            border: '1px solid #cbd5e1',
-            boxShadow: '0 12px 30px rgba(0,0,0,0.22), 0 4px 10px rgba(0,0,0,0.1)',
-            overflow: 'hidden',
-            maxHeight: '260px',
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
-          {/* Header count info */}
-          <div
-            style={{
-              padding: '6px 12px',
-              backgroundColor: '#f8fafc',
-              borderBottom: '1px solid #f1f5f9',
-              fontSize: '11.5px',
-              color: '#64748b',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
+        <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-[1060] flex max-h-64 w-full flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl">
+          <div className="flex items-center justify-between border-b border-border bg-muted/50 px-3 py-1.5 text-[11.5px] text-muted-foreground">
             <span>
               {filteredOptions.length > 0
-                ? `Tìm thấy ${filteredOptions.length} kết quả`
+                ? `${filteredOptions.length} kết quả`
                 : 'Không có kết quả'}
             </span>
-            {isTyping && inputText && (
-              <span style={{ fontStyle: 'italic' }}>Từ khóa: "{inputText}"</span>
-            )}
+            {isTyping && inputText && <span className="italic truncate max-w-[140px]">"{inputText}"</span>}
           </div>
 
-          {/* Options List */}
-          <div style={{ overflowY: 'auto', flex: 1, maxHeight: '220px' }}>
+          <div className="flex-1 overflow-y-auto p-1 max-h-52">
             {filteredOptions.length === 0 ? (
-              <div style={{ padding: '20px 16px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>
-                {emptyText || 'Không tìm thấy kết quả nào phù hợp với từ khóa'}
+              <div className="px-4 py-5 text-center text-xs text-muted-foreground">
+                {emptyText || 'Không tìm thấy kết quả phù hợp'}
               </div>
             ) : (
               filteredOptions.map((opt) => {
@@ -303,59 +217,37 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                   <div
                     key={opt.value}
                     onMouseDown={(e) => {
-                      // Dùng onMouseDown thay vì onClick để trigger trước khi input onBlur
                       e.preventDefault();
                       handleSelect(opt);
                     }}
-                    style={{
-                      padding: '8px 12px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      cursor: opt.disabled ? 'not-allowed' : 'pointer',
-                      opacity: opt.disabled ? 0.6 : 1,
-                      backgroundColor: isSelected ? '#eff6ff' : 'transparent',
-                      borderBottom: '1px solid #f8fafc',
-                      transition: 'background-color 0.1s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isSelected && !opt.disabled) e.currentTarget.style.backgroundColor = '#f8fafc';
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isSelected && !opt.disabled) e.currentTarget.style.backgroundColor = 'transparent';
-                    }}
+                    className={cn(
+                      'flex items-center justify-between rounded-md px-2.5 py-2 text-xs transition-colors',
+                      opt.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-accent hover:text-accent-foreground',
+                      isSelected && 'bg-accent/70 font-semibold',
+                    )}
                   >
                     {renderOption ? (
                       renderOption(opt)
                     ) : (
-                      <div style={{ flex: 1, overflow: 'hidden' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontWeight: isSelected ? 700 : 600, fontSize: '12.5px', color: '#1e293b' }}>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={cn('text-foreground', isSelected ? 'font-bold' : 'font-medium')}>
                             {opt.label}
                           </span>
                           {opt.tag && (
-                            <span
-                              style={{
-                                fontSize: '11px',
-                                padding: '1px 6px',
-                                borderRadius: '4px',
-                                backgroundColor: opt.tagColor || '#eff6ff',
-                                color: '#1d4ed8',
-                                fontWeight: 600,
-                              }}
-                            >
+                            <span className="rounded bg-blue-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
                               {opt.tag}
                             </span>
                           )}
                         </div>
                         {opt.subLabel && (
-                          <div style={{ fontSize: '11px', color: '#64748b', marginTop: '1px' }}>
+                          <div className="mt-0.5 text-[11px] text-muted-foreground truncate">
                             {opt.subLabel}
                           </div>
                         )}
                       </div>
                     )}
-                    {isSelected && <Check size={14} color="#2563eb" style={{ flexShrink: 0, marginLeft: '6px' }} />}
+                    {isSelected && <Check size={14} className="ml-2 shrink-0 text-blue-600" />}
                   </div>
                 );
               })

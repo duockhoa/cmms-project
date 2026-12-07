@@ -1,5 +1,6 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 
 interface StatCardProps {
   title: string;
@@ -9,21 +10,26 @@ interface StatCardProps {
   color?: string;
 }
 
-export const StatCard: React.FC<StatCardProps> = ({ title, value, subtext, icon: Icon, color = 'var(--accent-primary)' }) => {
+export const StatCard: React.FC<StatCardProps> = ({
+  title,
+  value,
+  subtext,
+  icon: Icon,
+  color = 'var(--accent-primary)',
+}) => {
   return (
-    <div className="card flex-between">
-      <div>
-        <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>{title}</span>
-        <h3 style={{ fontSize: '26px', fontWeight: 800, marginTop: '4px', color: 'var(--text-primary)' }}>{value}</h3>
-        {subtext && <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>{subtext}</p>}
+    <Card className="p-4 flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <span className="text-xs font-semibold text-muted-foreground block">{title}</span>
+        <h3 className="text-2xl font-bold tracking-tight text-foreground mt-1 m-0">{value}</h3>
+        {subtext && <p className="text-xs text-muted-foreground mt-1 m-0">{subtext}</p>}
       </div>
-      <div style={{
-        width: '48px', height: '48px', borderRadius: '12px',
-        backgroundColor: `${color}18`, display: 'flex',
-        alignItems: 'center', justifyContent: 'center', color: color
-      }}>
-        <Icon size={24} />
+      <div
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+        style={{ backgroundColor: `${color}18`, color }}
+      >
+        <Icon size={22} />
       </div>
-    </div>
+    </Card>
   );
 };

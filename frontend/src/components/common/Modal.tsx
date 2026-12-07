@@ -1,5 +1,18 @@
-import React, { useEffect, useId } from 'react';
+import React from 'react';
 import { X } from 'lucide-react';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from '@/components/ui/drawer';
 
 interface ModalProps {
   isOpen: boolean;
@@ -10,57 +23,50 @@ interface ModalProps {
 }
 
 export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, maxWidth }) => {
-  const titleId = useId();
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose]);
+  const isDesktop = useMediaQuery('(min-width: 768px)');
 
   if (!isOpen) return null;
 
+  if (isDesktop) {
+    return (
+      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent
+          style={maxWidth ? { maxWidth } : { maxWidth: '620px' }}
+          className="p-0 gap-0 overflow-hidden"
+          aria-describedby={undefined}
+        >
+          <DialogHeader className="px-5 py-4 border-b border-border pr-12">
+            <DialogTitle>{title}</DialogTitle>
+          </DialogHeader>
+          <div className="modal-body max-h-[calc(90vh-64px)] overflow-y-auto px-5 py-4">
+            {children}
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   return (
-    <div
-      className="modal-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      onClick={onClose}
-    >
-      <div
-        className="modal-content"
-        style={maxWidth ? { maxWidth } : undefined}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="modal-header">
-          <h3 id={titleId} className="modal-title">
-            {title}
-          </h3>
+    <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DrawerContent aria-describedby={undefined}>
+        <DrawerHeader className="relative flex flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
+          <DrawerTitle className="pr-8 text-[15.5px]">{title}</DrawerTitle>
           <button
             type="button"
             aria-label="Đóng"
             onClick={onClose}
-            className="modal-close-btn"
+            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer border-0 bg-transparent"
           >
-            <X size={20} />
+            <X className="h-4 w-4" />
           </button>
+        </DrawerHeader>
+        <div
+          data-vaul-no-drag
+          className="modal-body overflow-y-auto px-4 pt-4 pb-6 max-h-[calc(92dvh-64px)]"
+        >
+          {children}
         </div>
-        <div className="modal-body">{children}</div>
-      </div>
-    </div>
+      </DrawerContent>
+    </Drawer>
   );
 };

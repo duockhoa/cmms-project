@@ -4,6 +4,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { HeaderSearch } from './HeaderSearch';
 import { NotificationDropdown } from './NotificationDropdown';
 import { UserCard } from './UserCard';
+import { Button } from '@/components/ui/button';
 
 interface NavbarProps {
   theme: string;
@@ -15,125 +16,54 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, setTheme, toggleSidebar }
   const { user: currentUser } = usePermissions();
 
   return (
-    <header
-      className="top-navbar"
-      style={{
-        height: '60px',
-        padding: '0 16px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: 'var(--bg-secondary, #ffffff)',
-        borderBottom: '1px solid var(--border-color, #e2e8f0)',
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 50,
-      }}
-    >
-      {/* Left side: Hamburger toggle + Logo + Title */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <button
+    <header className="top-navbar fixed inset-x-0 top-0 z-50 flex h-[60px] items-center justify-between border-b border-border bg-card/95 backdrop-blur-md px-3 sm:px-5">
+      <div className="flex items-center gap-2.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
           onClick={toggleSidebar}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: 'var(--text-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '6px',
-            borderRadius: '6px',
-            transition: 'background 0.15s ease',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-hover, #f1f5f9)')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           title="Thu gọn / Mở rộng Menu"
+          className="h-9 w-9"
         >
-          <Menu size={20} />
-        </button>
+          <Menu size={19} />
+        </Button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div className="flex items-center gap-3">
           <img
             src="/dkpharmalogo.png"
             alt="Logo"
-            style={{
-              height: '36px',
-              width: 'auto',
-              objectFit: 'contain',
-              display: 'block',
-            }}
+            className="h-8 sm:h-9 w-auto object-contain block"
           />
 
-          <div
-            className="navbar-brand-divider"
-            style={{
-              height: '22px',
-              width: '1px',
-              backgroundColor: 'var(--border-color, #e2e8f0)',
-            }}
-          />
+          <div className="hidden md:block h-5 w-px bg-border" />
 
-          <h1
-            className="navbar-app-title"
-            style={{
-              fontSize: '16.5px',
-              fontWeight: 700,
-              color: 'var(--text-primary, #0f172a)',
-              letterSpacing: '0.4px',
-              margin: 0,
-              textTransform: 'uppercase',
-              whiteSpace: 'nowrap',
-            }}
-          >
+          <h1 className="hidden md:block text-[15.5px] font-bold tracking-wide text-foreground uppercase whitespace-nowrap m-0">
             QUẢN LÝ THIẾT BỊ
           </h1>
         </div>
       </div>
 
-      {/* Right side: Search, Notification, Theme toggle, UserCard */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <div className="navbar-search-wrapper">
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="hidden sm:block">
           <HeaderSearch />
         </div>
 
         <NotificationDropdown currentUser={currentUser} />
 
-        <button
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          className="btn btn-secondary btn-sm navbar-theme-btn"
-          style={{
-            width: '36px',
-            height: '36px',
-            borderRadius: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 0,
-            border: '1px solid var(--border-color, #e2e8f0)',
-          }}
           title="Chuyển chế độ Sáng / Tối"
+          className="h-9 w-9"
         >
           {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
+        </Button>
 
         <UserCard user={currentUser} />
       </div>
-
-      <style>{`
-        @media (max-width: 768px) {
-          .navbar-app-title, .navbar-brand-divider {
-            display: none !important;
-          }
-        }
-        @media (max-width: 640px) {
-          .navbar-search-wrapper, .navbar-user-text {
-            display: none !important;
-          }
-        }
-      `}</style>
     </header>
   );
 };

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { useExportExcel, ExportCsvOptions } from '../../hooks/useExportExcel';
+import { Button } from '@/components/ui/button';
 
 export interface ExportButtonProps {
   onExport: () => Promise<ExportCsvOptions | Blob | string | void> | ExportCsvOptions | Blob | string | void;
@@ -15,7 +16,7 @@ export interface ExportButtonProps {
 
 export const ExportButton: React.FC<ExportButtonProps> = ({
   onExport,
-  label = 'Xuất CSV / Excel',
+  label = 'Xuất Excel',
   filename,
   variant = 'secondary',
   disabled = false,
@@ -25,30 +26,18 @@ export const ExportButton: React.FC<ExportButtonProps> = ({
 }) => {
   const { isExporting, exportData } = useExportExcel();
 
-  const handleClick = () => {
-    exportData(onExport, filename);
-  };
-
   return (
-    <button
+    <Button
       type="button"
-      className={`btn btn-${variant} ${className}`.trim()}
-      onClick={handleClick}
+      variant={variant === 'primary' ? 'default' : 'outline'}
+      className={className}
+      onClick={() => exportData(onExport, filename)}
       disabled={disabled || isExporting}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '6px',
-        ...style,
-      }}
+      style={style}
       title={label}
     >
-      {isExporting ? (
-        <Loader2 size={14} className="animate-spin" />
-      ) : (
-        icon || <Download size={14} />
-      )}
+      {isExporting ? <Loader2 size={14} className="animate-spin" /> : icon || <Download size={14} />}
       <span>{isExporting ? 'Đang xuất...' : label}</span>
-    </button>
+    </Button>
   );
 };

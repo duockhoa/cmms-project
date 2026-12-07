@@ -1,53 +1,53 @@
 import React from 'react';
+import { Badge, type BadgeProps as ShadcnBadgeProps } from '@/components/ui/badge';
 
 interface BadgeProps {
   status: string;
 }
 
 export const StatusBadge: React.FC<BadgeProps> = ({ status }) => {
-  const getBadgeStyle = (st: string) => {
+  const getBadgeConfig = (st: string): { variant: ShadcnBadgeProps['variant']; text: string } => {
     switch (st) {
-      case 'OPERATIONAL': return { className: 'badge-success', text: 'Hoạt động tốt' };
-      case 'UNDER_MAINTENANCE': return { className: 'badge-warning', text: 'Đang bảo trì' };
-      case 'INCIDENT': return { className: 'badge-danger', text: 'Sự cố / Hỏng' };
-      case 'DISCOMMISSIONED': return { className: 'badge-neutral', text: 'Ngừng sử dụng' };
+      case 'OPERATIONAL': return { variant: 'success', text: 'Hoạt động tốt' };
+      case 'UNDER_MAINTENANCE': return { variant: 'warning', text: 'Đang bảo trì' };
+      case 'INCIDENT': return { variant: 'destructive', text: 'Sự cố / Hỏng' };
+      case 'DISCOMMISSIONED': return { variant: 'secondary', text: 'Ngừng sử dụng' };
 
-      case 'PENDING': return { className: 'badge-warning', text: 'Chờ xử lý' };
-      case 'APPROVED': return { className: 'badge-info', text: 'Đã duyệt' };
-      case 'REJECTED': return { className: 'badge-neutral', text: 'Từ chối' };
-      case 'RETURNED': return { className: 'badge-warning', text: 'Trả lại' };
+      case 'PENDING': return { variant: 'warning', text: 'Chờ xử lý' };
+      case 'APPROVED': return { variant: 'info', text: 'Đã duyệt' };
+      case 'REJECTED': return { variant: 'secondary', text: 'Từ chối' };
+      case 'RETURNED': return { variant: 'warning', text: 'Trả lại' };
 
-      case 'DRAFT': return { className: 'badge-neutral', text: 'Bản nháp' };
-      case 'ASSIGNED': return { className: 'badge-info', text: 'Đã phân công' };
-      case 'IN_PROGRESS': return { className: 'badge-info', text: 'Đang thực hiện' };
-      case 'ON_HOLD': return { className: 'badge-warning', text: 'Tạm dừng' };
-      case 'COMPLETED': return { className: 'badge-info', text: 'Chờ xưởng nghiệm thu' };
-      case 'INSPECTION': return { className: 'badge-warning', text: 'Chờ QA nghiệm thu' };
-      case 'VERIFIED': return { className: 'badge-success', text: 'Đã nghiệm thu (QA)' };
-      case 'RESOLVED': return { className: 'badge-success', text: 'Đã xử lý' };
-      case 'CLOSED': return { className: 'badge-neutral', text: 'Đã đóng' };
-      case 'CANCELLED': return { className: 'badge-neutral', text: 'Đã hủy' };
+      case 'DRAFT': return { variant: 'secondary', text: 'Bản nháp' };
+      case 'ASSIGNED': return { variant: 'info', text: 'Đã phân công' };
+      case 'IN_PROGRESS': return { variant: 'info', text: 'Đang thực hiện' };
+      case 'ON_HOLD': return { variant: 'warning', text: 'Tạm dừng' };
+      case 'COMPLETED': return { variant: 'info', text: 'Chờ xưởng nghiệm thu' };
+      case 'INSPECTION': return { variant: 'warning', text: 'Chờ QA nghiệm thu' };
+      case 'VERIFIED': return { variant: 'success', text: 'Đã nghiệm thu (QA)' };
+      case 'RESOLVED': return { variant: 'success', text: 'Đã xử lý' };
+      case 'CLOSED': return { variant: 'secondary', text: 'Đã đóng' };
+      case 'CANCELLED': return { variant: 'secondary', text: 'Đã hủy' };
 
-      case 'ACTIVE': return { className: 'badge-success', text: 'Hoạt động' };
-      case 'INACTIVE': return { className: 'badge-danger', text: 'Ngừng hoạt động' };
+      case 'ACTIVE': return { variant: 'success', text: 'Hoạt động' };
+      case 'INACTIVE': return { variant: 'destructive', text: 'Ngừng hoạt động' };
 
-      case 'BUG': return { className: 'badge-danger', text: 'Báo lỗi' };
-      case 'FEATURE': return { className: 'badge-info', text: 'Tính năng mới' };
-      case 'IMPROVEMENT': return { className: 'badge-warning', text: 'Cải tiến' };
-      case 'OTHER': return { className: 'badge-neutral', text: 'Khác' };
+      case 'BUG': return { variant: 'destructive', text: 'Báo lỗi' };
+      case 'FEATURE': return { variant: 'info', text: 'Tính năng mới' };
+      case 'IMPROVEMENT': return { variant: 'warning', text: 'Cải tiến' };
+      case 'OTHER': return { variant: 'secondary', text: 'Khác' };
 
-      case 'URGENT': return { className: 'badge-danger', text: 'Khẩn cấp' };
-      case 'HIGH': return { className: 'badge-warning', text: 'Cao' };
-      case 'MEDIUM': return { className: 'badge-info', text: 'Trung bình' };
-      case 'LOW': return { className: 'badge-neutral', text: 'Thấp' };
+      case 'URGENT': return { variant: 'destructive', text: 'Khẩn cấp' };
+      case 'HIGH': return { variant: 'warning', text: 'Cao' };
+      case 'MEDIUM': return { variant: 'info', text: 'Trung bình' };
+      case 'LOW': return { variant: 'secondary', text: 'Thấp' };
 
-      default: return { className: 'badge-neutral', text: st };
+      default: return { variant: 'secondary', text: st };
     }
   };
 
-  const { className, text } = getBadgeStyle(status);
-
-  return <span className={`badge ${className}`}>{text}</span>;
+  const { variant, text } = getBadgeConfig(status);
+  return <Badge variant={variant}>{text}</Badge>;
 };
 
 interface PriorityBadgeProps {
@@ -56,38 +56,28 @@ interface PriorityBadgeProps {
 }
 
 export const PriorityBadge: React.FC<PriorityBadgeProps> = ({ priority, showIcon = true }) => {
-  const getStyle = (p: string) => {
+  const getStyle = (p: string): { variant: ShadcnBadgeProps['variant']; text: string; dotClass: string } => {
     switch (p?.toUpperCase()) {
       case 'URGENT':
-        return { className: 'badge-danger', text: 'Khẩn cấp', dotColor: '#ef4444' };
+        return { variant: 'destructive', text: 'Khẩn cấp', dotClass: 'bg-red-500' };
       case 'HIGH':
-        return { className: 'badge-warning', text: 'Cao', dotColor: '#f97316' };
+        return { variant: 'warning', text: 'Cao', dotClass: 'bg-amber-500' };
       case 'MEDIUM':
-        return { className: 'badge-info', text: 'Trung bình', dotColor: '#3b82f6' };
+        return { variant: 'info', text: 'Trung bình', dotClass: 'bg-sky-500' };
       case 'LOW':
-        return { className: 'badge-neutral', text: 'Thấp', dotColor: '#94a3b8' };
+        return { variant: 'secondary', text: 'Thấp', dotClass: 'bg-slate-400' };
       default:
-        return { className: 'badge-neutral', text: p || 'Thường', dotColor: '#94a3b8' };
+        return { variant: 'secondary', text: p || 'Thường', dotClass: 'bg-slate-400' };
     }
   };
 
-  const { className, text, dotColor } = getStyle(priority);
+  const { variant, text, dotClass } = getStyle(priority);
 
   return (
-    <span className={`badge ${className}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-      {showIcon && (
-        <span
-          style={{
-            width: '6px',
-            height: '6px',
-            borderRadius: '50%',
-            backgroundColor: dotColor,
-            display: 'inline-block',
-          }}
-        />
-      )}
+    <Badge variant={variant} className="gap-1.5">
+      {showIcon && <span className={`h-1.5 w-1.5 rounded-full inline-block ${dotClass}`} />}
       {text}
-    </span>
+    </Badge>
   );
 };
 
@@ -112,5 +102,5 @@ export const FrequencyBadge: React.FC<FrequencyBadgeProps> = ({ frequency, inter
     }
   };
 
-  return <span className="badge badge-info">{formatFreq(frequency)}</span>;
+  return <Badge variant="info">{formatFreq(frequency)}</Badge>;
 };
