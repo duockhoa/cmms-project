@@ -5,9 +5,13 @@
   "main": "dist/index.js",
   "type": "module",
   "scripts": {
+    "prisma:generate": "node scripts/generate-prisma-client.cjs",
+    "prebuild": "npm run prisma:generate",
     "build": "tsc",
     "start": "node dist/index.js",
+    "predev": "npm run prisma:generate",
     "dev": "tsx src/index.ts",
+    "predev:sse": "npm run prisma:generate",
     "dev:sse": "tsx src/sse-server.ts",
     "start:sse": "node dist/sse-server.js"
   },

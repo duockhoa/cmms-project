@@ -34,7 +34,13 @@ Máy chủ MCP cung cấp giao diện chuẩn hóa giúp các mô hình ngôn ng
 ## 🛠 Hướng dẫn Cài đặt & Khởi động
 
 ### 1. Cài đặt thư viện
+
+Cài dependencies của backend trước để MCP dùng cùng Prisma CLI và sinh client từ schema backend hiện tại.
+
 ```bash
+cd backend
+npm ci
+cd ..
 cd mcp-server
 npm install
 npm run build

@@ -32,7 +32,7 @@ export const api = {
     return res.data;
   },
   getEquipmentDetails: async (id: string) => {
-    const res = await apiClient.get(`/api/v1/equipment/${id}`);
+    const res = await apiClient.get(`/api/v1/equipment/${encodeURIComponent(id)}`);
     return res.data;
   },
 
@@ -45,9 +45,16 @@ export const api = {
     const res = await apiClient.get(`/api/v1/work-orders/${id}`);
     return res.data;
   },
-  updateWorkOrderStatus: async (id: string, action: string, data?: any) => {
-    // action có thể là START, COMPLETE
-    const res = await apiClient.post(`/api/v1/work-orders/${id}/status`, { action, ...data });
+  startWorkOrder: async (id: string, expectedVersion: number) => {
+    const res = await apiClient.post(`/api/v1/work-orders/${id}/start`, { expectedVersion });
+    return res.data;
+  },
+  completeWorkOrder: async (id: string, data: { expectedVersion: number; workDone: string }) => {
+    const res = await apiClient.post(`/api/v1/work-orders/${id}/complete`, data);
+    return res.data;
+  },
+  submitWorkOrderHandover: async (id: string, data: { expectedVersion: number; workDone: string }) => {
+    const res = await apiClient.post(`/api/v1/work-orders/${id}/submit-handover`, data);
     return res.data;
   },
 

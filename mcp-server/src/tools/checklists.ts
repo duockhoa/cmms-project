@@ -29,6 +29,12 @@ export const checklistToolDefinitions = [
               equipment: { select: { code: true, name: true, location: true } },
             },
           },
+          maintenanceOrder: {
+            select: {
+              orderCode: true,
+              equipment: { select: { code: true, name: true, location: true } },
+            },
+          },
           items: {
             where: { status: 'FAILED' },
             select: {
@@ -42,20 +48,22 @@ export const checklistToolDefinitions = [
 
       return {
         count: items.length,
-        checklists: items.map((c) => ({
-          id: c.id,
-          workOrderCode: c.workOrder?.orderCode || 'N/A',
-          equipment: c.workOrder?.equipment
-            ? `${c.workOrder.equipment.name} (${c.workOrder.equipment.code})`
-            : 'N/A',
-          location: c.workOrder?.equipment?.location,
-          status: c.status,
-          result: c.result,
-          executedBy: c.executedBy?.name || 'N/A',
-          failedItemsCount: c.items.length,
-          failedItems: c.items,
-          completedAt: c.completedAt,
-        })),
+        checklists: items.map((c) => {
+          const equipment = (c.maintenanceOrder ?? c.workOrder)?.equipment;
+          return {
+            id: c.id,
+            workOrderCode: c.workOrder?.orderCode || 'N/A',
+            maintenanceOrderCode: c.maintenanceOrder?.orderCode,
+            equipment: equipment ? `${equipment.name} (${equipment.code})` : 'N/A',
+            location: equipment?.location,
+            status: c.status,
+            result: c.result,
+            executedBy: c.executedBy?.name || 'N/A',
+            failedItemsCount: c.items.length,
+            failedItems: c.items,
+            completedAt: c.completedAt,
+          };
+        }),
       };
     },
   },

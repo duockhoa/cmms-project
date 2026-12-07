@@ -1,33 +1,30 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Button, ActivityIndicator } from 'react-native';
 import { Camera, CameraView } from 'expo-camera';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 export default function ScannerScreen() {
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [scanned, setScanned] = useState(false);
+  const locked = useRef(false);
   const router = useRouter();
 
-  useEffect(() => {
-    const getCameraPermissions = async () => {
-      const { status } = await Camera.requestCameraPermissionsAsync();
-      setHasPermission(status === 'granted');
-    };
-
-    getCameraPermissions();
+  const requestPermission = useCallback(async () => {
+    const permission = await Camera.requestCameraPermissionsAsync().catch(() => null);
+    setHasPermission(permission?.granted === true);
   }, []);
+  useEffect(() => { void requestPermission(); }, [requestPermission]);
+  useFocusEffect(useCallback(() => {
+    locked.current = false;
+    setScanned(false);
+  }, []));
 
-  const handleBarcodeScanned = ({ type, data }: { type: string; data: string }) => {
+  const handleBarcodeScanned = ({ data }: { data: string }) => {
+    const identifier = data.split('$', 1)[0].trim();
+    if (locked.current || !identifier) return;
+    locked.current = true;
     setScanned(true);
-    // Giả định mã QR chứa ID của thiết bị
-    // Trong thực tế, bạn có thể cần gọi API để tìm ID thiết bị từ mã Code trong QR
-    // Ở đây ta điều hướng thẳng tới trang Chi tiết Thiết bị
-    router.push(`/equipment/${data}`);
-    
-    // Reset scanner sau 2 giây để quét mã tiếp theo (nếu user quay lại)
-    setTimeout(() => {
-      setScanned(false);
-    }, 2000);
+    router.push({ pathname: '/equipment/[id]', params: { id: identifier } });
   };
 
   if (hasPermission === null) {
@@ -43,7 +40,7 @@ export default function ScannerScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>App cần quyền truy cập Camera để quét mã QR thiết bị.</Text>
-        <Button title="Cho phép Camera" onPress={() => Camera.requestCameraPermissionsAsync()} />
+        <Button title="Cho phép Camera" onPress={requestPermission} />
       </View>
     );
   }
