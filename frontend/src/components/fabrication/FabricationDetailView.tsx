@@ -16,33 +16,16 @@ import { CameraCaptureModal } from '../common/CameraCaptureModal';
 import { DetailViewSkeleton } from '../common/Skeleton';
 import { FabricationProgressLogTable } from './FabricationProgressLogTable';
 import { Button } from '../ui/button';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { cn } from '@/lib/utils';
 
 const selectClassName =
   'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
-
-// Reusable Circular Action Button (CMMS Standard)
-const ActionButton = ({ onClick, disabled, icon: Icon, label, color }: any) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    className="action-button-item group flex flex-col items-center gap-2 border-0 bg-transparent transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
-  >
-    <div
-      className="action-grid-btn flex items-center justify-center rounded-full text-white shadow-sm transition-transform group-hover:scale-105 group-disabled:scale-100"
-      style={{ backgroundColor: color }}
-    >
-      <Icon size={24} />
-    </div>
-    <span className="max-w-[110px] text-center text-xs font-semibold leading-tight text-foreground">
-      {label}
-    </span>
-  </button>
-);
 
 interface FabricationDetailViewProps {
   jobId: string;
@@ -1007,26 +990,26 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
   const getAuditActionBadge = (action: string) => {
     switch (action) {
       case 'CREATE':
-        return { text: 'Khởi tạo phiếu', bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' };
+        return { text: 'Khởi tạo phiếu', className: 'border-primary/30 bg-primary/10 text-primary' };
       case 'START_WORK':
-        return { text: 'Bắt đầu làm việc', bg: '#ecfeff', color: '#0e7490', border: '#a5f3fc' };
+        return { text: 'Bắt đầu làm việc', className: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-400' };
       case 'COMPLETE_WORK':
-        return { text: 'Báo cáo hoàn thành', bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' };
+        return { text: 'Báo cáo hoàn thành', className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' };
       case 'PAUSE_WORK':
-        return { text: 'Tạm dừng công việc', bg: '#fffbeb', color: '#b45309', border: '#fde68a' };
+        return { text: 'Tạm dừng công việc', className: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400' };
       case 'RESUME_WORK':
-        return { text: 'Tiếp tục thực hiện', bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' };
+        return { text: 'Tiếp tục thực hiện', className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' };
       case 'REASSIGN':
-        return { text: 'Điều chuyển phân công', bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe' };
+        return { text: 'Điều chuyển phân công', className: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400' };
       case 'ACCEPT_HANDOVER':
-        return { text: 'Đạt nghiệm thu & Bàn giao', bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' };
+        return { text: 'Đạt nghiệm thu & Bàn giao', className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' };
       case 'REJECT_REWORK':
-        return { text: 'Nghiệm thu không đạt (Sửa lại)', bg: '#fff1f2', color: '#be123c', border: '#fecdd3' };
+        return { text: 'Nghiệm thu không đạt (Sửa lại)', className: 'border-destructive/30 bg-destructive/10 text-destructive' };
       case 'REOPEN':
-        return { text: 'Mở lại phiếu', bg: '#fffbeb', color: '#b45309', border: '#fde68a' };
+        return { text: 'Mở lại phiếu', className: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400' };
       case 'UPDATE':
       default:
-        return { text: 'Cập nhật', bg: '#f8fafc', color: '#475569', border: '#e2e8f0' };
+        return { text: 'Cập nhật', className: 'border-border bg-muted text-muted-foreground' };
     }
   };
 
@@ -1054,31 +1037,21 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
 
   if (loading || !job) {
     return (
-      <div style={{ flex: 1, padding: '20px', overflowY: 'auto' }}>
+      <div className="flex-1 overflow-y-auto p-5">
         <DetailViewSkeleton />
       </div>
     );
   }
 
   return (
-    <div
-      className="work-order-detail-view"
-      style={{
-        flex: 1,
-        backgroundColor: 'var(--bg-primary)',
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        overflow: 'hidden',
-      }}
-    >
+    <div className="work-order-detail-view flex h-full flex-1 flex-col overflow-hidden bg-background">
       {/* Hidden file inputs for Camera and File select */}
       <input
         type="file"
         accept="image/*"
         capture="environment"
         ref={cameraInputRef}
-        style={{ display: 'none' }}
+        className="hidden"
         onChange={(e) => handleImageFiles(e.target.files)}
       />
       <input
@@ -1086,31 +1059,38 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         accept="image/*"
         multiple
         ref={fileInputRef}
-        style={{ display: 'none' }}
+        className="hidden"
         onChange={(e) => handleImageFiles(e.target.files)}
       />
 
-      {/* Title Bar (Synchronized with WorkOrderDetailView) */}
-      <div className="no-print fabrication-detail-header flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-6">
-        <div className="fabrication-detail-header-left flex min-w-0 items-center gap-2.5">
-          {onClose && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onClose}
-              title="Quay lại danh sách phiếu"
-              className="shrink-0 gap-1 font-semibold"
-            >
-              <ArrowLeft className="h-4 w-4" /> <span>Trở về</span>
-            </Button>
-          )}
-          <h2 className="fabrication-detail-header-title m-0 truncate text-base font-bold text-primary sm:text-lg">
-            {job.title} <span className="font-medium text-muted-foreground">- {job.orderCode}</span>
+      {/* Title Bar (Synchronized with WorkOrderDetailHeader) */}
+      <div className="no-print flex items-start justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-6">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            {onClose && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onClose}
+                title="Quay lại danh sách phiếu"
+                className="h-7 gap-1 px-2 text-xs font-semibold"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Trở về
+              </Button>
+            )}
+            <Badge variant="outline" className="font-mono text-xs">
+              {job.orderCode}
+            </Badge>
+            <StatusBadge status={job.status} />
+            <PriorityBadge priority={job.priority} />
+          </div>
+          <h2 className="m-0 break-words text-base font-bold leading-snug text-foreground sm:text-lg">
+            {job.title}
           </h2>
         </div>
 
-        <div className="fabrication-detail-header-actions flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           {canDelete && (
             <Button
               type="button"
@@ -1121,7 +1101,8 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               className="gap-1 border-destructive/40 bg-destructive/5 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
               title="Xóa phiếu gia công này"
             >
-              <Trash2 className="h-3.5 w-3.5" /> {deleting ? 'Đang xóa...' : 'Xóa phiếu'}
+              <Trash2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{deleting ? 'Đang xóa...' : 'Xóa phiếu'}</span>
             </Button>
           )}
 
@@ -1132,7 +1113,8 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
             onClick={handlePrint}
             className="gap-1 text-xs"
           >
-            <Printer className="h-3.5 w-3.5" /> In phiếu
+            <Printer className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">In phiếu</span>
           </Button>
 
           <Button
@@ -1152,316 +1134,305 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               size="icon"
               onClick={onClose}
               title="Đóng chi tiết"
+              aria-label="Đóng"
               className="h-8 w-8 text-muted-foreground hover:text-foreground"
             >
-              <XOctagon className="h-5 w-5" />
+              <X className="h-4 w-4" />
             </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Action Toolbar (Synchronized with WorkOrderDetailHeader) */}
+      <div className="no-print border-b border-border bg-card/60 px-4 py-2.5 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && status === 'ASSIGNED' && (
+            <Button
+              type="button"
+              size="sm"
+              className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+              disabled={saving || deleting || sessionBusy}
+              onClick={handleSessionStart}
+            >
+              {sessionBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+              Bắt đầu chế tạo
+            </Button>
+          )}
+
+          {canEdit && status === 'IN_PROGRESS' && (
+            <>
+              {mySession ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="gap-1.5 bg-amber-600 text-white hover:bg-amber-700"
+                  disabled={saving || deleting || sessionBusy}
+                  onClick={() => {
+                    setProgressContent('');
+                    setProgressText('');
+                    setProgressNotes('');
+                    setProgressPhotos([]);
+                    setIsLogProgressModalOpen(true);
+                  }}
+                >
+                  <Square className="h-3.5 w-3.5" /> Kết thúc ca làm
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                  disabled={saving || deleting || sessionBusy}
+                  onClick={handleSessionStart}
+                >
+                  {sessionBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+                  Bắt đầu (tính giờ của tôi)
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={saving || deleting}
+                onClick={() => setIsPauseModalOpen(true)}
+                className="gap-1.5"
+              >
+                <Pause className="h-3.5 w-3.5" /> Tạm dừng
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                disabled={saving || deleting}
+                onClick={handleCompleteWork}
+                className="gap-1.5"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {acceptanceRating === 'REWORK' ? 'Báo cáo hoàn thành lại' : 'Đề nghị bàn giao'}
+              </Button>
+            </>
+          )}
+
+          {canEdit && status === 'ON_HOLD' && (
+            <Button
+              type="button"
+              size="sm"
+              className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+              disabled={saving || deleting}
+              onClick={handleResumeWork}
+            >
+              <Play className="h-3.5 w-3.5" /> Tiếp tục chế tạo
+            </Button>
+          )}
+
+          {canAssign && ['ASSIGNED', 'IN_PROGRESS'].includes(status) && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={saving || deleting}
+              onClick={() => {
+                setNewPrimaryTechId(job.assignedTechnicianId || selectedTechIds[0] || '');
+                setNewSupporterIds(selectedTechIds.length > 1 ? selectedTechIds.slice(1) : []);
+                setReassignNote('');
+                setIsReassignModalOpen(true);
+              }}
+              className="gap-1.5"
+            >
+              <ArrowRightLeft className="h-3.5 w-3.5" /> Đổi người phụ trách
+            </Button>
+          )}
+
+          {canClose && status === 'COMPLETED' && (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                disabled={saving || deleting}
+                onClick={() => {
+                  setAcceptedByName(acceptedByName || user?.name || '');
+                  setIsAcceptanceModalOpen(true);
+                }}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" /> Nghiệm thu bàn giao (Xưởng)
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                disabled={saving || deleting}
+                onClick={() => setIsRejectModalOpen(true)}
+                className="gap-1.5"
+              >
+                <XOctagon className="h-3.5 w-3.5" /> Yêu cầu sửa lại
+              </Button>
+            </>
+          )}
+
+          {status === 'CLOSED' && (
+            <div className="flex flex-1 flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400">
+              <div className="flex items-center gap-2">
+                <Lock className="h-4 w-4 shrink-0" />
+                <span>
+                  Phiếu gia công đã được <strong>Phân xưởng</strong> nghiệm thu và bàn giao hoàn tất. Thao tác đã khóa.
+                </span>
+              </div>
+              {isAdmin && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleReopenJob}
+                  disabled={saving || deleting}
+                  className="h-7 gap-1 text-xs"
+                  title="Mở lại phiếu nếu có phát sinh"
+                >
+                  <RotateCcw className="h-3 w-3" /> Mở lại
+                </Button>
+              )}
+            </div>
           )}
         </div>
       </div>
 
       {/* Main Scrollable Detail Container */}
       <div className="work-order-detail-container flex flex-1 flex-col gap-5 overflow-y-auto p-4 sm:gap-6 sm:p-6">
-        {/* TOP HEADER CARD - ACTION GRID (Identical to WorkOrder Header) */}
-        <div className="no-print fabrication-action-card rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
-          <h3 className="fabrication-action-title mb-5 text-center text-base font-extrabold text-primary sm:text-lg">
-            {job.title} - {job.orderCode}
-          </h3>
+        {/* METADATA CARD (shadcn/ui) */}
+        <Card className="no-print p-5 sm:p-6">
+          <div className="mb-3 flex items-center gap-2 border-b border-border pb-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Hammer className="h-4 w-4" />
+            </div>
+            <h3 className="m-0 text-base font-bold text-foreground">Thông tin phiếu gia công &amp; chế tạo</h3>
+          </div>
 
-          <div className="fabrication-action-grid" style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', justifyContent: 'center', alignItems: 'center' }}>
-            {canEdit && status === 'ASSIGNED' && (
-              <ActionButton
-                onClick={handleSessionStart}
-                disabled={saving || deleting || sessionBusy}
-                icon={Play}
-                label="Bắt đầu chế tạo"
-                color="#3b82f6"
-              />
-            )}
-
-            {canEdit && status === 'IN_PROGRESS' && (
-              <>
-                {mySession ? (
-                  <ActionButton
-                    onClick={() => {
-                      setProgressContent('');
-                      setProgressText('');
-                      setProgressNotes('');
-                      setProgressPhotos([]);
-                      setIsLogProgressModalOpen(true);
-                    }}
-                    disabled={saving || deleting || sessionBusy}
-                    icon={Square}
-                    label="Kết thúc ca làm"
-                    color="#ef4444"
-                  />
-                ) : (
-                  <ActionButton
-                    onClick={handleSessionStart}
-                    disabled={saving || deleting || sessionBusy}
-                    icon={Play}
-                    label="Bắt đầu (tính giờ của tôi)"
-                    color="#3b82f6"
-                  />
+          <dl className="divide-y divide-border text-sm">
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Mã phiếu gia công</dt>
+              <dd className="font-mono font-bold text-primary sm:col-span-3">{job.orderCode}</dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Tên công việc / Sản phẩm</dt>
+              <dd className="font-semibold text-foreground sm:col-span-3">{job.title}</dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Phân loại hình thức</dt>
+              <dd className="font-semibold text-foreground sm:col-span-3">{getCategoryLabel(job.category)}</dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Trạng thái</dt>
+              <dd className="flex flex-wrap items-center gap-2 sm:col-span-3">
+                <StatusBadge status={job.status} />
+                {job.acceptanceRating === 'REWORK' && job.status === 'IN_PROGRESS' && (
+                  <Badge variant="outline" className="border-destructive/40 bg-destructive/10 text-xs font-bold text-destructive">
+                    ⚠️ CẦN SỬA CHỮA LẠI THEO YÊU CẦU NGHIỆM THU
+                  </Badge>
                 )}
-                <ActionButton
-                  onClick={() => setIsPauseModalOpen(true)}
-                  disabled={saving || deleting}
-                  icon={Pause}
-                  label="Tạm dừng"
-                  color="#f59e0b"
-                />
-                <ActionButton
-                  onClick={handleCompleteWork}
-                  disabled={saving || deleting}
-                  icon={CheckCircle2}
-                  label={acceptanceRating === 'REWORK' ? 'Báo cáo hoàn thành lại' : 'Đề nghị bàn giao'}
-                  color="#10b981"
-                />
-              </>
-            )}
-
-            {canEdit && status === 'ON_HOLD' && (
-              <ActionButton
-                onClick={handleResumeWork}
-                disabled={saving || deleting}
-                icon={Play}
-                label="Tiếp tục chế tạo"
-                color="#3b82f6"
-              />
-            )}
-
-            {/* Nút Đổi người phụ trách: chỉ hiển thị khi có quyền fabrication:assign */}
-            {canAssign && ['ASSIGNED', 'IN_PROGRESS'].includes(status) && (
-              <ActionButton
-                onClick={() => {
-                  setNewPrimaryTechId(job.assignedTechnicianId || selectedTechIds[0] || '');
-                  setNewSupporterIds(selectedTechIds.length > 1 ? selectedTechIds.slice(1) : []);
-                  setReassignNote('');
-                  setIsReassignModalOpen(true);
-                }}
-                disabled={saving || deleting}
-                icon={ArrowRightLeft}
-                label="Đổi người phụ trách"
-                color="#6366f1"
-              />
-            )}
-
-            {canClose && status === 'COMPLETED' && (
-              <>
-                <ActionButton
-                  onClick={() => {
-                    setAcceptedByName(acceptedByName || user?.name || '');
-                    setIsAcceptanceModalOpen(true);
-                  }}
-                  disabled={saving || deleting}
-                  icon={ShieldCheck}
-                  label="Nghiệm thu bàn giao (Xưởng)"
-                  color="#059669"
-                />
-                <ActionButton
-                  onClick={() => setIsRejectModalOpen(true)}
-                  disabled={saving || deleting}
-                  icon={XOctagon}
-                  label="Yêu cầu sửa lại"
-                  color="#ef4444"
-                />
-              </>
-            )}
-
-            {status === 'CLOSED' && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '12px 20px',
-                  backgroundColor: 'rgba(16, 185, 129, 0.08)',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                  borderRadius: '10px',
-                  color: '#047857',
-                  fontSize: '13.5px',
-                }}
-              >
-                <Lock size={20} />
-                <span>
-                  Phiếu gia công đã được <strong>Phân xưởng</strong> nghiệm thu và bàn giao hoàn tất. Thao tác đã khóa.
-                </span>
-                {isAdmin && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleReopenJob}
-                    disabled={saving || deleting}
-                    className="ml-3 h-7 gap-1 text-[11.5px] text-muted-foreground"
-                    title="Mở lại phiếu nếu có phát sinh"
-                  >
-                    <RotateCcw className="h-3 w-3" /> Mở lại
-                  </Button>
-                )}
+              </dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Mức độ ưu tiên</dt>
+              <dd className="sm:col-span-3">
+                <PriorityBadge priority={job.priority} />
+              </dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Bộ phận yêu cầu / Thụ hưởng</dt>
+              <dd className="font-semibold text-foreground sm:col-span-3">
+                {job.targetDepartment || 'Toàn phân xưởng'} {job.location && `— Vị trí: ${job.location}`}
+              </dd>
+            </div>
+            {job.equipment && (
+              <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+                <dt className="text-muted-foreground">Thiết bị liên quan</dt>
+                <dd className="font-semibold text-foreground sm:col-span-3">
+                  {job.equipment.code} - {job.equipment.name}
+                </dd>
               </div>
             )}
-          </div>
-        </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Người giao việc / Tạo phiếu</dt>
+              <dd className="text-foreground sm:col-span-3">{job.creator?.name || 'Hệ thống'}</dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Người phụ trách</dt>
+              <dd className="sm:col-span-3">
+                {(() => {
+                  const allTechNames: string[] = [];
+                  const primaryName = job.assignedTechnician?.name || (selectedTechIds.length > 0 ? staffList.find(s => String(s.id) === String(selectedTechIds[0]))?.name : null);
+                  if (primaryName) allTechNames.push(primaryName);
 
-        {/* METADATA TABLE CARD (Synchronized with WorkOrderMetadata style) */}
-        <div
-          className="card no-print fabrication-metadata-card"
-          style={{
-            padding: '24px',
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-          }}
-        >
-          <table className="fabrication-metadata-table" style={{ width: '100%', fontSize: '14px', borderCollapse: 'collapse' }}>
-            <tbody>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', width: '25%', color: 'var(--text-secondary)' }}>Mã phiếu gia công</td>
-                <td className="meta-value" style={{ padding: '12px 0', fontWeight: 700, color: '#2563eb' }}>{job.orderCode}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Tên công việc / Sản phẩm</td>
-                <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600 }}>{job.title}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Phân loại hình thức</td>
-                <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600 }}>{getCategoryLabel(job.category)}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Trạng thái</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                    <StatusBadge status={job.status} />
-                    {job.acceptanceRating === 'REWORK' && job.status === 'IN_PROGRESS' && (
-                      <span
-                        style={{
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          backgroundColor: '#fff1f2',
-                          color: '#e11d48',
-                          borderRadius: '4px',
-                          border: '1px solid #fecdd3',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                        }}
-                      >
-                        ⚠️ CẦN SỬA CHỮA LẠI THEO YÊU CẦU NGHIỆM THU
-                      </span>
-                    )}
-                  </div>
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Mức độ ưu tiên</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>
-                  <PriorityBadge priority={job.priority} />
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Bộ phận yêu cầu / Thụ hưởng</td>
-                <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600 }}>
-                  {job.targetDepartment || 'Toàn phân xưởng'} {job.location && `— Vị trí: ${job.location}`}
-                </td>
-              </tr>
-              {job.equipment && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Thiết bị liên quan</td>
-                  <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600 }}>{job.equipment.code} - {job.equipment.name}</td>
-                </tr>
-              )}
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Người giao việc / Tạo phiếu</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>{job.creator?.name || 'Hệ thống'}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Người phụ trách</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>
-                  {(() => {
-                    const allTechNames: string[] = [];
-                    const primaryName = job.assignedTechnician?.name || (selectedTechIds.length > 0 ? staffList.find(s => String(s.id) === String(selectedTechIds[0]))?.name : null);
-                    if (primaryName) allTechNames.push(primaryName);
+                  if (selectedTechIds.length > 1) {
+                    selectedTechIds.slice(1).forEach(id => {
+                      const sName = staffList.find(s => String(s.id) === String(id))?.name;
+                      if (sName && !allTechNames.includes(sName)) {
+                        allTechNames.push(sName);
+                      }
+                    });
+                  }
 
-                    if (selectedTechIds.length > 1) {
-                      selectedTechIds.slice(1).forEach(id => {
-                        const sName = staffList.find(s => String(s.id) === String(id))?.name;
-                        if (sName && !allTechNames.includes(sName)) {
-                          allTechNames.push(sName);
-                        }
-                      });
-                    }
+                  if (allTechNames.length === 0) {
+                    return <span className="text-muted-foreground">Chưa phân công</span>;
+                  }
 
-                    if (allTechNames.length === 0) {
-                      return <span style={{ color: 'var(--text-muted)' }}>Chưa phân công</span>;
-                    }
-
-                    return (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-                        {allTechNames.map((name, idx) => (
-                          <span
-                            key={idx}
-                            className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2.5 py-0.5 text-[13px] font-semibold text-foreground"
-                          >
-                            <User className="h-[13px] w-[13px] text-muted-foreground" /> {name}
-                          </span>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Ngày tạo</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>{formatDateTimeDisplay(job.createdAt)}</td>
-              </tr>
-              {job.plannedEndDate && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Hạn hoàn thành kế hoạch</td>
-                  <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600 }}>{formatDateTimeDisplay(job.plannedEndDate)}</td>
-                </tr>
-              )}
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Thời gian thực hiện thực tế</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
-                    <span>Bắt đầu: <strong>{formatDateTimeDisplay(actualStartDate)}</strong></span>
-                    <span>Hoàn thành: <strong>{formatDateTimeDisplay(actualEndDate)}</strong></span>
-                  </div>
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Giờ công thực tế</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <strong style={{ fontSize: '15px', color: '#2563eb' }}>{actualHours} giờ</strong>
-                    <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>(Dự kiến: {job.estimatedHours || 0}h)</span>
-                  </div>
-                </td>
-              </tr>
-              {job.specifications && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Quy cách kỹ thuật / Bản vẽ</td>
-                  <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600, color: '#334155' }}>{job.specifications}</td>
-                </tr>
-              )}
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Mô tả yêu cầu</td>
-                <td className="meta-value" style={{ padding: '12px 0', lineHeight: '1.5' }}>{job.description}</td>
-              </tr>
-              {cleanResultNotes(resultNotes) && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Ghi chú kết quả & Nghiệm thu</td>
-                  <td className="meta-value" style={{ padding: '12px 0', whiteSpace: 'pre-wrap', lineHeight: '1.5', color: '#1e293b' }}>
-                    {cleanResultNotes(resultNotes)}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                  return (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {allTechNames.map((name, idx) => (
+                        <Badge key={idx} variant="secondary" className="gap-1 font-semibold">
+                          <User className="h-3 w-3 text-muted-foreground" /> {name}
+                        </Badge>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Ngày tạo</dt>
+              <dd className="text-foreground sm:col-span-3">{formatDateTimeDisplay(job.createdAt)}</dd>
+            </div>
+            {job.plannedEndDate && (
+              <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+                <dt className="text-muted-foreground">Hạn hoàn thành kế hoạch</dt>
+                <dd className="font-semibold text-foreground sm:col-span-3">{formatDateTimeDisplay(job.plannedEndDate)}</dd>
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Thời gian thực hiện thực tế</dt>
+              <dd className="flex flex-wrap items-center gap-4 text-foreground sm:col-span-3">
+                <span>Bắt đầu: <strong>{formatDateTimeDisplay(actualStartDate)}</strong></span>
+                <span>Hoàn thành: <strong>{formatDateTimeDisplay(actualEndDate)}</strong></span>
+              </dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Giờ công thực tế</dt>
+              <dd className="flex items-center gap-2.5 sm:col-span-3">
+                <strong className="text-[15px] text-primary">{actualHours} giờ</strong>
+                <span className="text-xs text-muted-foreground">(Dự kiến: {job.estimatedHours || 0}h)</span>
+              </dd>
+            </div>
+            {job.specifications && (
+              <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+                <dt className="text-muted-foreground">Quy cách kỹ thuật / Bản vẽ</dt>
+                <dd className="font-semibold text-foreground sm:col-span-3">{job.specifications}</dd>
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Mô tả yêu cầu</dt>
+              <dd className="leading-relaxed text-foreground sm:col-span-3">{job.description}</dd>
+            </div>
+            {cleanResultNotes(resultNotes) && (
+              <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+                <dt className="text-muted-foreground">Ghi chú kết quả &amp; Nghiệm thu</dt>
+                <dd className="whitespace-pre-wrap leading-relaxed text-foreground sm:col-span-3">
+                  {cleanResultNotes(resultNotes)}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </Card>
 
         {/* BẢNG NHẬT KÝ TIẾN ĐỘ THỰC HIỆN CỦA TỪNG THÀNH VIÊN */}
         <FabricationProgressLogTable
@@ -1477,20 +1448,16 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         />
 
         {/* SECTION 2: VẬT TƯ & PHÔI THÔ SỬ DỤNG */}
-        <div
-          id="record-materials-section"
-          className="card no-print fabrication-section-card"
-          style={{
-            padding: '24px',
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Package size={18} color="#2563eb" /> Vật tư phôi thô sử dụng thực tế
-            </h3>
+        <Card id="record-materials-section" className="no-print p-5 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Package className="h-4 w-4" />
+              </div>
+              <h3 className="m-0 text-base font-bold text-foreground">
+                Vật tư phôi thô sử dụng thực tế
+              </h3>
+            </div>
             {status !== 'CLOSED' && (
               <Button
                 type="button"
@@ -1600,22 +1567,19 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               </Table>
             </div>
           )}
-        </div>
+        </Card>
 
         {/* SECTION 3: HÌNH ẢNH MINH CHỨNG KẾT QUẢ */}
-        <div
-          className="card no-print fabrication-section-card"
-          style={{
-            padding: '24px',
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Camera size={18} color="#2563eb" /> Hình ảnh minh chứng sản phẩm & nghiệm thu ({resultImages.length})
-            </h3>
+        <Card className="no-print p-5 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Camera className="h-4 w-4" />
+              </div>
+              <h3 className="m-0 text-base font-bold text-foreground">
+                Hình ảnh minh chứng sản phẩm &amp; nghiệm thu ({resultImages.length})
+              </h3>
+            </div>
             {status !== 'CLOSED' && (
               <div className="flex items-center gap-2">
                 <Button
@@ -1650,91 +1614,63 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           />
 
           {resultImages.length === 0 ? (
-            <div className="rounded-lg bg-muted/50 p-6 text-center text-[13px] text-muted-foreground">
-              Chưa có hình ảnh minh chứng sản phẩm. Dùng nút "Chụp ảnh" hoặc "Tải ảnh lên" để cập nhật.
+            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center text-[13px] text-muted-foreground">
+              Chưa có hình ảnh minh chứng sản phẩm. Dùng nút &quot;Chụp ảnh&quot; hoặc &quot;Tải ảnh lên&quot; để cập nhật.
             </div>
           ) : (
-            <div className="fabrication-photos-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '12px' }}>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
               {resultImages.map((img, idx) => (
                 <div
                   key={idx}
-                  style={{
-                    position: 'relative',
-                    borderRadius: '8px',
-                    overflow: 'hidden',
-                    border: '1px solid #e2e8f0',
-                    backgroundColor: '#000',
-                    aspectRatio: '1',
-                  }}
+                  className="group relative aspect-square overflow-hidden rounded-lg border border-border bg-black"
                 >
                   <img
                     src={img.url}
                     alt={img.name || `Ảnh ${idx + 1}`}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }}
+                    className="h-full w-full cursor-pointer object-cover transition-transform group-hover:scale-105"
                     onClick={() => setPreviewImage(img.url)}
                   />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '4px',
-                      right: '4px',
-                      display: 'flex',
-                      gap: '4px',
-                    }}
-                  >
-                    <button
+                  <div className="absolute right-1.5 top-1.5 flex gap-1">
+                    <Button
                       type="button"
+                      size="icon"
+                      variant="secondary"
                       onClick={() => setPreviewImage(img.url)}
-                      style={{
-                        backgroundColor: 'rgba(0,0,0,0.6)',
-                        color: '#fff',
-                        border: 'none',
-                        borderRadius: '4px',
-                        padding: '3px',
-                        cursor: 'pointer',
-                      }}
+                      className="h-6 w-6 bg-black/65 text-white hover:bg-black/80"
                       title="Xem phóng to"
                     >
-                      <ZoomIn size={13} />
-                    </button>
+                      <ZoomIn className="h-3 w-3" />
+                    </Button>
                     {status !== 'CLOSED' && (
-                      <button
+                      <Button
                         type="button"
+                        size="icon"
+                        variant="destructive"
                         onClick={() => handleRemoveImage(idx)}
-                        style={{
-                          backgroundColor: 'rgba(239, 68, 68, 0.85)',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: '4px',
-                          padding: '3px',
-                          cursor: 'pointer',
-                        }}
+                        className="h-6 w-6"
                         title="Xóa ảnh"
                       >
-                        <Trash2 size={13} />
-                      </button>
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
                     )}
                   </div>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </Card>
 
         {/* SECTION 4: AUDIT TRAIL / TIMELINE (CMMS Standard) */}
-        <div
-          className="card no-print fabrication-section-card"
-          style={{
-            padding: '24px',
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <History size={18} color="#2563eb" /> Lịch sử thao tác & Nhật ký tiến trình (Audit Trail)
-            </h3>
+        <Card className="no-print p-5 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <History className="h-4 w-4" />
+              </div>
+              <h3 className="m-0 text-base font-bold text-foreground">
+                Lịch sử thao tác &amp; Nhật ký tiến trình (Audit Trail)
+              </h3>
+            </div>
             <Button
               type="button"
               variant="outline"
@@ -1753,7 +1689,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               <Loader2 className="mx-auto h-5 w-5 animate-spin text-primary" />
             </div>
           ) : history.length === 0 ? (
-            <div className="rounded-lg bg-muted/50 p-5 text-center text-[13px] text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-5 text-center text-[13px] text-muted-foreground">
               Chưa có bản ghi lịch sử thao tác nào.
             </div>
           ) : (
@@ -1766,20 +1702,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                     className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-4 py-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <div className="flex items-center gap-2">
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '2px 8px',
-                            borderRadius: '4px',
-                            backgroundColor: bStyle.bg,
-                            color: bStyle.color,
-                            border: `1px solid ${bStyle.border}`,
-                          }}
-                        >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="outline" className={cn('text-[11px] font-bold', bStyle.className)}>
                           {bStyle.text}
-                        </span>
+                        </Badge>
                         <strong className="text-[13px] text-foreground">
                           {hItem.actedBy?.name || hItem.performedBy?.name || 'Hệ thống'}
                         </strong>
@@ -1789,9 +1715,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                       </span>
                     </div>
                     {(hItem.comment || hItem.reason || hItem.note) && (
-                      <div style={{ fontSize: '12.5px', color: '#475569', lineHeight: '1.4', whiteSpace: 'pre-wrap' }}>
-                        {hItem.comment && <div style={{ fontWeight: 500 }}>{hItem.comment}</div>}
-                        {hItem.reason && <div style={{ color: '#64748b', marginTop: hItem.comment ? '2px' : 0 }}>Lý do: {hItem.reason}</div>}
+                      <div className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
+                        {hItem.comment && <div className="font-medium text-foreground/90">{hItem.comment}</div>}
+                        {hItem.reason && (
+                          <div className={cn(hItem.comment && 'mt-0.5')}>Lý do: {hItem.reason}</div>
+                        )}
                         {!hItem.comment && !hItem.reason && hItem.note && <div>{hItem.note}</div>}
                       </div>
                     )}
@@ -1800,7 +1728,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               })}
             </div>
           )}
-        </div>
+        </Card>
       </div>
 
       {/* ── MODALS (ALIGNED WITH WORKORDER ACCEPTANCE FLOW) ── */}
@@ -1858,7 +1786,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                 type="file"
                 accept="image/*"
                 capture="environment"
-                style={{ display: 'none' }}
+                className="hidden"
                 onChange={(e) => {
                   handleAddPhotos(e.target.files);
                   e.target.value = '';
@@ -1869,7 +1797,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                 type="file"
                 accept="image/*"
                 multiple
-                style={{ display: 'none' }}
+                className="hidden"
                 onChange={(e) => {
                   handleAddPhotos(e.target.files);
                   e.target.value = '';
@@ -1904,49 +1832,26 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
 
               {/* Danh sách ảnh đã chụp/chọn kèm xem trước và nút xóa */}
               {progressPhotos.length > 0 && (
-                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px' }}>
+                <div className="mt-3 flex flex-wrap gap-2.5">
                   {progressPhotos.map((file, idx) => {
                     const previewUrl = URL.createObjectURL(file);
                     return (
                       <div
                         key={idx}
-                        style={{
-                          position: 'relative',
-                          width: '72px',
-                          height: '72px',
-                          borderRadius: '8px',
-                          overflow: 'hidden',
-                          border: '1px solid #cbd5e1',
-                          boxShadow: '0 2px 4px rgba(0,0,0,0.08)',
-                        }}
+                        className="relative h-[72px] w-[72px] overflow-hidden rounded-lg border border-border shadow-sm"
                       >
                         <img
                           src={previewUrl}
                           alt={`ảnh ${idx + 1}`}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          className="h-full w-full object-cover"
                         />
                         <button
                           type="button"
                           onClick={() => handleRemovePhoto(idx)}
-                          style={{
-                            position: 'absolute',
-                            top: '2px',
-                            right: '2px',
-                            width: '20px',
-                            height: '20px',
-                            borderRadius: '50%',
-                            backgroundColor: 'rgba(0,0,0,0.7)',
-                            color: '#ffffff',
-                            border: 'none',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: 0,
-                          }}
+                          className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black/90"
                           title="Xóa ảnh này"
                         >
-                          <X size={12} />
+                          <X className="h-3 w-3" />
                         </button>
                       </div>
                     );
@@ -1981,25 +1886,14 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title="Máy ảnh trực tiếp"
           maxWidth="560px"
         >
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-            <div
-              style={{
-                width: '100%',
-                maxHeight: '380px',
-                backgroundColor: '#000000',
-                borderRadius: '10px',
-                overflow: 'hidden',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
+          <div className="flex flex-col items-center gap-4">
+            <div className="flex max-h-[380px] w-full items-center justify-center overflow-hidden rounded-lg bg-black">
               <video
                 ref={webcamVideoRef}
                 autoPlay
                 playsInline
                 muted
-                style={{ width: '100%', height: 'auto', maxHeight: '380px', objectFit: 'contain' }}
+                className="h-auto max-h-[380px] w-full object-contain"
               />
             </div>
 
@@ -2071,13 +1965,13 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title={`Phân công nhân sự: ${job.orderCode}`}
           maxWidth="600px"
         >
-          <form onSubmit={handleReassignSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <form onSubmit={handleReassignSubmit} className="flex flex-col gap-4">
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <Label className="flex items-center gap-1.5 text-xs font-bold">
-                  <Users size={15} className="text-primary" /> Nhân sự thực hiện *
+                  <Users className="h-3.5 w-3.5 text-primary" /> Nhân sự thực hiện *
                 </Label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="flex items-center gap-2">
                   {([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length > 0 && (
                     <Button
                       type="button"
@@ -2098,7 +1992,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               {/* Selected Badges */}
               <div className="mb-2.5 flex min-h-[36px] flex-wrap gap-1.5 rounded-md border border-border bg-card px-2 py-1.5">
                 {([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length === 0 ? (
-                  <span style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic', alignSelf: 'center' }}>
+                  <span className="self-center text-xs italic text-muted-foreground">
                     Chưa chọn nhân sự
                   </span>
                 ) : (
@@ -2106,23 +2000,18 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                     const staff = staffList.find((s) => String(s.id) === String(tId));
                     const isPrimary = idx === 0;
                     return (
-                      <span
+                      <Badge
                         key={tId}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          padding: '3px 8px',
-                          borderRadius: '4px',
-                          fontSize: '12px',
-                          backgroundColor: isPrimary ? '#eff6ff' : '#f8fafc',
-                          color: isPrimary ? '#1d4ed8' : '#334155',
-                          border: isPrimary ? '1px solid #bfdbfe' : '1px solid #cbd5e1',
-                          fontWeight: 600,
-                        }}
+                        variant="outline"
+                        className={cn(
+                          'gap-1.5 px-2 py-0.5 text-xs font-semibold',
+                          isPrimary
+                            ? 'border-primary/40 bg-primary/10 text-primary'
+                            : 'border-border bg-muted text-foreground'
+                        )}
                       >
                         {staff ? staff.name : tId}
-                        {isPrimary && <span style={{ fontSize: '10px', color: '#2563eb', fontWeight: 700 }}>(Chính)</span>}
+                        {isPrimary && <span className="text-[10px] font-bold">(Chính)</span>}
                         <button
                           type="button"
                           onClick={() => {
@@ -2137,19 +2026,12 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                               setNewSupporterIds(newSupporterIds.filter((id) => id !== tId));
                             }
                           }}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
-                            padding: 0,
-                            display: 'flex',
-                            color: '#64748b',
-                          }}
+                          className="ml-0.5 inline-flex text-muted-foreground hover:text-foreground"
                           title="Bỏ chọn"
                         >
-                          <X size={13} />
+                          <X className="h-3 w-3" />
                         </button>
-                      </span>
+                      </Badge>
                     );
                   })
                 )}
@@ -2184,25 +2066,17 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                           }
                         }
                       }}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        padding: '5px 10px',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        border: isSelected ? '1px solid #3b82f6' : '1px solid #cbd5e1',
-                        backgroundColor: isSelected ? '#eff6ff' : '#ffffff',
-                        color: isSelected ? '#1d4ed8' : '#334155',
-                        transition: 'all 0.15s ease',
-                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors',
+                        isSelected
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-card text-foreground hover:bg-muted'
+                      )}
                     >
-                      {isSelected ? <Check size={12} color="#2563eb" /> : <Plus size={12} color="#94a3b8" />}
+                      {isSelected ? <Check className="h-3 w-3 text-primary" /> : <Plus className="h-3 w-3 text-muted-foreground" />}
                       <span>{s.name}</span>
                       {s.specialty && (
-                        <span style={{ fontSize: '10.5px', opacity: 0.75 }}>
+                        <span className="text-[10.5px] opacity-75">
                           ({s.specialty})
                         </span>
                       )}
@@ -2361,58 +2235,27 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
       {/* 3. Modal Xem ảnh phóng to */}
       {previewImage && (
         <div
-          className="modal-overlay"
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.85)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1050,
-            padding: '20px',
-          }}
+          className="fixed inset-0 z-[1050] flex items-center justify-center bg-black/85 p-5"
           onClick={() => setPreviewImage(null)}
         >
           <div
-            style={{ position: 'relative', maxWidth: '90vw', maxHeight: '90vh' }}
+            className="relative max-h-[90vh] max-w-[90vw]"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
+            <Button
               type="button"
+              size="icon"
+              variant="secondary"
               onClick={() => setPreviewImage(null)}
-              style={{
-                position: 'absolute',
-                top: '10px',
-                right: '10px',
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(0, 0, 0, 0.6)',
-                color: '#ffffff',
-                border: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                zIndex: 10,
-              }}
+              className="absolute right-2.5 top-2.5 z-10 h-8 w-8 rounded-full bg-black/65 text-white hover:bg-black/85"
               title="Đóng xem ảnh"
             >
-              <X size={18} />
-            </button>
+              <X className="h-4 w-4" />
+            </Button>
             <img
               src={previewImage}
               alt="Phóng to ảnh kết quả"
-              style={{
-                maxWidth: '100%',
-                maxHeight: '85vh',
-                objectFit: 'contain',
-                display: 'block',
-              }}
+              className="block max-h-[85vh] max-w-full rounded-lg object-contain"
             />
           </div>
         </div>
