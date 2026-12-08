@@ -6,6 +6,9 @@ import { api } from '../../services/api';
 import { QUERY_KEYS } from '../../hooks/queries/useCatalogQueries';
 import { useSocket } from '../../context/SocketContext';
 import { resolveNotificationDestination } from '../../utils/notificationRouter';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 interface NotificationDropdownProps {
   currentUser?: any;
@@ -112,8 +115,11 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
   };
 
   return (
-    <div style={{ position: 'relative' }} ref={dropdownRef}>
-      <button
+    <div className="relative" ref={dropdownRef}>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
         onClick={() => {
           const nextOpen = !isOpen;
           setIsOpen(nextOpen);
@@ -121,121 +127,49 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
             fetchNotifications();
           }
         }}
-        style={{
-          position: 'relative',
-          width: '36px',
-          height: '36px',
-          borderRadius: '8px',
-          border: '1px solid var(--border-color, #e2e8f0)',
-          backgroundColor: isOpen ? 'var(--bg-hover, #f1f5f9)' : 'var(--bg-secondary, #ffffff)',
-          color: 'var(--text-secondary, #475569)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          transition: 'all 0.15s ease',
-        }}
+        className={cn(
+          'relative h-9 w-9 text-muted-foreground hover:text-foreground',
+          isOpen && 'bg-accent text-foreground',
+        )}
         title="Thông báo"
+        aria-label="Thông báo"
       >
-        <Bell size={17} />
+        <Bell className="h-[17px] w-[17px]" />
         {unreadCount > 0 && (
-          <span
-            style={{
-              position: 'absolute',
-              top: '-4px',
-              right: '-4px',
-              backgroundColor: 'var(--danger, #dc2626)',
-              color: '#ffffff',
-              fontSize: '10px',
-              fontWeight: 700,
-              borderRadius: '10px',
-              minWidth: '17px',
-              height: '17px',
-              padding: '0 4px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              lineHeight: 1,
-              border: '2px solid var(--bg-secondary, #ffffff)',
-            }}
-          >
+          <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-background bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
-      </button>
+      </Button>
 
       {isOpen && (
-        <div
-          className="card"
-          style={{
-            position: 'absolute',
-            right: 0,
-            top: '44px',
-            width: '360px',
-            maxHeight: '440px',
-            overflowY: 'auto',
-            zIndex: 1000,
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05)',
-            padding: 0,
-            border: '1px solid var(--border-color, #e2e8f0)',
-            borderRadius: '10px',
-            backgroundColor: 'var(--bg-secondary, #ffffff)',
-          }}
-        >
-          <div
-            style={{
-              padding: '12px 16px',
-              borderBottom: '1px solid var(--border-color, #e2e8f0)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              backgroundColor: 'var(--bg-primary, #f8fafc)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--text-primary)' }}>
-                Thông báo
-              </span>
+        <div className="absolute right-0 top-11 z-[1000] max-h-[440px] w-[360px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-border bg-popover text-popover-foreground shadow-lg">
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-muted/60 px-4 py-3 backdrop-blur-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-[13.5px] font-bold text-foreground">Thông báo</span>
               {unreadCount > 0 && (
-                <span
-                  style={{
-                    backgroundColor: 'rgba(220, 38, 38, 0.1)',
-                    color: 'var(--danger, #dc2626)',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    padding: '2px 7px',
-                    borderRadius: '10px',
-                  }}
-                >
+                <Badge variant="destructive" className="h-5 px-1.5 text-[10.5px]">
                   {unreadCount} mới
-                </span>
+                </Badge>
               )}
             </div>
             {unreadCount > 0 && (
-              <button
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
                 onClick={handleMarkAllAsRead}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--accent-blue, #2563eb)',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: 0,
-                }}
+                className="h-7 gap-1 px-2 text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary"
               >
-                <CheckCheck size={14} /> Đã đọc tất cả
-              </button>
+                <CheckCheck className="h-3.5 w-3.5" /> Đã đọc tất cả
+              </Button>
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div className="flex flex-col divide-y divide-border">
             {notifications.length === 0 ? (
-              <div style={{ padding: '36px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
-                <Bell size={28} style={{ opacity: 0.3, margin: '0 auto 8px auto' }} />
+              <div className="px-4 py-9 text-center text-[13px] text-muted-foreground">
+                <Bell className="mx-auto mb-2 h-7 w-7 opacity-30" />
                 Chưa có thông báo nào.
               </div>
             ) : (
@@ -246,59 +180,36 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
                     key={n.id}
                     onClick={() => handleNotificationClick(n)}
                     title={destination ? 'Bấm để mở chi tiết sự kiện' : undefined}
-                    style={{
-                      padding: '12px 16px',
-                      borderBottom: '1px solid var(--border-color, #e2e8f0)',
-                      cursor: 'pointer',
-                      transition: 'background 0.15s ease',
-                      backgroundColor: n.isRead ? 'transparent' : 'rgba(37, 99, 235, 0.04)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '4px',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-hover, #f1f5f9)')}
-                    onMouseLeave={(e) =>
-                      (e.currentTarget.style.backgroundColor = n.isRead
-                        ? 'transparent'
-                        : 'rgba(37, 99, 235, 0.04)')
-                    }
+                    className={cn(
+                      'flex cursor-pointer flex-col gap-1 px-4 py-3 transition-colors hover:bg-accent/70',
+                      !n.isRead && 'bg-primary/5',
+                    )}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-                      <span style={{ fontWeight: n.isRead ? 600 : 700, fontSize: '13px', color: 'var(--text-primary)' }}>
+                    <div className="flex items-start justify-between gap-2">
+                      <span
+                        className={cn(
+                          'text-[13px] text-foreground',
+                          n.isRead ? 'font-semibold' : 'font-bold',
+                        )}
+                      >
                         {n.title}
                       </span>
                       {!n.isRead && (
-                        <span
-                          style={{
-                            width: '7px',
-                            height: '7px',
-                            backgroundColor: 'var(--accent-blue, #2563eb)',
-                            borderRadius: '50%',
-                            flexShrink: 0,
-                            marginTop: '4px',
-                          }}
-                        />
+                        <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />
                       )}
                     </div>
-                    <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.35 }}>
+                    <span className="text-xs leading-snug text-muted-foreground">
                       {n.message}
                     </span>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '3px' }}>
+                    <div className="mt-0.5 flex items-center justify-between">
                       {destination ? (
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            color: 'var(--accent-blue, #2563eb)',
-                            fontWeight: 600,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                          }}
-                        >
-                          Chi tiết <ExternalLink size={11} />
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary">
+                          Chi tiết <ExternalLink className="h-[11px] w-[11px]" />
                         </span>
-                      ) : <span />}
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      ) : (
+                        <span />
+                      )}
+                      <span className="text-[11px] text-muted-foreground">
                         {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} -{' '}
                         {new Date(n.createdAt).toLocaleDateString('vi-VN')}
                       </span>

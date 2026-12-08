@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Plus, Trash2, Calendar, FileText, Building2, Hash } from 'lucide-react';
 import { Modal } from '../../common/Modal';
 import { SearchableSelect } from '../../common/SearchableSelect';
+import { useToast } from '../../common/Toast';
 import { ReceiptItemInput } from '../../../hooks/useInventoryReceipts';
 import { Button } from '../../ui/button';
 import { Input } from '../../ui/input';
@@ -31,6 +32,7 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
   submitting,
   catalogItems,
 }) => {
+  const toast = useToast();
   const [supplierName, setSupplierName] = useState('');
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [receivedDate, setReceivedDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -108,7 +110,7 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
     e.preventDefault();
     const validItems = items.filter((it) => it.inventoryItemId && it.quantity > 0);
     if (validItems.length === 0) {
-      alert('Vui lòng chọn ít nhất 1 vật tư và nhập số lượng lớn hơn 0');
+      toast.warning('Thiếu thông tin', 'Vui lòng chọn ít nhất 1 vật tư và nhập số lượng lớn hơn 0.');
       return;
     }
 

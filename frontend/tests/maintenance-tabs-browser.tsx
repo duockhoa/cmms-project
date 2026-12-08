@@ -57,16 +57,22 @@ async function checkTab(sectionId: string, label: string, content: string) {
 }
 
 async function run() {
-  await waitFor(() => Boolean(document.querySelector('#maintenance-order [role="tab"]')), 'Order did not load');
+  await waitFor(() => Boolean(document.getElementById('maintenance-order')?.textContent?.includes(order.orderCode)), 'Order did not load');
   await checkTab('maintenance-schedule', 'Lịch sử thực hiện', 'Tổng chi phí bảo trì');
   await checkTab('maintenance-schedule', 'Lịch bảo trì trong tháng', 'Tổng việc tháng');
-  await checkTab('maintenance-order', 'Checklist', 'Chưa có phiếu kiểm tra Checklist');
-  await checkTab('maintenance-order', 'Nhật ký', 'Chưa có nhật ký thực hiện');
-  await checkTab('maintenance-order', 'Ca làm việc', 'Chưa có phiên làm việc');
-  await checkTab('maintenance-order', 'Vật tư', 'Chưa có vật tư sử dụng');
-  await checkTab('maintenance-order', 'Lịch sử GMP', 'Chưa có lịch sử GMP');
-  await checkTab('maintenance-order', 'Thông tin chung', order.description);
-  return { passed: true, width: window.innerWidth, scheduleTabs: 2, orderTabs: 6 };
+
+  const orderSection = document.getElementById('maintenance-order')!;
+  const expectedSections = [
+    order.description,
+    'Checklist kiểm tra bảo trì',
+    'Nhật ký tiến độ & Các phiên làm việc',
+    'Vật tư sử dụng',
+    'Nhật ký thực hiện bảo trì',
+  ];
+  for (const text of expectedSections) {
+    await waitFor(() => Boolean(orderSection.textContent?.includes(text)), `Missing order section: ${text}`);
+  }
+  return { passed: true, width: window.innerWidth, scheduleTabs: 2, orderSections: expectedSections.length };
 }
 
 (window as any).maintenanceTabsResult = run().catch(error => ({ passed: false, error: error.message }));

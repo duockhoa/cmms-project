@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Modal } from '../../common/Modal';
 import { SearchableSelect } from '../../common/SearchableSelect';
+import { useToast } from '../../common/Toast';
 import { Button } from '../../ui/button';
 import { Input } from '../../ui/input';
 import { Label } from '../../ui/label';
@@ -27,6 +28,7 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
   submitting,
   inventoryList,
 }) => {
+  const toast = useToast();
   const [selectedItemId, setSelectedItemId] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [reason, setReason] = useState('');
@@ -50,19 +52,19 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItemId) {
-      alert('Vui lòng chọn vật tư cần xuất kho');
+      toast.warning('Thiếu thông tin', 'Vui lòng chọn vật tư cần xuất kho.');
       return;
     }
     if (quantity <= 0) {
-      alert('Số lượng xuất phải lớn hơn 0');
+      toast.warning('Số lượng không hợp lệ', 'Số lượng xuất phải lớn hơn 0.');
       return;
     }
     if (quantity > currentStock) {
-      alert(`Số lượng xuất (${quantity}) vượt quá tồn kho hiện tại (${currentStock})!`);
+      toast.error('Vượt tồn kho', `Số lượng xuất (${quantity}) vượt quá tồn kho hiện tại (${currentStock}).`);
       return;
     }
     if (!reason.trim()) {
-      alert('Vui lòng nhập lý do xuất kho');
+      toast.warning('Thiếu thông tin', 'Vui lòng nhập lý do xuất kho.');
       return;
     }
 
