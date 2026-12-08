@@ -28,7 +28,7 @@ const token = `e30.${btoa(JSON.stringify({ sub: 'fixture-user', exp: Math.floor(
 auth.saveAuthTokens(token);
 auth.markSessionVerified(token);
 createRoot(document.getElementById('root')!).render(
-  <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+  <MemoryRouter>
     <ToastProvider>
       <section id="maintenance-schedule"><MaintenancePage /></section>
       <section id="maintenance-order">
