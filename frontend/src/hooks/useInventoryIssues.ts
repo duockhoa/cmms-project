@@ -28,7 +28,7 @@ export function useInventoryIssues(onRefreshParent?: () => void) {
   const loadTransactions = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await api.getWorkOrderInventoryTransactions('all');
+      const res = await api.getAllInventoryTransactions({ limit: 500 });
       const allTx = Array.isArray(res) ? res : res?.data || [];
 
       // Lọc các giao dịch thuộc nhóm xuất

@@ -601,6 +601,25 @@ export class InventoryService {
     };
   }
 
+  async getAllTransactions(query?: { type?: string; limit?: string | number }) {
+    const take = Math.min(1000, Math.max(1, Number(query?.limit) || 500));
+    const where: any = {};
+    if (query?.type) {
+      where.transactionType = query.type;
+    }
+    return this.prisma.inventoryTransaction.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take,
+      include: {
+        inventoryItem: true,
+        actedBy: true,
+        workOrder: { select: { id: true, orderCode: true, title: true } },
+        maintenanceOrder: { select: { id: true, orderCode: true, title: true } },
+      },
+    });
+  }
+
   async getWorkOrderTransactions(workOrderId: string) {
     return this.prisma.inventoryTransaction.findMany({
       where: { workOrderId },

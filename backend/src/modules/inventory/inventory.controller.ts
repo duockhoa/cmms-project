@@ -63,6 +63,17 @@ export class InventoryController {
     return this.inventoryService.directIssue(body, req.user.id);
   }
 
+  @ApiStandardResponse({ summary: 'Lấy danh sách lịch sử giao dịch kho (nhập/xuất/điều chỉnh)', method: 'GET', path: '/inventory/transactions' })
+  @ApiQuery({ name: 'type', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  @Get('transactions')
+  getAllTransactions(
+    @Query('type') type?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.inventoryService.getAllTransactions({ type, limit });
+  }
+
   @ApiStandardResponse({ summary: 'Lấy danh sách tồn kho phụ tùng', method: 'GET', path: '/inventory' })
   @ApiQuery({ name: 'category', required: false })
   @ApiQuery({ name: 'search', required: false })

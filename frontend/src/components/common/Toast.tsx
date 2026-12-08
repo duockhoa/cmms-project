@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, createContext, useContext } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, createContext, useContext } from 'react';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 import { Modal } from './Modal';
 import { cn } from '@/lib/utils';
@@ -136,13 +136,16 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setToasts((prev) => [...prev, { id, type, title, message, duration }]);
   }, []);
 
-  const toastCtx: ToastContextType = {
-    showToast,
-    success: (t, m) => showToast('success', t, m),
-    error: (t, m) => showToast('error', t, m),
-    warning: (t, m) => showToast('warning', t, m),
-    info: (t, m) => showToast('info', t, m),
-  };
+  const toastCtx: ToastContextType = useMemo(
+    () => ({
+      showToast,
+      success: (t, m) => showToast('success', t, m),
+      error: (t, m) => showToast('error', t, m),
+      warning: (t, m) => showToast('warning', t, m),
+      info: (t, m) => showToast('info', t, m),
+    }),
+    [showToast],
+  );
 
   const confirmFn = useCallback(
     (
@@ -170,9 +173,11 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setConfirmState({ open: false, title: '', message: '' });
   };
 
+  const confirmCtx = useMemo(() => ({ confirm: confirmFn }), [confirmFn]);
+
   return (
     <ToastContext.Provider value={toastCtx}>
-      <ConfirmDialogContext.Provider value={{ confirm: confirmFn }}>
+      <ConfirmDialogContext.Provider value={confirmCtx}>
         {children}
 
         <div className="pointer-events-none fixed top-4 right-3 sm:right-5 z-[10000] flex flex-col gap-2.5 items-end">
