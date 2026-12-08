@@ -64,6 +64,7 @@ describe('Work Orders Module', () => {
   describe('1. UNIT TESTS: Work Order State Machine', () => {
     it('should validate status transitions correctly', () => {
       expect(WorkOrderStateMachine.canTransition('PENDING', 'ASSIGNED')).toBe(true);
+      expect(WorkOrderStateMachine.canTransition('PENDING', 'IN_PROGRESS')).toBe(true);
       expect(WorkOrderStateMachine.canTransition('PENDING', 'CANCELLED')).toBe(true);
       expect(WorkOrderStateMachine.canTransition('PENDING', 'COMPLETED')).toBe(false);
       expect(WorkOrderStateMachine.canTransition('IN_PROGRESS', 'COMPLETED')).toBe(true);

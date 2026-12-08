@@ -13,7 +13,7 @@ export type WorkOrderStatus =
 
 export class WorkOrderStateMachine {
   private static readonly transitions: Record<WorkOrderStatus, WorkOrderStatus[]> = {
-    PENDING: ['ASSIGNED', 'CANCELLED', 'PENDING'],
+    PENDING: ['ASSIGNED', 'IN_PROGRESS', 'CANCELLED', 'PENDING'],
     ASSIGNED: ['IN_PROGRESS', 'CANCELLED', 'PENDING', 'ASSIGNED'],
     IN_PROGRESS: ['ON_HOLD', 'COMPLETED', 'PENDING', 'CANCELLED', 'IN_PROGRESS'],
     ON_HOLD: ['IN_PROGRESS', 'PENDING', 'CANCELLED', 'ON_HOLD'],
