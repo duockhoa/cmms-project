@@ -1,4 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { Button } from '../ui/button';
+import { Card } from '../ui/card';
 
 interface Props {
   children: ReactNode;
@@ -16,7 +18,6 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   public static getDerivedStateFromError(error: Error): State {
-    // Update state so the next render will show the fallback UI.
     return { hasError: true, error };
   }
 
@@ -31,67 +32,26 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '80vh',
-          padding: '24px',
-          textAlign: 'center',
-          backgroundColor: 'var(--bg-primary)',
-          color: 'var(--text-primary)',
-          fontFamily: 'system-ui, -apple-system, sans-serif'
-        }}>
-          <div style={{
-            maxWidth: '500px',
-            padding: '40px',
-            borderRadius: '16px',
-            backgroundColor: 'var(--bg-secondary)',
-            border: '1px solid var(--border-color)',
-            boxShadow: 'var(--shadow-lg)'
-          }}>
-            <div style={{
-              fontSize: '48px',
-              marginBottom: '16px',
-              display: 'inline-block'
-            }}>
-              ⚠️
-            </div>
-            <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '0 0 12px 0' }}>
+        <div className="flex min-h-[80vh] flex-col items-center justify-center bg-background p-6 text-center text-foreground">
+          <Card className="max-w-lg p-10 shadow-lg">
+            <div className="mb-4 inline-block text-5xl">⚠️</div>
+            <h2 className="mb-3 mt-0 text-xl font-extrabold text-foreground">
               Đã xảy ra sự cố ngoài ý muốn
             </h2>
-            <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 24px 0' }}>
+            <p className="mb-6 mt-0 text-sm leading-relaxed text-muted-foreground">
               Ứng dụng CMMS đã gặp lỗi hệ thống ở phía giao diện. Vui lòng thử tải lại trang hoặc liên hệ quản trị viên nếu sự cố vẫn tiếp diễn.
             </p>
             {this.state.error && (
-              <div style={{
-                textAlign: 'left',
-                backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                border: '1px solid rgba(239, 68, 68, 0.2)',
-                borderRadius: '8px',
-                padding: '12px 16px',
-                fontSize: '12px',
-                fontFamily: 'monospace',
-                color: 'var(--danger)',
-                maxHeight: '120px',
-                overflowY: 'auto',
-                marginBottom: '24px',
-                wordBreak: 'break-all'
-              }}>
+              <div className="mb-6 max-h-[120px] overflow-y-auto break-all rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-left font-mono text-xs text-destructive">
                 {this.state.error.toString()}
               </div>
             )}
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-              <button 
-                onClick={this.handleReload} 
-                className="btn btn-primary"
-                style={{ padding: '8px 20px', fontSize: '13px', fontWeight: 600 }}
-              >
+            <div className="flex justify-center gap-3">
+              <Button type="button" onClick={this.handleReload}>
                 Tải lại trang
-              </button>
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       );
     }

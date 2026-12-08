@@ -1,5 +1,8 @@
 import React from 'react';
 import { Modal } from '../../common/Modal';
+import { Button } from '../../ui/button';
+import { Badge } from '../../ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../ui/table';
 
 interface StockLedgerModalProps {
   isOpen: boolean;
@@ -21,23 +24,23 @@ export const StockLedgerModal: React.FC<StockLedgerModalProps> = ({
   const getTxTypeBadge = (type: string) => {
     switch (type) {
       case 'IMPORT_PURCHASE':
-        return { label: 'Nhập mua hàng', bg: '#dcfce7', color: '#166534', isAdd: true };
+        return { label: 'Nhập mua hàng', className: 'border-emerald-300 bg-emerald-500/10 text-emerald-700 dark:border-emerald-800 dark:text-emerald-400', isAdd: true };
       case 'ISSUE_WORK_ORDER':
       case 'ISSUE':
-        return { label: 'Xuất bảo trì (WO)', bg: '#fee2e2', color: '#991b1b', isAdd: false };
+        return { label: 'Xuất bảo trì (WO)', className: 'border-destructive/40 bg-destructive/10 text-destructive', isAdd: false };
       case 'ISSUE_FABRICATION':
-        return { label: 'Xuất gia công (GC)', bg: '#ffedd5', color: '#9a3412', isAdd: false };
+        return { label: 'Xuất gia công (GC)', className: 'border-orange-300 bg-orange-500/10 text-orange-700 dark:border-orange-800 dark:text-orange-400', isAdd: false };
       case 'ISSUE_INTERNAL':
-        return { label: 'Xuất trực tiếp/nội bộ', bg: '#fef3c7', color: '#92400e', isAdd: false };
+        return { label: 'Xuất trực tiếp/nội bộ', className: 'border-amber-300 bg-amber-500/10 text-amber-700 dark:border-amber-800 dark:text-amber-400', isAdd: false };
       case 'ADJUST_IN':
-        return { label: 'Điều chỉnh tăng', bg: '#e0f2fe', color: '#075985', isAdd: true };
+        return { label: 'Điều chỉnh tăng', className: 'border-sky-300 bg-sky-500/10 text-sky-700 dark:border-sky-800 dark:text-sky-400', isAdd: true };
       case 'ADJUST_OUT':
-        return { label: 'Điều chỉnh giảm', bg: '#f1f5f9', color: '#475569', isAdd: false };
+        return { label: 'Điều chỉnh giảm', className: 'border-border bg-muted text-muted-foreground', isAdd: false };
       case 'RETURN':
       case 'RETURN_WORK_ORDER':
-        return { label: 'Hoàn trả kho', bg: '#f3e8ff', color: '#6b21a8', isAdd: true };
+        return { label: 'Hoàn trả kho', className: 'border-violet-300 bg-violet-500/10 text-violet-700 dark:border-violet-800 dark:text-violet-400', isAdd: true };
       default:
-        return { label: type, bg: '#f1f5f9', color: '#475569', isAdd: false };
+        return { label: type, className: 'border-border bg-muted text-muted-foreground', isAdd: false };
     }
   };
 
@@ -48,123 +51,97 @@ export const StockLedgerModal: React.FC<StockLedgerModalProps> = ({
       title={`Thẻ kho chi tiết: [${item.itemCode}] ${item.name}`}
       maxWidth="850px"
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <div className="flex flex-col gap-3.5">
         {/* Info Header */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            gap: '10px',
-            padding: '12px',
-            backgroundColor: 'var(--bg-secondary)',
-            borderRadius: '8px',
-            border: '1px solid #e2e8f0',
-            fontSize: '12.5px',
-          }}
-        >
+        <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-border bg-muted/40 p-3 text-xs sm:grid-cols-4">
           <div>
-            <span style={{ color: '#64748b' }}>Đơn vị tính: </span>
-            <strong>{item.unit}</strong>
+            <span className="text-muted-foreground">Đơn vị tính: </span>
+            <strong className="text-foreground">{item.unit}</strong>
           </div>
           <div>
-            <span style={{ color: '#64748b' }}>Vị trí lưu kho: </span>
-            <strong>{item.location || 'Kho chung'}</strong>
+            <span className="text-muted-foreground">Vị trí lưu kho: </span>
+            <strong className="text-foreground">{item.location || 'Kho chung'}</strong>
           </div>
           <div>
-            <span style={{ color: '#64748b' }}>Đơn giá kho: </span>
-            <strong>{(item.unitPrice || 0).toLocaleString('vi-VN')} đ</strong>
+            <span className="text-muted-foreground">Đơn giá kho: </span>
+            <strong className="text-foreground">{(item.unitPrice || 0).toLocaleString('vi-VN')} đ</strong>
           </div>
           <div>
-            <span style={{ color: '#64748b' }}>Tồn hiện tại: </span>
-            <strong style={{ color: '#2563eb' }}>{item.closingQuantity ?? item.quantity} {item.unit}</strong>
+            <span className="text-muted-foreground">Tồn hiện tại: </span>
+            <strong className="text-primary">{item.closingQuantity ?? item.quantity} {item.unit}</strong>
           </div>
         </div>
 
         {/* Ledger Table */}
-        <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
-          <table className="custom-table" style={{ margin: 0, fontSize: '12px' }}>
-            <thead>
-              <tr style={{ backgroundColor: 'var(--bg-hover)' }}>
-                <th style={{ width: '120px' }}>Thời gian</th>
-                <th style={{ width: '130px' }}>Nghiệp vụ</th>
-                <th style={{ width: '80px', textAlign: 'center' }}>Biến động</th>
-                <th style={{ width: '80px', textAlign: 'center' }}>Tồn sau</th>
-                <th style={{ minWidth: '180px' }}>Chứng từ / Diễn giải</th>
-                <th style={{ width: '120px' }}>Người thực hiện</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead className="w-[125px]">Thời gian</TableHead>
+                <TableHead className="w-[140px]">Nghiệp vụ</TableHead>
+                <TableHead className="w-[85px] text-center">Biến động</TableHead>
+                <TableHead className="w-[85px] text-center">Tồn sau</TableHead>
+                <TableHead className="min-w-[180px]">Chứng từ / Diễn giải</TableHead>
+                <TableHead className="w-[120px]">Người thực hiện</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {loading ? (
-                <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: '30px 0', color: '#64748b' }}>
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                     Đang tải dữ liệu thẻ kho...
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : transactions.length === 0 ? (
-                <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: '30px 0', color: '#64748b' }}>
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                     Chưa có lịch sử giao dịch nào được ghi nhận cho mặt hàng này.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 transactions.map((tx: any) => {
                   const badge = getTxTypeBadge(tx.transactionType);
                   return (
-                    <tr key={tx.id}>
-                      <td style={{ color: '#64748b' }}>
+                    <TableRow key={tx.id}>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
                         {tx.createdAt ? new Date(tx.createdAt).toLocaleString('vi-VN') : '---'}
-                      </td>
-                      <td>
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            padding: '2px 6px',
-                            borderRadius: '4px',
-                            fontWeight: 600,
-                            backgroundColor: badge.bg,
-                            color: badge.color,
-                          }}
-                        >
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={`px-1.5 py-0 text-[11px] font-semibold ${badge.className}`}>
                           {badge.label}
-                        </span>
-                      </td>
-                      <td
-                        style={{
-                          textAlign: 'center',
-                          fontWeight: 700,
-                          color: badge.isAdd ? '#16a34a' : '#dc2626',
-                        }}
-                      >
+                        </Badge>
+                      </TableCell>
+                      <TableCell className={`text-center font-bold ${badge.isAdd ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>
                         {badge.isAdd ? `+${tx.quantity}` : `-${tx.quantity}`}
-                      </td>
-                      <td style={{ textAlign: 'center', fontWeight: 700 }}>
+                      </TableCell>
+                      <TableCell className="text-center font-bold">
                         {tx.quantityAfter} {item.unit}
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 600, color: '#1e293b' }}>
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-semibold text-foreground">
                           {tx.reference || tx.referenceCode || '---'}
                         </div>
                         {tx.reason && (
-                          <div style={{ fontSize: '11px', color: '#64748b' }}>
+                          <div className="text-[11px] text-muted-foreground">
                             Lý do: {tx.reason}
                           </div>
                         )}
-                      </td>
-                      <td style={{ color: '#334155' }}>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
                         {tx.actedBy?.name || 'Hệ thống'}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '6px' }}>
-          <button type="button" className="btn btn-primary" onClick={onClose}>
+        <div className="flex justify-end border-t border-border pt-3">
+          <Button type="button" onClick={onClose}>
             Đóng
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

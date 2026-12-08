@@ -22,8 +22,15 @@ import { OeeConfigModal } from './OeeConfigModal';
 import { businessDateKey } from '../../utils/oee-calculations';
 import { Modal } from '../common/Modal';
 import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+
+const selectClassName =
+  'flex h-9 rounded-md border border-input bg-background px-3 py-1 text-xs font-medium text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 interface OeeManagementSectionProps {
   defaultOpenRecordModal?: boolean;
@@ -398,539 +405,487 @@ export const OeeManagementSection: React.FC<OeeManagementSectionProps> = ({
   const minutes = (value: number) => Number((Number(value) || 0).toFixed(2)).toLocaleString('vi-VN');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="flex flex-col gap-4">
       {/* THANH CÔNG CỤ & BỘ LỌC */}
-      <div
-        className="card"
-        style={{
-          padding: '14px 18px',
-          borderRadius: '10px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <select aria-label="Phương án OEE" className="form-input" value={calculationMethod}
-            onChange={(e) => setCalculationMethod(e.target.value as 'PA1' | 'PA2' | 'PA3')}>
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            aria-label="Phương án OEE"
+            className={selectClassName}
+            value={calculationMethod}
+            onChange={(e) => setCalculationMethod(e.target.value as 'PA1' | 'PA2' | 'PA3')}
+          >
             <option value="PA1">PA1 — Thời gian ghi nhận</option>
             <option value="PA2">PA2 — Toàn ca mở rộng</option>
             <option value="PA3">PA3 — 06:00–22:00 mỗi ngày</option>
           </select>
-          <select aria-label="Lọc mã lô OEE" className="form-input" value={batchOeeFilter}
-            onChange={(e) => setBatchOeeFilter(e.target.value)}>
+          <select
+            aria-label="Lọc mã lô OEE"
+            className={selectClassName}
+            value={batchOeeFilter}
+            onChange={(e) => setBatchOeeFilter(e.target.value)}
+          >
             <option value="">Tất cả lô OEE</option>
-            {batchOeeFilter && !(analytics?.batchOptions || []).includes(batchOeeFilter) &&
-              <option value={batchOeeFilter}>{batchOeeFilter}</option>}
-            {(analytics?.batchOptions || []).map((batch: string) => <option key={batch} value={batch}>{batch}</option>)}
+            {batchOeeFilter && !(analytics?.batchOptions || []).includes(batchOeeFilter) && (
+              <option value={batchOeeFilter}>{batchOeeFilter}</option>
+            )}
+            {(analytics?.batchOptions || []).map((batch: string) => (
+              <option key={batch} value={batch}>{batch}</option>
+            ))}
           </select>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>Từ ngày:</span>
-            <input
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-muted-foreground">Từ ngày:</span>
+            <Input
               type="date"
-              className="form-input"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              style={{ padding: '6px 10px', fontSize: '12.5px' }}
+              className="h-9 w-[138px] text-xs"
             />
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>Đến ngày:</span>
-            <input
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-muted-foreground">Đến ngày:</span>
+            <Input
               type="date"
-              className="form-input"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              style={{ padding: '6px 10px', fontSize: '12.5px' }}
+              className="h-9 w-[138px] text-xs"
             />
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>Bộ phận:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-muted-foreground">Bộ phận:</span>
             <select
-              className="form-input"
+              className={`${selectClassName} min-w-[150px]`}
               value={selectedDepartment}
               onChange={(e) => setSelectedDepartment(e.target.value)}
-              style={{ padding: '6px 12px', fontSize: '12.5px', minWidth: '150px' }}
             >
               <option value="">Tất cả bộ phận</option>
               {departments.map((d: any) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
+                <option key={d} value={d}>{d}</option>
               ))}
             </select>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={fetchData}
-            style={{ padding: '7px 12px', fontSize: '12.5px' }}
-          >
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={fetchData} className="gap-1.5 text-xs">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setShowConfigModal(true)}
-            style={{ padding: '7px 12px', fontSize: '12.5px' }}
-          >
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setShowConfigModal(true)} className="gap-1.5 text-xs">
             <Settings size={14} /> Định mức ({summary.criticalEquipmentCount})
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={handleExportExcelCsv}
-            style={{ padding: '7px 12px', fontSize: '12.5px' }}
-          >
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={handleExportExcelCsv} className="gap-1.5 text-xs">
             <Download size={14} /> Xuất Excel
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => handleOpenRecordModal()}
-            style={{ padding: '7px 14px', fontSize: '12.5px', fontWeight: 700 }}
-          >
+          </Button>
+          <Button type="button" size="sm" onClick={() => handleOpenRecordModal()} className="gap-1.5 text-xs font-bold">
             <Plus size={15} /> Ghi nhận OEE
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
-      <div className="card" style={{ padding: '12px 18px', fontSize: '12px', color: '#475569' }}>
+      <Card className="px-4 py-3 text-xs text-muted-foreground">
         Thời gian ca/ngày được phân bổ giữa các lô trước khi lọc; các khoảng trùng chỉ tính một lần.
-        {calculationMethod === 'PA3' && <> PA3 tính 960 phút/ngày từ ngày đầu có dữ liệu đến ngày báo cáo, gồm cả ngày không có phiếu.
-          Sản lượng ngoài khung 06:00–22:00 được loại theo tỷ lệ thời gian chạy. Phần thời gian ngày không có phiếu không gán cho lô cụ thể.</>}
-        {Boolean(analytics?.dataQuality?.estimatedTimeRecords) && <div style={{ marginTop: '5px', color: '#92400e' }}>
-          {analytics.dataQuality.estimatedTimeRecords} phiếu thiếu khung giờ đầy đủ; vị trí thời gian đang được ước tính theo ca.
-        </div>}
-        {Boolean(analytics?.dataQuality?.estimatedOutputRecords) && <div style={{ marginTop: '5px', color: '#92400e' }}>
-          {analytics.dataQuality.estimatedOutputRecords} phiếu có sản lượng trong PA3 được quy đổi theo thời gian chạy.
-        </div>}
-        {Boolean(analytics?.dataQuality?.reconciledRuntimeRecords) && <div style={{ marginTop: '5px', color: '#92400e' }}>
-          {analytics.dataQuality.reconciledRuntimeRecords} phiếu cũ có runtime lưu khác bảng giờ; báo cáo dùng hợp khoảng chạy đã ghi.
-        </div>}
-        {analytics?.dataQuality?.overlappingRunMinutes > 0 && <div style={{ marginTop: '5px', color: '#92400e' }}>
-          Dữ liệu có {minutes(analytics.dataQuality.overlappingRunMinutes)} phút chạy chồng nhau; đã chia thời gian trùng, giữ sản lượng khai báo. Cần đối chiếu các phiếu cũ.
-        </div>}
-        {analytics?.dataQuality?.estimatedRuntimeReductionMinutes > 0 && <div style={{ marginTop: '5px', color: '#92400e' }}>
-          Các phiếu thiếu giờ ghi tổng thời gian chạy vượt sức chứa khung ca {minutes(analytics.dataQuality.estimatedRuntimeReductionMinutes)} phút; đã giới hạn và phân bổ theo tỷ lệ. Cần đối chiếu giờ thực tế.
-        </div>}
-      </div>
+        {calculationMethod === 'PA3' && (
+          <> PA3 tính 960 phút/ngày từ ngày đầu có dữ liệu đến ngày báo cáo, gồm cả ngày không có phiếu.
+            Sản lượng ngoài khung 06:00–22:00 được loại theo tỷ lệ thời gian chạy. Phần thời gian ngày không có phiếu không gán cho lô cụ thể.</>
+        )}
+        {Boolean(analytics?.dataQuality?.estimatedTimeRecords) && (
+          <div className="mt-1.5 text-amber-700 dark:text-amber-400">
+            {analytics.dataQuality.estimatedTimeRecords} phiếu thiếu khung giờ đầy đủ; vị trí thời gian đang được ước tính theo ca.
+          </div>
+        )}
+        {Boolean(analytics?.dataQuality?.estimatedOutputRecords) && (
+          <div className="mt-1.5 text-amber-700 dark:text-amber-400">
+            {analytics.dataQuality.estimatedOutputRecords} phiếu có sản lượng trong PA3 được quy đổi theo thời gian chạy.
+          </div>
+        )}
+        {Boolean(analytics?.dataQuality?.reconciledRuntimeRecords) && (
+          <div className="mt-1.5 text-amber-700 dark:text-amber-400">
+            {analytics.dataQuality.reconciledRuntimeRecords} phiếu cũ có runtime lưu khác bảng giờ; báo cáo dùng hợp khoảng chạy đã ghi.
+          </div>
+        )}
+        {analytics?.dataQuality?.overlappingRunMinutes > 0 && (
+          <div className="mt-1.5 text-amber-700 dark:text-amber-400">
+            Dữ liệu có {minutes(analytics.dataQuality.overlappingRunMinutes)} phút chạy chồng nhau; đã chia thời gian trùng, giữ sản lượng khai báo. Cần đối chiếu các phiếu cũ.
+          </div>
+        )}
+        {analytics?.dataQuality?.estimatedRuntimeReductionMinutes > 0 && (
+          <div className="mt-1.5 text-amber-700 dark:text-amber-400">
+            Các phiếu thiếu giờ ghi tổng thời gian chạy vượt sức chứa khung ca {minutes(analytics.dataQuality.estimatedRuntimeReductionMinutes)} phút; đã giới hạn và phân bổ theo tỷ lệ. Cần đối chiếu giờ thực tế.
+          </div>
+        )}
+      </Card>
 
       {/* 4 THẺ CHỈ SỐ OEE */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: '14px',
-        }}
-      >
-        <div
-          className="card"
-          style={{
-            padding: '16px 18px',
-            borderRadius: '10px',
-            borderLeft: '4px solid #2563eb',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>OEE TỔNG HỢP ({calculationMethod})</span>
-            <Award size={18} color="#2563eb" />
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="border-l-4 border-l-primary p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-muted-foreground">OEE TỔNG HỢP ({calculationMethod})</span>
+            <Award size={18} className="text-primary" />
           </div>
-          <div style={{ fontSize: '26px', fontWeight: 800, color: '#0f172a', margin: '6px 0 2px 0' }}>
-            {summary.avgOee}%
+          <div className="my-1.5 text-2xl font-extrabold text-foreground">{summary.avgOee}%</div>
+          <div className="text-xs text-muted-foreground">
+            Mục tiêu: <strong className="text-foreground">{summary.benchmarkTarget}%</strong> • <strong className="text-foreground">{summary.totalShiftsRecorded}</strong> ca
           </div>
-          <div style={{ fontSize: '12px', color: '#64748b' }}>
-            Mục tiêu: <strong>{summary.benchmarkTarget}%</strong> • <strong>{summary.totalShiftsRecorded}</strong> ca
-          </div>
-        </div>
+        </Card>
 
-        <div
-          className="card"
-          style={{
-            padding: '16px 18px',
-            borderRadius: '10px',
-            borderLeft: '4px solid #0284c7',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>AVAILABILITY (A)</span>
-            <Clock size={18} color="#0284c7" />
+        <Card className="border-l-4 border-l-sky-600 p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-muted-foreground">AVAILABILITY (A)</span>
+            <Clock size={18} className="text-sky-600 dark:text-sky-400" />
           </div>
-          <div style={{ fontSize: '26px', fontWeight: 800, color: '#0284c7', margin: '6px 0 2px 0' }}>
-            {summary.avgAvailability}%
+          <div className="my-1.5 text-2xl font-extrabold text-sky-600 dark:text-sky-400">{summary.avgAvailability}%</div>
+          <div className="text-xs text-muted-foreground">
+            Chạy: <strong className="text-foreground">{summary.totalRunTimeHours}h</strong> • Dừng sự cố: <strong className="text-destructive">{summary.totalUnplannedDowntimeHours}h</strong>
           </div>
-          <div style={{ fontSize: '12px', color: '#64748b' }}>
-            Chạy: <strong>{summary.totalRunTimeHours}h</strong> • Dừng sự cố: <strong style={{ color: '#dc2626' }}>{summary.totalUnplannedDowntimeHours}h</strong>
-          </div>
-        </div>
+        </Card>
 
-        <div
-          className="card"
-          style={{
-            padding: '16px 18px',
-            borderRadius: '10px',
-            borderLeft: '4px solid #16a34a',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>PERFORMANCE (P)</span>
-            <Gauge size={18} color="#16a34a" />
+        <Card className="border-l-4 border-l-emerald-600 p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-muted-foreground">PERFORMANCE (P)</span>
+            <Gauge size={18} className="text-emerald-600 dark:text-emerald-400" />
           </div>
-          <div style={{ fontSize: '26px', fontWeight: 800, color: '#16a34a', margin: '6px 0 2px 0' }}>
-            {summary.avgPerformance}%
+          <div className="my-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">{summary.avgPerformance}%</div>
+          <div className="text-xs text-muted-foreground">
+            Thiết bị đo lường: <strong className="text-foreground">{summary.measuredEquipmentCount}/{summary.criticalEquipmentCount}</strong>
           </div>
-          <div style={{ fontSize: '12px', color: '#64748b' }}>
-            Thiết bị đo lường: <strong>{summary.measuredEquipmentCount}/{summary.criticalEquipmentCount}</strong>
-          </div>
-        </div>
+        </Card>
 
-        <div
-          className="card"
-          style={{
-            padding: '16px 18px',
-            borderRadius: '10px',
-            borderLeft: '4px solid #d97706',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>QUALITY (Q)</span>
-            <CheckCircle2 size={18} color="#d97706" />
+        <Card className="border-l-4 border-l-amber-600 p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-muted-foreground">QUALITY (Q)</span>
+            <CheckCircle2 size={18} className="text-amber-600 dark:text-amber-400" />
           </div>
-          <div style={{ fontSize: '26px', fontWeight: 800, color: '#d97706', margin: '6px 0 2px 0' }}>
-            {summary.avgQuality}%
+          <div className="my-1.5 text-2xl font-extrabold text-amber-600 dark:text-amber-400">{summary.avgQuality}%</div>
+          <div className="text-xs text-muted-foreground">
+            Đạt: <strong className="text-foreground">{(summary.totalGoodQty || 0).toLocaleString('vi-VN')}</strong> • Lỗi: <strong className="text-destructive">{(summary.totalDefectQty || 0).toLocaleString('vi-VN')}</strong>
           </div>
-          <div style={{ fontSize: '12px', color: '#64748b' }}>
-            Đạt: <strong>{(summary.totalGoodQty || 0).toLocaleString('vi-VN')}</strong> • Lỗi: <strong style={{ color: '#dc2626' }}>{(summary.totalDefectQty || 0).toLocaleString('vi-VN')}</strong>
-          </div>
-        </div>
+        </Card>
       </div>
 
       {/* BẢNG THEO DÕI OEE THEO THIẾT BỊ */}
-      <div className="card" style={{ padding: '18px 20px', borderRadius: '10px' }}>
-        <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: '#0f172a', margin: '0 0 12px 0' }}>
-          Theo dõi OEE theo thiết bị
-        </h4>
+      <Card className="p-4 sm:p-5">
+        <h4 className="mb-3 mt-0 text-sm font-bold text-foreground">Theo dõi OEE theo thiết bị</h4>
 
-        <div style={{ overflowX: 'auto' }}>
-          <table className="table" style={{ width: '100%', fontSize: '12.5px' }}>
-            <thead>
-              <tr>
-                <th>Mã máy</th>
-                <th>Tên thiết bị</th>
-                <th>Bộ phận</th>
-                <th>Định mức</th>
-                <th style={{ textAlign: 'center' }}>Số ca</th>
-                <th style={{ textAlign: 'center' }}>A (%)</th>
-                <th style={{ textAlign: 'center' }}>P (%)</th>
-                <th style={{ textAlign: 'center' }}>Q (%)</th>
-                <th style={{ textAlign: 'center' }}>OEE (%)</th>
-                <th>Đánh giá</th>
-                <th style={{ textAlign: 'right' }}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead>Mã máy</TableHead>
+                <TableHead>Tên thiết bị</TableHead>
+                <TableHead>Bộ phận</TableHead>
+                <TableHead>Định mức</TableHead>
+                <TableHead className="text-center">Số ca</TableHead>
+                <TableHead className="text-center">A (%)</TableHead>
+                <TableHead className="text-center">P (%)</TableHead>
+                <TableHead className="text-center">Q (%)</TableHead>
+                <TableHead className="text-center">OEE (%)</TableHead>
+                <TableHead>Đánh giá</TableHead>
+                <TableHead className="text-right">Thao tác</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {leaderboard.length === 0 ? (
-                <tr>
-                  <td colSpan={11} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                <TableRow>
+                  <TableCell colSpan={11} className="py-6 text-center text-muted-foreground">
                     Chưa có thiết bị trọng yếu nào.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 leaderboard.map((eq: any) => {
-                  const hasData = eq.shiftsCount > 0 || calculationMethod === 'PA3' && eq.trackedDays > 0;
-                  const badgeBg =
-                    !hasData
-                      ? '#f1f5f9'
-                      : eq.oee >= (eq.oeeTarget || 85)
-                      ? '#dcfce7'
+                  const hasData = eq.shiftsCount > 0 || (calculationMethod === 'PA3' && eq.trackedDays > 0);
+                  const badgeClass = !hasData
+                    ? 'border-border bg-muted text-muted-foreground'
+                    : eq.oee >= (eq.oeeTarget || 85)
+                      ? 'border-emerald-300 bg-emerald-500/10 text-emerald-700 dark:border-emerald-800 dark:text-emerald-400'
                       : eq.oee >= 70
-                      ? '#fef3c7'
-                      : '#fee2e2';
-                  const badgeColor =
-                    !hasData
-                      ? '#64748b'
-                      : eq.oee >= (eq.oeeTarget || 85)
-                      ? '#15803d'
-                      : eq.oee >= 70
-                      ? '#b45309'
-                      : '#dc2626';
+                        ? 'border-amber-300 bg-amber-500/10 text-amber-700 dark:border-amber-800 dark:text-amber-400'
+                        : 'border-destructive/40 bg-destructive/10 text-destructive';
 
                   return (
-                    <tr key={eq.id}>
-                      <td>
-                        <div style={{ fontWeight: 700, color: '#2563eb' }}>{eq.code}</div>
-                        {eq.oldCode && <div style={{ fontSize: '11px', color: '#64748b' }}>{eq.oldCode}</div>}
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{eq.name}</div>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>{eq.location}</div>
-                      </td>
-                      <td>{eq.department || '—'}</td>
-                      <td>
+                    <TableRow key={eq.id}>
+                      <TableCell>
+                        <div className="font-bold text-primary">{eq.code}</div>
+                        {eq.oldCode && <div className="text-[11px] text-muted-foreground">{eq.oldCode}</div>}
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-semibold text-foreground">{eq.name}</div>
+                        <div className="text-[11px] text-muted-foreground">{eq.location}</div>
+                      </TableCell>
+                      <TableCell>{eq.department || '—'}</TableCell>
+                      <TableCell>
                         <strong>{(eq.standardSpeedPerHour || 2400).toLocaleString('vi-VN')}</strong>{' '}
-                        <span style={{ color: '#64748b' }}>{eq.outputUnit || 'SP'}/h</span>
-                      </td>
-                      <td style={{ textAlign: 'center', fontWeight: 600 }}>{eq.shiftsCount}</td>
-                      <td style={{ textAlign: 'center' }}>{hasData ? `${eq.availability}%` : '—'}</td>
-                      <td style={{ textAlign: 'center' }}>{hasData ? `${eq.performance}%` : '—'}</td>
-                      <td style={{ textAlign: 'center' }}>{hasData ? `${eq.quality}%` : '—'}</td>
-                      <td style={{ textAlign: 'center' }}>
-                        <span
-                          style={{
-                            padding: '3px 10px',
-                            borderRadius: '999px',
-                            fontWeight: 700,
-                            backgroundColor: badgeBg,
-                            color: badgeColor,
-                          }}
-                        >
+                        <span className="text-muted-foreground">{eq.outputUnit || 'SP'}/h</span>
+                      </TableCell>
+                      <TableCell className="text-center font-semibold">{eq.shiftsCount}</TableCell>
+                      <TableCell className="text-center">{hasData ? `${eq.availability}%` : '—'}</TableCell>
+                      <TableCell className="text-center">{hasData ? `${eq.performance}%` : '—'}</TableCell>
+                      <TableCell className="text-center">{hasData ? `${eq.quality}%` : '—'}</TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="outline" className={`font-bold ${badgeClass}`}>
                           {hasData ? `${eq.oee}%` : 'Chưa nhập'}
-                        </span>
-                      </td>
-                      <td>
-                        <span style={{ fontSize: '12px', color: eq.shiftsCount > 0 ? '#334155' : '#94a3b8' }}>
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <span className={eq.shiftsCount > 0 ? 'text-foreground' : 'text-muted-foreground'}>
                           {eq.mainBottleneck}
                         </span>
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: '6px' }}>
-                          <button
-                            type="button"
-                            className="btn btn-primary"
-                            onClick={() => handleOpenRecordModal(eq)}
-                            style={{ padding: '4px 10px', fontSize: '11.5px', fontWeight: 600 }}
-                          >
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button type="button" size="sm" onClick={() => handleOpenRecordModal(eq)} className="h-7 px-2.5 text-xs font-semibold">
                             + Nhập ca
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
-                            className="btn btn-secondary"
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7"
                             onClick={() => navigate(`/equipment/${eq.id}/operation-log-form?mode=oee`)}
                             title="Mở trang nhập OEE"
-                            style={{ padding: '4px 8px', fontSize: '11.5px' }}
                           >
                             <QrCode size={14} />
-                          </button>
+                          </Button>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {/* PHÂN TÍCH THỜI GIAN DỪNG MÁY */}
-      <div className="card" style={{ padding: '18px 20px', borderRadius: '10px' }}>
-        <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: '#0f172a', margin: '0 0 12px 0' }}>
-          Phân tích thời gian dừng máy
-        </h4>
+      <Card className="p-4 sm:p-5">
+        <h4 className="mb-3 mt-0 text-sm font-bold text-foreground">Phân tích thời gian dừng máy</h4>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {downtimePareto.map((item: any) => (
-            <div
-              key={item.code}
-              style={{
-                padding: '10px 12px',
-                borderRadius: '8px',
-                backgroundColor: 'var(--bg-secondary)',
-                border: '1px solid #e2e8f0',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a' }}>{item.label}</span>
-                <span
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    padding: '2px 7px',
-                    borderRadius: '999px',
-                    backgroundColor: item.type === 'UNPLANNED' ? '#fee2e2' : '#dbeafe',
-                    color: item.type === 'UNPLANNED' ? '#dc2626' : '#1d4ed8',
-                  }}
+            <div key={item.code} className="rounded-lg border border-border bg-muted/30 p-3">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-foreground">{item.label}</span>
+                <Badge
+                  variant="outline"
+                  className={
+                    item.type === 'UNPLANNED'
+                      ? 'border-destructive/40 bg-destructive/10 text-[11px] font-semibold text-destructive'
+                      : 'border-primary/30 bg-primary/10 text-[11px] font-semibold text-primary'
+                  }
                 >
                   {item.minutes}p ({item.percentage}%)
-                </span>
+                </Badge>
               </div>
-              <div
-                style={{
-                  width: '100%',
-                  height: '6px',
-                  backgroundColor: '#e2e8f0',
-                  borderRadius: '999px',
-                  overflow: 'hidden',
-                }}
-              >
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                 <div
-                  style={{
-                    width: `${Math.min(100, item.percentage)}%`,
-                    height: '100%',
-                    backgroundColor: item.type === 'UNPLANNED' ? '#ef4444' : '#3b82f6',
-                    borderRadius: '999px',
-                  }}
+                  className={`h-full rounded-full ${item.type === 'UNPLANNED' ? 'bg-destructive' : 'bg-primary'}`}
+                  style={{ width: `${Math.min(100, item.percentage)}%` }}
                 />
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
-      <div className="card" style={{ padding: '18px 20px' }}>
-        <h4 style={{ margin: '0 0 8px' }}>Lịch thiết bị từ ngày đầu có dữ liệu</h4>
-        <div style={{ fontSize: '12px', color: '#475569', marginBottom: '10px' }}>
+      {/* LỊCH THIẾT BỊ */}
+      <Card className="p-4 sm:p-5">
+        <h4 className="mb-2 mt-0 text-sm font-bold text-foreground">Lịch thiết bị từ ngày đầu có dữ liệu</h4>
+        <div className="mb-3 text-xs text-muted-foreground">
           {summary.trackedEquipmentDays || 0} ngày thiết bị • {summary.noRecordDays || 0} ngày không có phiếu • {summary.recordedStopDays || 0} ngày có phiếu nhưng không chạy.
           Lịch này không phụ thuộc bộ lọc lô. Ngày chưa có phiếu cần đối chiếu thực tế; chưa đủ căn cứ kết luận máy không hoạt động.
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
-          <select className="form-input" aria-label="Thiết bị trong lịch" value={activityEquipmentId} onChange={(e) => setActivityEquipmentId(e.target.value)}>
+        <div className="mb-3 flex flex-wrap gap-2">
+          <select className={selectClassName} aria-label="Thiết bị trong lịch" value={activityEquipmentId} onChange={(e) => setActivityEquipmentId(e.target.value)}>
             <option value="">Tất cả thiết bị</option>
             {leaderboard.map((eq: any) => <option key={eq.id} value={eq.id}>{eq.code} — {eq.name}</option>)}
           </select>
-          <select className="form-input" aria-label="Trạng thái ngày thiết bị" value={activityStatus} onChange={(e) => setActivityStatus(e.target.value)}>
+          <select className={selectClassName} aria-label="Trạng thái ngày thiết bị" value={activityStatus} onChange={(e) => setActivityStatus(e.target.value)}>
             <option value="">Tất cả trạng thái</option>
             {Object.entries(activityLabels).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
           </select>
         </div>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="table" style={{ width: '100%', fontSize: '12.5px' }}>
-            <thead><tr><th>Ngày</th><th>Thiết bị</th><th>Trạng thái</th><th>Số phiếu</th><th>Chạy cả ngày (phút)</th><th>Chạy 06:00–22:00 (phút)</th><th>Kế hoạch PA3 (phút)</th></tr></thead>
-            <tbody>{activityRows.slice(activityPage * 30, (activityPage + 1) * 30).map((day: any) => <tr key={`${day.equipmentId}-${day.date}`}>
-              <td>{day.date}</td><td>{leaderboard.find((eq: any) => eq.id === day.equipmentId)?.code || day.equipmentId}</td>
-              <td style={{ color: day.status === 'RUNNING' ? '#15803d' : day.status === 'NO_RECORD' ? '#92400e' : '#dc2626' }}>{activityLabels[day.status]}</td>
-              <td>{day.recordsCount}</td><td>{minutes(day.runTimeMinutes)}</td><td>{minutes(day.frameRunTimeMinutes)}</td><td>{day.pa3PlanTimeMinutes}</td>
-            </tr>)}</tbody>
-          </table>
-          {activityRows.length === 0 && <div style={{ padding: '15px', color: '#64748b' }}>Chưa có ngày theo dõi trong bộ lọc này.</div>}
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead>Ngày</TableHead>
+                <TableHead>Thiết bị</TableHead>
+                <TableHead>Trạng thái</TableHead>
+                <TableHead>Số phiếu</TableHead>
+                <TableHead>Chạy cả ngày (phút)</TableHead>
+                <TableHead>Chạy 06:00–22:00 (phút)</TableHead>
+                <TableHead>Kế hoạch PA3 (phút)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {activityRows.slice(activityPage * 30, (activityPage + 1) * 30).map((day: any) => (
+                <TableRow key={`${day.equipmentId}-${day.date}`}>
+                  <TableCell>{day.date}</TableCell>
+                  <TableCell className="font-semibold">{leaderboard.find((eq: any) => eq.id === day.equipmentId)?.code || day.equipmentId}</TableCell>
+                  <TableCell className={day.status === 'RUNNING' ? 'font-semibold text-emerald-600 dark:text-emerald-400' : day.status === 'NO_RECORD' ? 'text-amber-700 dark:text-amber-400' : 'text-destructive'}>
+                    {activityLabels[day.status]}
+                  </TableCell>
+                  <TableCell>{day.recordsCount}</TableCell>
+                  <TableCell>{minutes(day.runTimeMinutes)}</TableCell>
+                  <TableCell>{minutes(day.frameRunTimeMinutes)}</TableCell>
+                  <TableCell>{day.pa3PlanTimeMinutes}</TableCell>
+                </TableRow>
+              ))}
+              {activityRows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} className="py-5 text-center text-muted-foreground">
+                    Chưa có ngày theo dõi trong bộ lọc này.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
         </div>
-        {activityRows.length > 30 && <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '10px' }}>
-          <button type="button" className="btn btn-secondary" disabled={activityPage === 0} onClick={() => setActivityPage((page) => page - 1)}>Trước</button>
-          <span style={{ fontSize: '12px' }}>Trang {activityPage + 1} / {Math.ceil(activityRows.length / 30)}</span>
-          <button type="button" className="btn btn-secondary" disabled={(activityPage + 1) * 30 >= activityRows.length} onClick={() => setActivityPage((page) => page + 1)}>Sau</button>
-        </div>}
-      </div>
+        {activityRows.length > 30 && (
+          <div className="mt-3 flex items-center gap-2.5">
+            <Button type="button" variant="outline" size="sm" disabled={activityPage === 0} onClick={() => setActivityPage((page) => page - 1)}>Trước</Button>
+            <span className="text-xs text-muted-foreground">Trang {activityPage + 1} / {Math.ceil(activityRows.length / 30)}</span>
+            <Button type="button" variant="outline" size="sm" disabled={(activityPage + 1) * 30 >= activityRows.length} onClick={() => setActivityPage((page) => page + 1)}>Sau</Button>
+          </div>
+        )}
+      </Card>
 
-      {(analytics?.batchSummary || []).length > 0 && <div className="card" style={{ padding: '18px 20px', overflowX: 'auto' }}>
-        <h4 style={{ margin: '0 0 12px' }}>OEE theo lô ({calculationMethod})</h4>
-        <table className="table" style={{ width: '100%', fontSize: '12.5px' }}>
-          <thead><tr><th>Mã lô OEE</th><th>Mã SP</th><th>Số lô</th><th>Số ca</th><th>Chạy / KH (phút)</th><th>A (%)</th><th>P (%)</th><th>Q (%)</th><th>OEE (%)</th></tr></thead>
-          <tbody>{analytics.batchSummary.map((batch: any) => <tr key={batch.batchOeeId}>
-            <td>{batch.batchOeeId}</td><td>{batch.productCode}</td><td>{batch.batchNumber}</td><td>{batch.shiftsCount}</td>
-            <td>{minutes(batch.runTimeMinutes)} / {minutes(batch.planTimeMinutes)}</td><td>{batch.availability}</td><td>{batch.performance}</td><td>{batch.quality}</td><td>{batch.oee}</td>
-          </tr>)}</tbody>
-        </table>
-      </div>}
+      {(analytics?.batchSummary || []).length > 0 && (
+        <Card className="p-4 sm:p-5">
+          <h4 className="mb-3 mt-0 text-sm font-bold text-foreground">OEE theo lô ({calculationMethod})</h4>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead>Mã lô OEE</TableHead>
+                  <TableHead>Mã SP</TableHead>
+                  <TableHead>Số lô</TableHead>
+                  <TableHead>Số ca</TableHead>
+                  <TableHead>Chạy / KH (phút)</TableHead>
+                  <TableHead>A (%)</TableHead>
+                  <TableHead>P (%)</TableHead>
+                  <TableHead>Q (%)</TableHead>
+                  <TableHead>OEE (%)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {analytics.batchSummary.map((batch: any) => (
+                  <TableRow key={batch.batchOeeId}>
+                    <TableCell className="font-semibold text-primary">{batch.batchOeeId}</TableCell>
+                    <TableCell>{batch.productCode}</TableCell>
+                    <TableCell>{batch.batchNumber}</TableCell>
+                    <TableCell>{batch.shiftsCount}</TableCell>
+                    <TableCell>{minutes(batch.runTimeMinutes)} / {minutes(batch.planTimeMinutes)}</TableCell>
+                    <TableCell>{batch.availability}</TableCell>
+                    <TableCell>{batch.performance}</TableCell>
+                    <TableCell>{batch.quality}</TableCell>
+                    <TableCell className="font-bold">{batch.oee}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      )}
 
       {/* NHẬT KÝ GHI NHẬN OEE */}
-      <div className="card" style={{ padding: '18px 20px', borderRadius: '10px' }}>
-        <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: '#0f172a', margin: '0 0 12px 0' }}>
+      <Card className="p-4 sm:p-5">
+        <h4 className="mb-3 mt-0 text-sm font-bold text-foreground">
           Nhật ký ghi nhận OEE ({recentRecords.length})
         </h4>
 
-        <div style={{ overflowX: 'auto' }}>
-          <table className="table" style={{ width: '100%', fontSize: '12.5px' }}>
-            <thead>
-              <tr>
-                <th>Mã phiếu</th>
-                <th>Ngày / Ca</th>
-                <th>Thiết bị</th>
-                <th>Số lô / SP</th>
-                <th style={{ textAlign: 'center' }}>Chạy / KH</th>
-                <th style={{ textAlign: 'center' }}>Dừng KH / Sự cố</th>
-                <th style={{ textAlign: 'right' }}>Đạt / Tổng</th>
-                <th style={{ textAlign: 'center' }}>A × P × Q</th>
-                <th style={{ textAlign: 'center' }}>OEE (%)</th>
-                <th>Người ghi</th>
-                <th style={{ textAlign: 'right' }}>Hủy</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead>Mã phiếu</TableHead>
+                <TableHead>Ngày / Ca</TableHead>
+                <TableHead>Thiết bị</TableHead>
+                <TableHead>Số lô / SP</TableHead>
+                <TableHead className="text-center">Chạy / KH</TableHead>
+                <TableHead className="text-center">Dừng KH / Sự cố</TableHead>
+                <TableHead className="text-right">Đạt / Tổng</TableHead>
+                <TableHead className="text-center">A × P × Q</TableHead>
+                <TableHead className="text-center">OEE (%)</TableHead>
+                <TableHead>Người ghi</TableHead>
+                <TableHead className="text-right">Hủy</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {recentRecords.length === 0 ? (
-                <tr>
-                  <td colSpan={11} style={{ textAlign: 'center', padding: '28px', color: '#64748b' }}>
+                <TableRow>
+                  <TableCell colSpan={11} className="py-7 text-center text-muted-foreground">
                     Chưa có bản ghi OEE nào trong kỳ này.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 recentRecords.map((r: any) => (
-                  <tr key={r.id}>
-                    <td style={{ fontWeight: 600, color: '#2563eb' }}>{r.recordCode}</td>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{new Date(r.recordDate).toLocaleDateString('vi-VN')}</div>
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>{r.shift}</div>
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{r.equipment?.name}</div>
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>{r.equipment?.code}</div>
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{r.batchNumber || '—'}</div>
-                      {r.productName && <div style={{ fontSize: '11px', color: '#64748b' }}>{r.productName}</div>}
-                      {r.batchOeeId && <div style={{ fontSize: '11px', color: '#64748b' }}>{r.batchOeeId}</div>}
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
+                  <TableRow key={r.id}>
+                    <TableCell className="font-semibold text-primary">{r.recordCode}</TableCell>
+                    <TableCell>
+                      <div className="font-semibold">{new Date(r.recordDate).toLocaleDateString('vi-VN')}</div>
+                      <div className="text-[11px] text-muted-foreground">{r.shift}</div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-semibold">{r.equipment?.name}</div>
+                      <div className="text-[11px] text-muted-foreground">{r.equipment?.code}</div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-semibold">{r.batchNumber || '—'}</div>
+                      {r.productName && <div className="text-[11px] text-muted-foreground">{r.productName}</div>}
+                      {r.batchOeeId && <div className="text-[11px] text-muted-foreground">{r.batchOeeId}</div>}
+                    </TableCell>
+                    <TableCell className="text-center">
                       <strong>{minutes(r.runTimeMinutes)}p</strong> / {minutes(r.planTimeMinutes ?? r.plannedProductionMinutes)}p
-                      {r.allocationEstimated && <div style={{ fontSize: '10px', color: '#92400e' }}>Có số liệu ước tính</div>}
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <span style={{ color: '#2563eb' }}>{r.plannedDowntimeMinutes}p</span> /{' '}
-                      <strong style={{ color: r.unplannedDowntimeMinutes > 0 ? '#dc2626' : '#64748b' }}>
+                      {r.allocationEstimated && <div className="text-[10px] text-amber-700 dark:text-amber-400">Có số liệu ước tính</div>}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <span className="text-primary">{r.plannedDowntimeMinutes}p</span> /{' '}
+                      <strong className={r.unplannedDowntimeMinutes > 0 ? 'text-destructive' : 'text-muted-foreground'}>
                         {r.unplannedDowntimeMinutes}p
                       </strong>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
+                    </TableCell>
+                    <TableCell className="text-right">
                       <strong>{Number(r.goodOutput).toLocaleString('vi-VN')}</strong> /{' '}
                       {Number(r.totalOutput).toLocaleString('vi-VN')} {r.outputUnit}
-                    </td>
-                    <td style={{ textAlign: 'center', fontSize: '11.5px', color: '#475569' }}>
+                    </TableCell>
+                    <TableCell className="text-center text-[11.5px] text-muted-foreground">
                       {r.availability}% × {r.performance}% × {r.quality}%
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <span
-                        style={{
-                          padding: '3px 10px',
-                          borderRadius: '999px',
-                          fontWeight: 700,
-                          backgroundColor: r.oee >= 85 ? '#dcfce7' : r.oee >= 70 ? '#fef3c7' : '#fee2e2',
-                          color: r.oee >= 85 ? '#15803d' : r.oee >= 70 ? '#b45309' : '#dc2626',
-                        }}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Badge
+                        variant="outline"
+                        className={`font-bold ${
+                          r.oee >= 85
+                            ? 'border-emerald-300 bg-emerald-500/10 text-emerald-700 dark:border-emerald-800 dark:text-emerald-400'
+                            : r.oee >= 70
+                              ? 'border-amber-300 bg-amber-500/10 text-amber-700 dark:border-amber-800 dark:text-amber-400'
+                              : 'border-destructive/40 bg-destructive/10 text-destructive'
+                        }`}
                       >
                         {r.oee}%
-                      </span>
-                    </td>
-                    <td>{r.recordedBy?.name || '—'}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{r.recordedBy?.name || '—'}</TableCell>
+                    <TableCell className="text-right">
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
                         onClick={() => handleVoidRecord(r)}
                         title="Hủy bản ghi"
-                        style={{
-                          border: 'none',
-                          background: 'none',
-                          color: '#dc2626',
-                          cursor: 'pointer',
-                          padding: '4px',
-                        }}
                       >
-                        <Ban size={15} />
-                      </button>
-                    </td>
-                  </tr>
+                        <Ban size={14} />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {/* MODAL GHI NHẬN OEE */}
       <OeeRecordModal

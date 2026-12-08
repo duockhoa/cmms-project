@@ -16,6 +16,13 @@ import { CameraCaptureModal } from '../common/CameraCaptureModal';
 import { DetailViewSkeleton } from '../common/Skeleton';
 import { FabricationProgressLogTable } from './FabricationProgressLogTable';
 import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+
+const selectClassName =
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 // Reusable Circular Action Button (CMMS Standard)
 const ActionButton = ({ onClick, disabled, icon: Icon, label, color }: any) => (
@@ -1502,97 +1509,95 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               Chưa ghi nhận vật tư phôi thô sử dụng. Bấm "Thêm vật tư" để kê khai.
             </div>
           ) : (
-            <div className="table-wrapper">
-              <table className="custom-table" style={{ fontSize: '13px' }}>
-                <thead>
-                  <tr>
-                    <th style={{ width: '40px', textAlign: 'center' }}>STT</th>
-                    <th>Tên vật tư / Phôi thô</th>
-                    <th style={{ width: '90px', textAlign: 'center' }}>SL</th>
-                    <th style={{ width: '80px', textAlign: 'center' }}>ĐVT</th>
-                    <th style={{ width: '130px', textAlign: 'right' }}>Đơn giá (đ)</th>
-                    <th style={{ width: '130px', textAlign: 'right' }}>Thành tiền (đ)</th>
-                    {status !== 'CLOSED' && <th style={{ width: '50px', textAlign: 'center' }}></th>}
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <Table className="text-xs">
+                <TableHeader>
+                  <TableRow className="bg-muted/50">
+                    <TableHead className="w-[40px] text-center">STT</TableHead>
+                    <TableHead>Tên vật tư / Phôi thô</TableHead>
+                    <TableHead className="w-[90px] text-center">SL</TableHead>
+                    <TableHead className="w-[85px] text-center">ĐVT</TableHead>
+                    <TableHead className="w-[130px] text-right">Đơn giá (đ)</TableHead>
+                    <TableHead className="w-[130px] text-right">Thành tiền (đ)</TableHead>
+                    {status !== 'CLOSED' && <TableHead className="w-[50px] text-center" />}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {materials.map((m, idx) => (
-                    <tr key={idx}>
-                      <td style={{ textAlign: 'center' }}>{idx + 1}</td>
-                      <td>
-                        <input
+                    <TableRow key={idx}>
+                      <TableCell className="text-center text-muted-foreground">{idx + 1}</TableCell>
+                      <TableCell>
+                        <Input
                           type="text"
-                          className="form-input"
-                          style={{ height: '32px', fontSize: '12.5px' }}
+                          className="h-8 text-xs"
                           disabled={status === 'CLOSED'}
                           placeholder="VD: Thép tấm Inox 304 dày 3mm..."
                           value={m.materialName}
                           onChange={(e) => handleMaterialChange(idx, 'materialName', e.target.value)}
                         />
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <input
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Input
                           type="number"
                           min="0.01"
                           step="any"
-                          className="form-input"
-                          style={{ height: '32px', fontSize: '12.5px', textAlign: 'center' }}
+                          className="h-8 text-center text-xs"
                           disabled={status === 'CLOSED'}
                           value={m.quantity}
                           onChange={(e) => handleMaterialChange(idx, 'quantity', e.target.value)}
                         />
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <input
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Input
                           type="text"
-                          className="form-input"
-                          style={{ height: '32px', fontSize: '12.5px', textAlign: 'center' }}
+                          className="h-8 text-center text-xs"
                           disabled={status === 'CLOSED'}
                           placeholder="cái, kg..."
                           value={m.unit}
                           onChange={(e) => handleMaterialChange(idx, 'unit', e.target.value)}
                         />
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <input
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Input
                           type="number"
                           min="0"
                           step="1000"
-                          className="form-input"
-                          style={{ height: '32px', fontSize: '12.5px', textAlign: 'right' }}
+                          className="h-8 text-right text-xs"
                           disabled={status === 'CLOSED'}
                           value={m.unitPrice}
                           onChange={(e) => handleMaterialChange(idx, 'unitPrice', e.target.value)}
                         />
-                      </td>
-                      <td style={{ textAlign: 'right', fontWeight: 600 }}>
+                      </TableCell>
+                      <TableCell className="text-right font-semibold">
                         {((Number(m.quantity) || 0) * (Number(m.unitPrice) || 0)).toLocaleString('vi-VN')} đ
-                      </td>
+                      </TableCell>
                       {status !== 'CLOSED' && (
-                        <td style={{ textAlign: 'center' }}>
-                          <button
+                        <TableCell className="text-center">
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
                             onClick={() => handleRemoveMaterial(idx)}
-                            style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}
                             title="Xóa dòng"
                           >
                             <Trash2 size={14} />
-                          </button>
-                        </td>
+                          </Button>
+                        </TableCell>
                       )}
-                    </tr>
+                    </TableRow>
                   ))}
-                  <tr>
-                    <td colSpan={status !== 'CLOSED' ? 5 : 4} style={{ textAlign: 'right', fontWeight: 700, padding: '10px' }}>
+                  <TableRow className="bg-muted/30">
+                    <TableCell colSpan={status !== 'CLOSED' ? 5 : 4} className="p-2.5 text-right font-bold">
                       Tổng chi phí vật tư:
-                    </td>
-                    <td style={{ textAlign: 'right', fontWeight: 700, color: '#0f766e', fontSize: '14px', padding: '10px' }}>
+                    </TableCell>
+                    <TableCell className="p-2.5 text-right text-sm font-bold text-emerald-700 dark:text-emerald-400">
                       {totalMaterialCost.toLocaleString('vi-VN')} đ
-                    </td>
-                    {status !== 'CLOSED' && <td></td>}
-                  </tr>
-                </tbody>
-              </table>
+                    </TableCell>
+                    {status !== 'CLOSED' && <TableCell />}
+                  </TableRow>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>
@@ -1810,11 +1815,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title={mySession ? `Ghi nhận tiến độ & Kết thúc ca làm: ${job.orderCode}` : `Ghi nhận phần việc & tiến độ: ${job.orderCode}`}
           maxWidth="620px"
         >
-          <form onSubmit={handleLogProgressSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Nội dung phần việc bạn đã làm *</label>
-              <textarea
-                className="form-input"
+          <form onSubmit={handleLogProgressSubmit} className="flex flex-col gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Nội dung phần việc bạn đã làm *</Label>
+              <Textarea
                 rows={3}
                 required
                 placeholder="VD: Cắt phôi inox 304 theo bản vẽ, tiện 2 đầu ren trục phi 40, kiểm tra dung sai khớp nối..."
@@ -1823,32 +1827,30 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Ước tính tiến độ đạt được</label>
-              <input
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Ước tính tiến độ đạt được</Label>
+              <Input
                 type="text"
-                className="form-input"
                 placeholder="VD: 70%, Đã xong tiện ren trục, 80%..."
                 value={progressText}
                 onChange={(e) => setProgressText(e.target.value)}
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Lưu ý kỹ thuật hoặc khó khăn (Tùy chọn)</label>
-              <input
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Lưu ý kỹ thuật hoặc khó khăn (Tùy chọn)</Label>
+              <Input
                 type="text"
-                className="form-input"
                 placeholder="Ghi chú về dung sai, thông số đo hoặc lưu ý cho đồng đội..."
                 value={progressNotes}
                 onChange={(e) => setProgressNotes(e.target.value)}
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
-                <Camera size={18} color="#2563eb" /> Đính kèm ảnh minh chứng (Tùy chọn)
-              </label>
+            <div className="space-y-1.5">
+              <Label className="flex items-center gap-2 text-xs font-semibold">
+                <Camera size={16} className="text-primary" /> Đính kèm ảnh minh chứng (Tùy chọn)
+              </Label>
 
               {/* Hidden file inputs for direct camera and file picker */}
               <input
@@ -2021,11 +2023,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title={`Tạm dừng công việc: ${job.orderCode}`}
           maxWidth="520px"
         >
-          <form onSubmit={handlePauseSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Lý do tạm dừng *</label>
+          <form onSubmit={handlePauseSubmit} className="flex flex-col gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Lý do tạm dừng *</Label>
               <select
-                className="form-select"
+                className={selectClassName}
                 value={pauseReason}
                 onChange={(e) => setPauseReason(e.target.value)}
               >
@@ -2039,11 +2041,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
             </div>
 
             {pauseReason === 'Lý do khác' && (
-              <div className="form-group">
-                <label className="form-label" style={{ fontWeight: 600 }}>Chi tiết lý do khác *</label>
-                <input
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Chi tiết lý do khác *</Label>
+                <Input
                   type="text"
-                  className="form-input"
                   required
                   placeholder="Ghi rõ lý do tạm dừng chi tiết..."
                   value={customPauseReason}
@@ -2073,9 +2074,9 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           <form onSubmit={handleReassignSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <label className="form-label" style={{ marginBottom: 0, fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Users size={15} color="#2563eb" /> Nhân sự thực hiện *
-                </label>
+                <Label className="flex items-center gap-1.5 text-xs font-bold">
+                  <Users size={15} className="text-primary" /> Nhân sự thực hiện *
+                </Label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   {([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length > 0 && (
                     <Button
@@ -2211,10 +2212,9 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               </div>
             </div>
 
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Ghi chú / Lý do điều chỉnh nhân sự</label>
-              <textarea
-                className="form-input"
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Ghi chú / Lý do điều chỉnh nhân sự</Label>
+              <Textarea
                 rows={2}
                 placeholder="Ghi chú thêm về phân công công việc (nếu có)..."
                 value={reassignNote}
@@ -2243,24 +2243,24 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title={`Nghiệm thu bàn giao: ${job.orderCode}`}
           maxWidth="540px"
         >
-          <form onSubmit={handleWorkshopAcceptSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontWeight: 600 }}>Quy cách & kích thước bản vẽ *</label>
+          <form onSubmit={handleWorkshopAcceptSubmit} className="flex flex-col gap-3.5">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Quy cách &amp; kích thước bản vẽ *</Label>
               <select
-                className="form-select"
+                className={selectClassName}
                 value={testRunResult}
                 onChange={(e) => setTestRunResult(e.target.value)}
               >
-                <option value="Đúng bản vẽ & quy cách kỹ thuật, dung sai chuẩn xác">Đúng bản vẽ & dung sai chuẩn</option>
+                <option value="Đúng bản vẽ & quy cách kỹ thuật, dung sai chuẩn xác">Đúng bản vẽ &amp; dung sai chuẩn</option>
                 <option value="Đạt tiêu chuẩn sử dụng thực tế, dung sai trong mức cho phép">Đạt chuẩn sử dụng thực tế</option>
                 <option value="Đạt mức cơ bản, cần theo dõi thêm trong quá trình vận hành">Đạt cơ bản, cần theo dõi thêm</option>
               </select>
             </div>
 
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontWeight: 600 }}>Mài nhẵn bavia & vệ sinh 5S *</label>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Mài nhẵn bavia &amp; vệ sinh 5S *</Label>
               <select
-                className="form-select"
+                className={selectClassName}
                 value={cleanlinessResult}
                 onChange={(e) => setCleanlinessResult(e.target.value)}
               >
@@ -2269,11 +2269,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               </select>
             </div>
 
-            <div className="grid-2" style={{ gap: '12px' }}>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label" style={{ fontWeight: 600 }}>Đánh giá xếp loại *</label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Đánh giá xếp loại *</Label>
                 <select
-                  className="form-select"
+                  className={selectClassName}
                   value={acceptanceRating}
                   onChange={(e) => setAcceptanceRating(e.target.value)}
                 >
@@ -2283,11 +2283,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                 </select>
               </div>
 
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label" style={{ fontWeight: 600 }}>Người tiếp nhận *</label>
-                <input
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Người tiếp nhận *</Label>
+                <Input
                   type="text"
-                  className="form-input"
                   required
                   placeholder="Họ tên người nhận..."
                   value={acceptedByName}
@@ -2296,10 +2295,9 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               </div>
             </div>
 
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontWeight: 600 }}>Nhận xét của bên tiếp nhận *</label>
-              <textarea
-                className="form-input"
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Nhận xét của bên tiếp nhận *</Label>
+              <Textarea
                 rows={3}
                 required
                 placeholder="Nhập nhận xét nghiệm thu..."
@@ -2338,11 +2336,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title="Yêu cầu xử lý lại"
           maxWidth="480px"
         >
-          <form onSubmit={handleRejectReworkSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontWeight: 700, color: '#e11d48' }}>Lý do yêu cầu xử lý lại *</label>
-              <textarea
-                className="form-input"
+          <form onSubmit={handleRejectReworkSubmit} className="flex flex-col gap-3.5">
+            <div className="space-y-1">
+              <Label className="text-xs font-bold text-destructive">Lý do yêu cầu xử lý lại *</Label>
+              <Textarea
                 rows={3}
                 required
                 placeholder="Nhập lỗi cần khắc phục..."
@@ -2495,7 +2492,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         </h3>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '20px' }} border={1}>
           <thead>
-            <tr style={{ backgroundColor: '#f1f5f9' }}>
+            <tr className="bg-muted">
               <th style={{ padding: '6px' }}>STT</th>
               <th style={{ padding: '6px', textAlign: 'left' }}>Tên vật tư / Phôi thô</th>
               <th style={{ padding: '6px', textAlign: 'center' }}>Số lượng</th>

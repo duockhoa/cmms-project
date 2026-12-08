@@ -63,7 +63,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
       </div>
 
       {actions && (
-        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto [&>.btn]:flex-1 sm:[&>.btn]:flex-initial">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-initial">
           {actions}
         </div>
       )}

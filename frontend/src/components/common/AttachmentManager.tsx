@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { api, API_HOST as API_BASE } from '../../services/api';
 import { Paperclip, Download, Trash2, Upload, AlertCircle, RefreshCw, FileText, Image } from 'lucide-react';
 import { useToast, useConfirmDialog } from './Toast';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Card } from '../ui/card';
 
 interface AttachmentManagerProps {
   entityType: string;
@@ -113,125 +116,112 @@ export const AttachmentManager: React.FC<AttachmentManagerProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="flex flex-col gap-4">
       {/* Upload Form */}
       {!disabled && (
-        <form onSubmit={handleUpload} className="card" style={{ padding: '16px', backgroundColor: 'var(--bg-secondary)', border: '1px dashed var(--border-color)' }}>
-          <h4 style={{ fontSize: '13px', fontWeight: 600, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Paperclip size={14} /> Thêm tài liệu / Hình ảnh đính kèm
-          </h4>
-          
-          <div style={{ display: 'flex', gap: '12px', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+        <Card className="border-dashed bg-muted/30 p-4">
+          <form onSubmit={handleUpload} className="flex flex-col gap-3">
+            <h4 className="m-0 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+              <Paperclip size={14} /> Thêm tài liệu / Hình ảnh đính kèm
+            </h4>
+
+            <div className="flex flex-wrap items-center gap-3">
               <input
                 type="file"
                 id={`file-upload-${entityId}`}
-                style={{ display: 'none' }}
+                className="hidden"
                 onChange={handleFileChange}
                 accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx"
               />
-              <label
-                htmlFor={`file-upload-${entityId}`}
-                className="btn btn-secondary"
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', margin: 0 }}
-              >
-                <Upload size={14} /> Chọn tệp...
-              </label>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+              <Button type="button" variant="outline" size="sm" asChild>
+                <label htmlFor={`file-upload-${entityId}`} className="cursor-pointer gap-1.5">
+                  <Upload size={14} /> Chọn tệp...
+                </label>
+              </Button>
+              <span className="text-xs text-muted-foreground">
                 {selectedFile ? `${selectedFile.name} (${formatSize(selectedFile.size)})` : 'Chưa chọn tệp nào (Tối đa 10MB)'}
               </span>
             </div>
 
             {selectedFile && (
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <input
+              <div className="flex items-center gap-2">
+                <Input
                   type="text"
-                  className="form-input"
                   placeholder="Nhập mô tả tệp đính kèm (không bắt buộc)..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  style={{ flex: 1, padding: '6px 12px', fontSize: '13px' }}
+                  className="h-9 flex-1 text-xs"
                 />
-                <button type="submit" className="btn btn-primary" disabled={uploading}>
+                <Button type="submit" size="sm" disabled={uploading}>
                   {uploading ? <RefreshCw size={14} className="animate-spin" /> : 'Tải lên'}
-                </button>
+                </Button>
               </div>
             )}
-          </div>
-        </form>
+          </form>
+        </Card>
       )}
 
       {/* Attachment List */}
       {loading ? (
-        <p style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
           <RefreshCw size={12} className="animate-spin" /> Đang tải danh sách tệp đính kèm...
         </p>
       ) : error ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--danger)', fontSize: '12px' }}>
+        <div className="flex items-center gap-1.5 text-xs text-destructive">
           <AlertCircle size={14} /> {error}
         </div>
       ) : attachments.length === 0 ? (
-        <p style={{ fontSize: '12px', color: 'var(--text-secondary)', fontStyle: 'italic', margin: 0 }}>
+        <p className="m-0 text-xs italic text-muted-foreground">
           Chưa có tệp tài liệu hay hình ảnh đính kèm.
         </p>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div className="flex flex-col gap-2">
           {attachments.map((att) => {
             const isImage = att.fileType.startsWith('image/');
             return (
               <div
                 key={att.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '8px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-color)',
-                  backgroundColor: 'var(--bg-card)',
-                  fontSize: '13px',
-                }}
+                className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-xs"
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
                   {isImage ? (
-                    <Image size={16} style={{ color: 'var(--info)', flexShrink: 0 }} />
+                    <Image size={16} className="shrink-0 text-sky-600 dark:text-sky-400" />
                   ) : (
-                    <FileText size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                    <FileText size={16} className="shrink-0 text-primary" />
                   )}
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 600, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                      {att.originalName}
-                    </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold text-foreground">{att.originalName}</div>
                     {att.description && (
-                      <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{att.description}</div>
+                      <div className="text-[11px] text-muted-foreground">{att.description}</div>
                     )}
-                    <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                    <div className="text-[10px] text-muted-foreground/80">
                       Kích thước: {formatSize(att.fileSize)} | Checksum: {att.checksum.substring(0, 8)}...
                     </div>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '4px', marginLeft: '12px' }}>
-                  <a
-                    href={`${API_BASE}/api/v1/attachments/${att.id}/download`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn btn-secondary btn-sm"
-                    style={{ padding: '4px 8px', display: 'flex', alignItems: 'center' }}
-                    title="Tải về"
-                  >
-                    <Download size={12} />
-                  </a>
+                <div className="ml-3 flex items-center gap-1">
+                  <Button type="button" variant="outline" size="icon" className="h-7 w-7" asChild>
+                    <a
+                      href={`${API_BASE}/api/v1/attachments/${att.id}/download`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="Tải về"
+                    >
+                      <Download size={12} />
+                    </a>
+                  </Button>
                   {!disabled && (
-                    <button
+                    <Button
                       type="button"
-                      className="btn btn-secondary btn-sm"
-                      style={{ padding: '4px 8px', color: 'var(--danger)' }}
+                      variant="outline"
+                      size="icon"
+                      className="h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => handleDelete(att.id)}
                       title="Xóa"
                     >
                       <Trash2 size={12} />
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>

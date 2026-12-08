@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo, createContext, useContext } from 'react';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 import { Modal } from './Modal';
+import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
@@ -194,17 +195,17 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         >
           <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground leading-relaxed m-0">{confirmState.message}</p>
-            <div className="modal-footer" style={{ padding: '12px 0 0' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => handleConfirmClose(false)}>
+            <div className="flex justify-end gap-2 border-t border-border pt-3">
+              <Button type="button" variant="outline" onClick={() => handleConfirmClose(false)}>
                 {confirmState.cancelText || 'Hủy'}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className={confirmState.type === 'danger' ? 'btn btn-danger' : 'btn btn-warning'}
+                variant={confirmState.type === 'danger' ? 'destructive' : 'default'}
                 onClick={() => handleConfirmClose(true)}
               >
                 {confirmState.confirmText || 'Xác nhận'}
-              </button>
+              </Button>
             </div>
           </div>
         </Modal>

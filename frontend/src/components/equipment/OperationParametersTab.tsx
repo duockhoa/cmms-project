@@ -1,14 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, Link as LinkIcon, X, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Edit, Trash2 } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { api } from '../../services/api';
 import { useToast, useConfirmDialog } from '../common/Toast';
 import { EmptyState } from '../common';
 import { usePermissions } from '../../hooks/usePermissions';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 interface OperationParametersTabProps {
   equipmentId: string;
 }
+
+const selectClassName =
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 export const OperationParametersTab: React.FC<OperationParametersTabProps> = ({ equipmentId }) => {
   const toast = useToast();
@@ -20,17 +29,15 @@ export const OperationParametersTab: React.FC<OperationParametersTabProps> = ({ 
   const [loading, setLoading] = useState(false);
   const [reordering, setReordering] = useState(false);
 
-  // Config Modal
   const [isConfigModalVisible, setIsConfigModalVisible] = useState(false);
   const [editingParam, setEditingParam] = useState<any>(null);
-  
-  // Form State
+
   const [formData, setFormData] = useState({
     name: '',
     unit: '',
     minSpec: '',
     maxSpec: '',
-    isActive: true
+    isActive: true,
   });
 
   const fetchParameters = async () => {
@@ -38,7 +45,7 @@ export const OperationParametersTab: React.FC<OperationParametersTabProps> = ({ 
       setLoading(true);
       const [resParams, resStandard] = await Promise.all([
         api.getEquipmentParameters(equipmentId),
-        api.getStandardParameters().catch(() => []) // Fallback to empty if error
+        api.getStandardParameters().catch(() => []),
       ]);
       setParameters(resParams);
       setStandardParameters(resStandard);
@@ -61,7 +68,7 @@ export const OperationParametersTab: React.FC<OperationParametersTabProps> = ({ 
         unit: param.unit || '',
         minSpec: param.minSpec !== null ? String(param.minSpec) : '',
         maxSpec: param.maxSpec !== null ? String(param.maxSpec) : '',
-        isActive: param.isActive
+        isActive: param.isActive,
       });
     } else {
       setFormData({ name: '', unit: '', minSpec: '', maxSpec: '', isActive: true });
@@ -77,7 +84,7 @@ export const OperationParametersTab: React.FC<OperationParametersTabProps> = ({ 
         unit: formData.unit,
         minSpec: formData.minSpec ? Number(formData.minSpec) : null,
         maxSpec: formData.maxSpec ? Number(formData.maxSpec) : null,
-        isActive: formData.isActive
+        isActive: formData.isActive,
       };
 
       if (editingParam) {
@@ -98,7 +105,7 @@ export const OperationParametersTab: React.FC<OperationParametersTabProps> = ({ 
     const ok = await confirm('Xác nhận xóa', 'Bạn có chắc chắn muốn xóa thông số vận hành này?', {
       confirmText: 'Xóa thông số',
       cancelText: 'Hủy',
-      type: 'danger'
+      type: 'danger',
     });
     if (!ok) return;
     try {
@@ -130,160 +137,138 @@ export const OperationParametersTab: React.FC<OperationParametersTabProps> = ({ 
   };
 
   return (
-    <div style={{ padding: '20px 0' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+    <div className="py-5">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 4px 0', color: 'var(--text-primary)' }}>Danh sách thông số</h3>
-          <p style={{ fontSize: '13px', margin: 0, color: 'var(--text-secondary)' }}>Cấu hình các thông số vận hành cần theo dõi cho thiết bị này</p>
+          <h3 className="m-0 text-base font-bold text-foreground">Danh sách thông số</h3>
+          <p className="mb-0 mt-1 text-xs text-muted-foreground">
+            Cấu hình các thông số vận hành cần theo dõi cho thiết bị này
+          </p>
         </div>
-        <button className="btn btn-primary" onClick={() => handleOpenConfigModal()}>
-          <Plus size={16} /> Thêm thông số
-        </button>
+        <Button type="button" size="sm" onClick={() => handleOpenConfigModal()} className="gap-1.5">
+          <Plus size={15} /> Thêm thông số
+        </Button>
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>Đang tải dữ liệu...</div>
+        <div className="py-10 text-center text-sm text-muted-foreground">Đang tải dữ liệu...</div>
       ) : (
-        <div className="table-wrapper card" style={{ padding: '0' }}>
-          <table className="custom-table">
-            <thead>
-              <tr>
-                <th style={{ width: canReorder ? '85px' : '55px', textAlign: 'center' }}>Thứ tự</th>
-                <th>Tên thông số</th>
-                <th>Đơn vị</th>
-                <th>Min Spec</th>
-                <th>Max Spec</th>
-                <th>Trạng thái</th>
-                <th style={{ width: '120px', textAlign: 'center' }}>Hành động</th>
-              </tr>
-            </thead>
-            <tbody>
-              {parameters.map((param, index) => (
-                <tr 
-                  key={param.id}
-                  style={{ transition: 'background-color 0.2s ease' }}
-                  onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-secondary)'}
-                  onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                >
-                  <td style={{ textAlign: 'center' }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                      <span style={{ 
-                        fontSize: '11.5px', 
-                        fontWeight: 700, 
-                        backgroundColor: 'var(--bg-hover)', 
-                        color: '#475569', 
-                        padding: '2px 6px', 
-                        borderRadius: '4px' 
-                      }}>
-                        #{index + 1}
-                      </span>
-                      {canReorder && parameters.length > 1 && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                          <button
-                            type="button"
-                            disabled={index === 0 || reordering}
-                            onClick={() => handleMoveParam(index, 'up')}
-                            style={{
-                              border: '1px solid #cbd5e1',
-                              backgroundColor: index === 0 ? '#f8fafc' : '#ffffff',
-                              color: index === 0 ? '#cbd5e1' : '#1e293b',
-                              borderRadius: '3px',
-                              padding: '1px 4px',
-                              fontSize: '9px',
-                              cursor: index === 0 ? 'not-allowed' : 'pointer',
-                              lineHeight: 1
-                            }}
-                            title="Di chuyển lên"
-                          >
-                            ▲
-                          </button>
-                          <button
-                            type="button"
-                            disabled={index === parameters.length - 1 || reordering}
-                            onClick={() => handleMoveParam(index, 'down')}
-                            style={{
-                              border: '1px solid #cbd5e1',
-                              backgroundColor: index === parameters.length - 1 ? '#f8fafc' : '#ffffff',
-                              color: index === parameters.length - 1 ? '#cbd5e1' : '#1e293b',
-                              borderRadius: '3px',
-                              padding: '1px 4px',
-                              fontSize: '9px',
-                              cursor: index === parameters.length - 1 ? 'not-allowed' : 'pointer',
-                              lineHeight: 1
-                            }}
-                            title="Di chuyển xuống"
-                          >
-                            ▼
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </td>
-                  <td style={{ fontWeight: 600 }}>{param.name}</td>
-                  <td>{param.unit || '---'}</td>
-                  <td>{param.minSpec !== null ? param.minSpec : '---'}</td>
-                  <td>{param.maxSpec !== null ? param.maxSpec : '---'}</td>
-                  <td>
-                    <span style={{ 
-                      backgroundColor: param.isActive ? '#dcfce7' : '#f3f4f6', 
-                      color: param.isActive ? '#16a34a' : '#6b7280', 
-                      padding: '4px 10px', 
-                      borderRadius: '12px', 
-                      fontSize: '12px',
-                      fontWeight: 600
-                    }}>
-                      {param.isActive ? 'Hoạt động' : 'Tạm dừng'}
-                    </span>
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
-                      <button 
-                        className="btn btn-sm btn-secondary" 
-                        onClick={() => handleOpenConfigModal(param)} 
-                        title="Chỉnh sửa"
-                        style={{ padding: '6px', backgroundColor: 'transparent', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead className={`text-center ${canReorder ? 'w-[85px]' : 'w-[55px]'}`}>Thứ tự</TableHead>
+                  <TableHead>Tên thông số</TableHead>
+                  <TableHead>Đơn vị</TableHead>
+                  <TableHead>Min Spec</TableHead>
+                  <TableHead>Max Spec</TableHead>
+                  <TableHead>Trạng thái</TableHead>
+                  <TableHead className="w-[120px] text-center">Hành động</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {parameters.map((param, index) => (
+                  <TableRow key={param.id}>
+                    <TableCell className="text-center">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Badge variant="secondary" className="px-1.5 py-0 text-[11px] font-bold">
+                          #{index + 1}
+                        </Badge>
+                        {canReorder && parameters.length > 1 && (
+                          <div className="flex flex-col gap-0.5">
+                            <button
+                              type="button"
+                              disabled={index === 0 || reordering}
+                              onClick={() => handleMoveParam(index, 'up')}
+                              className="cursor-pointer rounded border border-border bg-background px-1 py-0.5 text-[9px] leading-none text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                              title="Di chuyển lên"
+                            >
+                              ▲
+                            </button>
+                            <button
+                              type="button"
+                              disabled={index === parameters.length - 1 || reordering}
+                              onClick={() => handleMoveParam(index, 'down')}
+                              className="cursor-pointer rounded border border-border bg-background px-1 py-0.5 text-[9px] leading-none text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                              title="Di chuyển xuống"
+                            >
+                              ▼
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-semibold text-foreground">{param.name}</TableCell>
+                    <TableCell>{param.unit || '---'}</TableCell>
+                    <TableCell>{param.minSpec !== null ? param.minSpec : '---'}</TableCell>
+                    <TableCell>{param.maxSpec !== null ? param.maxSpec : '---'}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={
+                          param.isActive
+                            ? 'border-emerald-300 bg-emerald-500/10 text-emerald-700 dark:border-emerald-800 dark:text-emerald-400'
+                            : 'border-border bg-muted text-muted-foreground'
+                        }
                       >
-                        <Edit size={14} />
-                      </button>
-                      <button 
-                        className="btn btn-sm btn-secondary" 
-                        onClick={() => handleDeleteConfig(param.id)} 
-                        title="Xóa"
-                        style={{ padding: '6px', backgroundColor: 'transparent', border: '1px solid #fee2e2', color: '#ef4444' }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {parameters.length === 0 && (
-                <EmptyState
-                  colSpan={7}
-                  compact
-                  minHeight={150}
-                  title="Chưa có cấu hình thông số vận hành"
-                  description="Thêm thông số để bắt đầu theo dõi giới hạn vận hành của thiết bị."
-                  action={{ label: 'Thêm thông số', onClick: () => setIsConfigModalVisible(true), icon: Plus }}
-                />
-              )}
-            </tbody>
-          </table>
-        </div>
+                        {param.isActive ? 'Hoạt động' : 'Tạm dừng'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => handleOpenConfigModal(param)}
+                          title="Chỉnh sửa"
+                        >
+                          <Edit size={13} />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() => handleDeleteConfig(param.id)}
+                          title="Xóa"
+                        >
+                          <Trash2 size={13} />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {parameters.length === 0 && (
+                  <EmptyState
+                    colSpan={7}
+                    compact
+                    minHeight={150}
+                    title="Chưa có cấu hình thông số vận hành"
+                    description="Thêm thông số để bắt đầu theo dõi giới hạn vận hành của thiết bị."
+                    action={{ label: 'Thêm thông số', onClick: () => setIsConfigModalVisible(true), icon: Plus }}
+                  />
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
       )}
 
       {/* Modal - Cấu hình */}
-      <Modal 
-        isOpen={isConfigModalVisible} 
-        onClose={() => setIsConfigModalVisible(false)} 
-        title={editingParam ? "Sửa thông số vận hành" : "Thêm thông số vận hành mới"}
+      <Modal
+        isOpen={isConfigModalVisible}
+        onClose={() => setIsConfigModalVisible(false)}
+        title={editingParam ? 'Sửa thông số vận hành' : 'Thêm thông số vận hành mới'}
       >
-        <form onSubmit={handleSaveConfig}>
+        <form onSubmit={handleSaveConfig} className="space-y-4">
           {!editingParam && standardParameters.length > 0 && (
-            <div className="form-group" style={{ marginBottom: '24px', paddingBottom: '16px', borderBottom: '1px dashed var(--border-color)' }}>
-              <label className="form-label" style={{ color: 'var(--accent-blue)', fontWeight: 600 }}>🌟 Chọn nhanh từ thư viện chuẩn</label>
-              <select 
-                className="form-select"
+            <div className="space-y-1.5 border-b border-dashed border-border pb-4">
+              <Label className="text-xs font-semibold text-primary">🌟 Chọn nhanh từ thư viện chuẩn</Label>
+              <select
+                className={selectClassName}
                 onChange={(e) => {
                   const selectedId = e.target.value;
                   if (!selectedId) return;
@@ -294,7 +279,7 @@ export const OperationParametersTab: React.FC<OperationParametersTabProps> = ({ 
                       unit: std.unit || '',
                       minSpec: std.minSpec !== null ? String(std.minSpec) : '',
                       maxSpec: std.maxSpec !== null ? String(std.maxSpec) : '',
-                      isActive: true
+                      isActive: true,
                     });
                   }
                 }}
@@ -304,75 +289,74 @@ export const OperationParametersTab: React.FC<OperationParametersTabProps> = ({ 
                   <option key={sp.id} value={sp.id}>{sp.name} {sp.unit ? `(${sp.unit})` : ''}</option>
                 ))}
               </select>
-              <small style={{ color: 'var(--text-muted)', display: 'block', marginTop: '6px' }}>Chọn một thông số chuẩn để hệ thống tự động điền các ô bên dưới.</small>
+              <p className="m-0 text-xs text-muted-foreground">
+                Chọn một thông số chuẩn để hệ thống tự động điền các ô bên dưới.
+              </p>
             </div>
           )}
 
-          <div className="form-group">
-            <label className="form-label">Tên thông số *</label>
-            <input 
-              type="text" 
-              className="form-input" 
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">Tên thông số *</Label>
+            <Input
+              type="text"
               placeholder="VD: Nhiệt độ, Áp suất..."
-              value={formData.name} 
-              onChange={e => setFormData({...formData, name: e.target.value})} 
-              required 
+              value={formData.name}
+              onChange={e => setFormData({ ...formData, name: e.target.value })}
+              required
             />
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Đơn vị</label>
-            <input 
-              type="text" 
-              className="form-input" 
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">Đơn vị</Label>
+            <Input
+              type="text"
               placeholder="VD: °C, Bar, RPM..."
-              value={formData.unit} 
-              onChange={e => setFormData({...formData, unit: e.target.value})} 
+              value={formData.unit}
+              onChange={e => setFormData({ ...formData, unit: e.target.value })}
             />
           </div>
 
-          <div className="grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <div className="form-group">
-              <label className="form-label">Tiêu chuẩn dưới (Min)</label>
-              <input 
-                type="number" 
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Tiêu chuẩn dưới (Min)</Label>
+              <Input
+                type="number"
                 step="any"
-                className="form-input" 
                 placeholder="Ngưỡng cảnh báo min"
-                value={formData.minSpec} 
-                onChange={e => setFormData({...formData, minSpec: e.target.value})} 
+                value={formData.minSpec}
+                onChange={e => setFormData({ ...formData, minSpec: e.target.value })}
               />
             </div>
-            <div className="form-group">
-              <label className="form-label">Tiêu chuẩn trên (Max)</label>
-              <input 
-                type="number" 
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Tiêu chuẩn trên (Max)</Label>
+              <Input
+                type="number"
                 step="any"
-                className="form-input" 
                 placeholder="Ngưỡng cảnh báo max"
-                value={formData.maxSpec} 
-                onChange={e => setFormData({...formData, maxSpec: e.target.value})} 
+                value={formData.maxSpec}
+                onChange={e => setFormData({ ...formData, maxSpec: e.target.value })}
               />
             </div>
           </div>
 
-          <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px' }}>
-            <input 
-              type="checkbox" 
-              id="isActive" 
-              checked={formData.isActive} 
-              onChange={e => setFormData({...formData, isActive: e.target.checked})} 
+          <label htmlFor="isActive" className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              id="isActive"
+              checked={formData.isActive}
+              onChange={e => setFormData({ ...formData, isActive: e.target.checked })}
+              className="h-4 w-4 accent-primary"
             />
-            <label htmlFor="isActive" className="form-label" style={{ margin: 0, cursor: 'pointer' }}>Đang hoạt động</label>
-          </div>
+            <span>Đang hoạt động</span>
+          </label>
 
-          <div className="modal-footer" style={{ marginTop: '24px', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-            <button type="button" className="btn btn-secondary" onClick={() => setIsConfigModalVisible(false)}>
+          <div className="flex justify-end gap-2 border-t border-border pt-3">
+            <Button type="button" variant="outline" onClick={() => setIsConfigModalVisible(false)}>
               Hủy
-            </button>
-            <button type="submit" className="btn btn-primary">
+            </Button>
+            <Button type="submit">
               {editingParam ? 'Cập nhật' : 'Thêm mới'}
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

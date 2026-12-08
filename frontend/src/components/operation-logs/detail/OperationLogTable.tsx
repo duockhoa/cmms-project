@@ -9,7 +9,7 @@ export const OperationLogTable: React.FC<any> = ({
   setVoidReason, setVoidTargetSession,
 }) => (
   <div className="overflow-x-auto rounded-md border border-border bg-card">
-    <table className="custom-table m-0 w-full whitespace-nowrap">
+    <table className="m-0 w-full border-collapse whitespace-nowrap text-xs">
       <thead>
         <tr className="bg-muted/50">
           <th className="sticky-col-stt px-1.5 py-2 text-center">STT</th>

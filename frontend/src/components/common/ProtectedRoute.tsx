@@ -1,7 +1,8 @@
 import { Navigate, useNavigate } from 'react-router-dom';
 import { usePermissions } from '../../hooks/usePermissions';
 import { getAccessToken, hasRefreshSession } from '../../utils/authStorage';
-import { ShieldAlert, ArrowLeft, Home } from 'lucide-react';
+import { ShieldAlert, ArrowLeft, Home, RefreshCw } from 'lucide-react';
+import { Button } from '../ui/button';
 
 interface ProtectedRouteProps {
   permission: string;
@@ -16,28 +17,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ permission, chil
     // RequireAuth hides retained content while the new session is being verified.
     if (user) return <>{children}</>;
     return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '50vh',
-          gap: '12px',
-          color: 'var(--text-secondary, #64748b)',
-        }}
-      >
-        <div
-          style={{
-            width: '32px',
-            height: '32px',
-            border: '3px solid #e2e8f0',
-            borderTopColor: 'var(--accent-blue, #2563eb)',
-            borderRadius: '50%',
-            animation: 'spin 0.7s linear infinite',
-          }}
-        />
-        <span style={{ fontSize: '13px', fontWeight: 500 }}>Đang kiểm tra quyền truy cập...</span>
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-muted-foreground">
+        <RefreshCw size={28} className="animate-spin text-primary" />
+        <span className="text-xs font-medium">Đang kiểm tra quyền truy cập...</span>
       </div>
     );
   }
@@ -51,73 +33,30 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ permission, chil
 
   if (!hasAccess) {
     return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '65vh',
-          textAlign: 'center',
-          padding: '24px',
-        }}
-      >
-        <div
-          style={{
-            width: '64px',
-            height: '64px',
-            borderRadius: '16px',
-            backgroundColor: 'rgba(239, 68, 68, 0.1)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--danger, #ef4444)',
-            marginBottom: '16px',
-          }}
-        >
+      <div className="flex min-h-[65vh] flex-col items-center justify-center p-6 text-center">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
           <ShieldAlert size={36} />
         </div>
 
-        <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+        <h2 className="mb-2 mt-0 text-xl font-bold text-foreground">
           Không có quyền truy cập
         </h2>
 
-        <p style={{ fontSize: '14px', color: 'var(--text-secondary)', maxWidth: '460px', marginBottom: '8px', lineHeight: 1.5 }}>
+        <p className="mb-2 mt-0 max-w-md text-sm leading-relaxed text-muted-foreground">
           Tài khoản của bạn chưa được phân quyền xem màn hình này.
         </p>
 
-        <div
-          style={{
-            fontSize: '12px',
-            fontFamily: 'monospace',
-            backgroundColor: 'var(--bg-secondary, #f1f5f9)',
-            color: 'var(--text-muted, #64748b)',
-            padding: '4px 10px',
-            borderRadius: '6px',
-            marginBottom: '20px',
-            border: '1px solid var(--border-color, #e2e8f0)',
-          }}
-        >
-          Mã quyền yêu cầu: <strong>{permission}</strong>
+        <div className="mb-5 rounded-md border border-border bg-muted/50 px-2.5 py-1 font-mono text-xs text-muted-foreground">
+          Mã quyền yêu cầu: <strong className="text-foreground">{permission}</strong>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => navigate(-1)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
+        <div className="flex gap-2.5">
+          <Button type="button" variant="outline" onClick={() => navigate(-1)} className="gap-1.5">
             <ArrowLeft size={15} /> Quay lại
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => navigate('/')}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
+          </Button>
+          <Button type="button" onClick={() => navigate('/')} className="gap-1.5">
             <Home size={15} /> Về trang chính
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -136,28 +75,9 @@ export const SmartHomeRoute: React.FC<{ dashboardComponent: React.ReactNode }> =
 
   if (loading) {
     return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '50vh',
-          gap: '12px',
-          color: 'var(--text-secondary, #64748b)',
-        }}
-      >
-        <div
-          style={{
-            width: '32px',
-            height: '32px',
-            border: '3px solid #e2e8f0',
-            borderTopColor: 'var(--accent-blue, #2563eb)',
-            borderRadius: '50%',
-            animation: 'spin 0.7s linear infinite',
-          }}
-        />
-        <span style={{ fontSize: '13px', fontWeight: 500 }}>Đang kiểm tra quyền truy cập...</span>
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-muted-foreground">
+        <RefreshCw size={28} className="animate-spin text-primary" />
+        <span className="text-xs font-medium">Đang kiểm tra quyền truy cập...</span>
       </div>
     );
   }
@@ -171,7 +91,6 @@ export const SmartHomeRoute: React.FC<{ dashboardComponent: React.ReactNode }> =
     return <>{dashboardComponent}</>;
   }
 
-  // Danh sách các view dự phòng theo thứ tự ưu tiên
   const fallbackViews = [
     { perm: 'requests:view', path: '/requests' },
     { perm: 'operation_logs:view', path: '/operation-logs' },

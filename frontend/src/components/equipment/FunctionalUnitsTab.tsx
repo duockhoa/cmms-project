@@ -6,6 +6,7 @@ import { FunctionalUnitDeleteModal } from './functional-units/FunctionalUnitDele
 import { FunctionalUnitFormModal } from './functional-units/FunctionalUnitFormModal';
 import { FunctionalUnitsList } from './functional-units/FunctionalUnitsList';
 import { FunctionalUnitImportModal } from './FunctionalUnitImportModal';
+import { Badge } from '../ui/badge';
 
 interface FunctionalUnitsTabProps {
   equipmentId: string;
@@ -17,15 +18,27 @@ interface FunctionalUnitsTabProps {
 const renderStatusBadge = (status: string) => {
   switch (status) {
     case 'OPERATIONAL':
-      return <span className="badge badge-success" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><CheckCircle2 size={12} /> Hoạt động tốt</span>;
+      return (
+        <Badge variant="outline" className="gap-1 border-emerald-300 bg-emerald-500/10 text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
+          <CheckCircle2 size={12} /> Hoạt động tốt
+        </Badge>
+      );
     case 'WARNING':
-      return <span className="badge badge-warning" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><AlertTriangle size={12} /> Cần theo dõi</span>;
+      return (
+        <Badge variant="outline" className="gap-1 border-amber-300 bg-amber-500/10 text-amber-700 dark:border-amber-800 dark:text-amber-400">
+          <AlertTriangle size={12} /> Cần theo dõi
+        </Badge>
+      );
     case 'INCIDENT':
-      return <span className="badge badge-danger" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12} /> Sự cố / Hỏng</span>;
+      return (
+        <Badge variant="outline" className="gap-1 border-destructive/40 bg-destructive/10 text-destructive">
+          <AlertCircle size={12} /> Sự cố / Hỏng
+        </Badge>
+      );
     case 'INACTIVE':
-      return <span className="badge" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}>Ngừng hoạt động</span>;
+      return <Badge variant="secondary">Ngừng hoạt động</Badge>;
     default:
-      return <span className="badge">{status}</span>;
+      return <Badge variant="outline">{status}</Badge>;
   }
 };
 

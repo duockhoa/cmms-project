@@ -315,7 +315,7 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
         ref={trendTableContainerRef}
         className="trend-matrix-table-container"
       >
-        <table className="custom-table trend-matrix-table">
+        <table className="trend-matrix-table w-full border-collapse text-xs">
           <thead>
             <tr>
               <th className="trend-th-sticky trend-col-stt">STT</th>
@@ -502,11 +502,10 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
                           <td
                             key={col.key}
                             title={titleText}
-                            className={`trend-td-cell ${isNonZero ? (r.isSupplyMeter ? 'has-val-supply' : 'has-val-cons') : 'empty'} ${hasUnverified ? 'has-unverified' : ''}`}
-                            style={hasUnverified ? { backgroundColor: '#fef2f2', color: '#dc2626', fontWeight: 600 } : undefined}
+                            className={`trend-td-cell ${isNonZero ? (r.isSupplyMeter ? 'has-val-supply' : 'has-val-cons') : 'empty'} ${hasUnverified ? 'has-unverified bg-destructive/10 font-semibold text-destructive' : ''}`}
                           >
                             {hasUnverified ? (
-                              <span title="Chỉ số bất thường / Chưa xác định điện lượng" style={{ color: '#dc2626', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                              <span title="Chỉ số bất thường / Chưa xác định điện lượng" className="inline-flex items-center gap-0.5 text-destructive">
                                 ⚠️ N/A
                               </span>
                             ) : isNonZero ? (
@@ -514,7 +513,7 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
                                 {formatVN(val)}
                                 {hasMissingData && (
                                   <span
-                                    style={{ color: '#d97706', fontWeight: 700, marginLeft: '2px', cursor: 'help' }}
+                                    className="ml-0.5 cursor-help font-bold text-amber-600 dark:text-amber-400"
                                     title={cellMeta?.gapNote || 'Thiếu dữ liệu đo trong kỳ'}
                                   >
                                     *

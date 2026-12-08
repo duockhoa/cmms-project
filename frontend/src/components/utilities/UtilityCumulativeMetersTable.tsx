@@ -4,6 +4,7 @@ import { Ban, CheckCircle2, FileText, Filter, Layers, RefreshCw, X } from 'lucid
 import { formatVN } from '../../utils/formatters';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { cn } from '@/lib/utils';
 
 interface UtilityCumulativeMetersTableProps {
@@ -73,49 +74,49 @@ export const UtilityCumulativeMetersTable: React.FC<UtilityCumulativeMetersTable
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="custom-table m-0 w-full">
-          <thead>
-            <tr>
-              <th className="w-12 text-center">STT</th>
-              <th>Mã Điểm Đo</th>
-              <th>Tên Đồng Hồ / Thiết Bị</th>
-              <th className="w-[175px]">Phân Loại</th>
-              <th>Vị Trí Lắp Đặt</th>
-              <th className="text-center">Lần Ghi</th>
-              <th className="text-right">Số Đầu Kỳ</th>
-              <th className="text-right">Số Cuối Kỳ</th>
-              <th className="text-center">Hệ Số CT</th>
-              <th className="text-right font-extrabold">Sản Lượng ({cumulativeData?.summary?.unit})</th>
-              <th className="text-right">Tỷ Trọng (%)</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/50">
+              <TableHead className="w-12 text-center">STT</TableHead>
+              <TableHead>Mã Điểm Đo</TableHead>
+              <TableHead>Tên Đồng Hồ / Thiết Bị</TableHead>
+              <TableHead className="w-[175px]">Phân Loại</TableHead>
+              <TableHead>Vị Trí Lắp Đặt</TableHead>
+              <TableHead className="text-center">Lần Ghi</TableHead>
+              <TableHead className="text-right">Số Đầu Kỳ</TableHead>
+              <TableHead className="text-right">Số Cuối Kỳ</TableHead>
+              <TableHead className="text-center">Hệ Số CT</TableHead>
+              <TableHead className="text-right font-extrabold">Sản Lượng ({cumulativeData?.summary?.unit})</TableHead>
+              <TableHead className="text-right">Tỷ Trọng (%)</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {cumulativeLoading ? (
-              <tr>
-                <td colSpan={11} className="py-10 text-center text-sm text-muted-foreground">
+              <TableRow>
+                <TableCell colSpan={11} className="py-10 text-center text-sm text-muted-foreground">
                   Đang tính toán sản lượng kỳ...
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : !cumulativeData?.allMeters || cumulativeData.allMeters.length === 0 ? (
-              <tr>
-                <td colSpan={11} className="py-10 text-center text-sm text-muted-foreground">
+              <TableRow>
+                <TableCell colSpan={11} className="py-10 text-center text-sm text-muted-foreground">
                   Chưa có điểm đo nào cho loại tiện ích này.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : displayedCumulativeMeters.length === 0 ? (
-              <tr>
-                <td colSpan={11} className="py-9 text-center text-sm text-muted-foreground">
+              <TableRow>
+                <TableCell colSpan={11} className="py-9 text-center text-sm text-muted-foreground">
                   Không có đồng hồ nào khớp với bộ lọc đã chọn.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               displayedCumulativeMeters.map((m: any, idx: number) => (
-                <tr key={m.id}>
-                  <td className="text-center text-xs text-muted-foreground">{idx + 1}</td>
-                  <td>
+                <TableRow key={m.id}>
+                  <TableCell className="text-center text-xs text-muted-foreground">{idx + 1}</TableCell>
+                  <TableCell>
                     <strong className="font-mono text-[13px] text-primary">{m.code}</strong>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <div className="text-[13px] font-semibold text-foreground">{m.name}</div>
                     {m.tariffType === 'THREE_PHASE' && (
                       <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
@@ -130,8 +131,8 @@ export const UtilityCumulativeMetersTable: React.FC<UtilityCumulativeMetersTable
                         </span>
                       </div>
                     )}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {m.isSupplyMeter ? (
                       <Badge
                         variant="outline"
@@ -163,21 +164,21 @@ export const UtilityCumulativeMetersTable: React.FC<UtilityCumulativeMetersTable
                         <CheckCircle2 className="h-3 w-3" /> Tiêu thụ
                       </Badge>
                     )}
-                  </td>
-                  <td className="text-xs text-muted-foreground">{m.location}</td>
-                  <td className="text-center text-xs">
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{m.location}</TableCell>
+                  <TableCell className="text-center text-xs">
                     <Badge variant="secondary" className="text-[11px]">
                       {m.readingsCount} lần
                     </Badge>
-                  </td>
-                  <td className="text-right text-xs text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="text-right text-xs text-muted-foreground">
                     {m.startValue !== null && m.startValue !== undefined ? formatVN(m.startValue) : '-'}
-                  </td>
-                  <td className="text-right text-xs font-semibold text-foreground">
+                  </TableCell>
+                  <TableCell className="text-right text-xs font-semibold text-foreground">
                     {m.endValue !== null && m.endValue !== undefined ? formatVN(m.endValue) : '-'}
-                  </td>
-                  <td className="text-center text-xs text-muted-foreground">x{m.multiplier}</td>
-                  <td
+                  </TableCell>
+                  <TableCell className="text-center text-xs text-muted-foreground">x{m.multiplier}</TableCell>
+                  <TableCell
                     className={cn(
                       'text-right text-[13.5px] font-extrabold',
                       m.isSupplyMeter
@@ -190,15 +191,15 @@ export const UtilityCumulativeMetersTable: React.FC<UtilityCumulativeMetersTable
                     )}
                   >
                     {formatVN(m.periodConsumption)} {m.unit}
-                  </td>
-                  <td className="text-right text-xs font-semibold text-foreground">
+                  </TableCell>
+                  <TableCell className="text-right text-xs font-semibold text-foreground">
                     {m.isExcludedFromTotal ? <span className="text-muted-foreground">-</span> : `${m.sharePercent}%`}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

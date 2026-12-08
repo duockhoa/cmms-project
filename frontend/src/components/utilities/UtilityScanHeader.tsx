@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Camera } from 'lucide-react';
+import { Button } from '../ui/button';
 
 interface UtilityScanHeaderProps {
   hasSelectedPoint: boolean;
@@ -14,17 +15,17 @@ export const UtilityScanHeader: React.FC<UtilityScanHeaderProps> = ({
   const navigate = useNavigate();
 
   return (
-    <div className="utility-scan-header">
-      <button onClick={() => navigate('/utilities')} className="scan-back-btn">
-        <ArrowLeft size={18} />
+    <div className="utility-scan-header flex items-center justify-between gap-2">
+      <Button type="button" variant="outline" size="sm" onClick={() => navigate('/utilities')} className="gap-1.5">
+        <ArrowLeft size={16} />
         <span>Quay lại</span>
-      </button>
+      </Button>
 
       {hasSelectedPoint && (
-        <button onClick={onScanOther} className="scan-other-btn">
-          <Camera size={16} />
-          <span>Quét Mã Khác</span>
-        </button>
+        <Button type="button" size="sm" onClick={onScanOther} className="gap-1.5">
+          <Camera size={15} />
+          <span>Quét mã khác</span>
+        </Button>
       )}
     </div>
   );
