@@ -1,11 +1,20 @@
-import React from 'react';
-import { Loader2, Users, Check, Plus, X, Building2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Loader2, Users, Check, Plus, X, Building2, Search } from 'lucide-react';
 import { Modal } from '../../common/Modal';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+
+const normalizeVi = (value?: string | null) =>
+  (value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
 
 export const WorkOrderDispatchModals: React.FC<any> = ({
   actionLoading,
@@ -34,12 +43,23 @@ export const WorkOrderDispatchModals: React.FC<any> = ({
   setIsEscalateOpen,
   targetDeptLabel,
 }) => {
+  const [userSearch, setUserSearch] = useState('');
+
   const activeDept = selectedDepartment || targetDeptLabel || '';
   const isDeptChanged = Boolean(
     activeDept &&
     targetDeptLabel &&
     activeDept.trim().toLowerCase() !== targetDeptLabel.trim().toLowerCase()
   );
+
+  const filteredAssignableUsers = useMemo(() => {
+    const q = normalizeVi(userSearch);
+    const list = Array.isArray(assignableUsers) ? assignableUsers : [];
+    if (!q) return list;
+    return list.filter((t: any) =>
+      normalizeVi([t.name, t.department, t.specialty, t.employeeCode, t.email].filter(Boolean).join(' ')).includes(q),
+    );
+  }, [assignableUsers, userSearch]);
 
   const currentSelectedIds: string[] =
     Array.isArray(assignedExecutorIds) && assignedExecutorIds.length > 0
@@ -227,26 +247,56 @@ export const WorkOrderDispatchModals: React.FC<any> = ({
               )}
 
               {assignableUsers.length > 0 ? (
-                <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-muted/30 p-2.5">
-                  {assignableUsers.map((t: any) => {
-                    const isSelected = currentSelectedIds.includes(t.id);
-                    return (
+                <div className="space-y-2">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      type="text"
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      placeholder="Tìm theo tên, chuyên môn..."
+                      className="h-8 bg-card pl-8 pr-7 text-xs"
+                    />
+                    {userSearch && (
                       <button
-                        key={t.id}
                         type="button"
-                        onClick={() => handleToggleUser(t.id)}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors',
-                          isSelected
-                            ? 'border-primary bg-primary/10 text-primary'
-                            : 'border-border bg-card text-foreground hover:bg-accent'
-                        )}
+                        onClick={() => setUserSearch('')}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                        title="Xóa từ khóa"
                       >
-                        {isSelected ? <Check className="h-3 w-3 text-primary" /> : <Plus className="h-3 w-3 text-muted-foreground" />}
-                        <span>{t.name}</span>
+                        <X className="h-3 w-3" />
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
+
+                  <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-muted/30 p-2.5">
+                    {filteredAssignableUsers.length > 0 ? (
+                      filteredAssignableUsers.map((t: any) => {
+                        const isSelected = currentSelectedIds.includes(t.id);
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => handleToggleUser(t.id)}
+                            className={cn(
+                              'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors',
+                              isSelected
+                                ? 'border-primary bg-primary/10 text-primary'
+                                : 'border-border bg-card text-foreground hover:bg-accent'
+                            )}
+                          >
+                            {isSelected ? <Check className="h-3 w-3 text-primary" /> : <Plus className="h-3 w-3 text-muted-foreground" />}
+                            <span>{t.name}</span>
+                            {t.specialty && <span className="text-[10px] text-muted-foreground">({t.specialty})</span>}
+                          </button>
+                        );
+                      })
+                    ) : (
+                      <span className="text-xs italic text-muted-foreground">
+                        Không tìm thấy nhân sự phù hợp &quot;{userSearch}&quot;.
+                      </span>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">

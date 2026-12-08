@@ -52,6 +52,7 @@ export const FabricationCreateModal: React.FC<FabricationCreateModalProps> = ({
 
   // Kỹ thuật viên - Chọn nhiều người theo bộ phận HRM
   const [selectedTechIds, setSelectedTechIds] = useState<string[]>([]);
+  const [techSearch, setTechSearch] = useState('');
 
   const [plannedStartDate, setPlannedStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [plannedEndDate, setPlannedEndDate] = useState('');
@@ -96,6 +97,26 @@ export const FabricationCreateModal: React.FC<FabricationCreateModalProps> = ({
     setSelectedTechIds([]);
     onDepartmentChange?.(defaultDepartment);
   }, [isOpen, departments, onDepartmentChange]);
+
+  const filteredTechnicians = useMemo(() => {
+    const q = techSearch
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .trim();
+    if (!q) return technicians;
+    return technicians.filter((tech) => {
+      const hay = [tech.name, tech.specialty, tech.department, tech.employeeCode]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd');
+      return hay.includes(q);
+    });
+  }, [technicians, techSearch]);
 
   const handleToggleTech = (techId: string) => {
     if (selectedTechIds.includes(techId)) {
@@ -407,8 +428,29 @@ export const FabricationCreateModal: React.FC<FabricationCreateModalProps> = ({
               )}
             </div>
 
-            <div className="flex min-h-[42px] flex-wrap items-center gap-1.5 rounded-lg border border-border bg-background p-2">
-              {technicians.map((tech) => {
+            <div className="relative mb-2">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="text"
+                value={techSearch}
+                onChange={(e) => setTechSearch(e.target.value)}
+                placeholder="Tìm nhân viên theo tên, chuyên môn..."
+                className="h-8 bg-background pl-8 pr-7 text-xs"
+              />
+              {techSearch && (
+                <button
+                  type="button"
+                  onClick={() => setTechSearch('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                  title="Xóa từ khóa"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex max-h-36 min-h-[42px] flex-wrap items-center gap-1.5 overflow-y-auto rounded-lg border border-border bg-background p-2">
+              {filteredTechnicians.map((tech) => {
                 const isSelected = selectedTechIds.includes(tech.id);
                 return (
                   <button
@@ -430,13 +472,17 @@ export const FabricationCreateModal: React.FC<FabricationCreateModalProps> = ({
                   </button>
                 );
               })}
-              {technicians.length === 0 && (
+              {technicians.length === 0 ? (
                 <span className="text-xs italic text-muted-foreground">
                   {selectedDept
                     ? 'Chưa có nhân viên thuộc bộ phận ' + selectedDept
                     : 'Chưa có bộ phận để phân công nhân viên'}
                 </span>
-              )}
+              ) : filteredTechnicians.length === 0 ? (
+                <span className="text-xs italic text-muted-foreground">
+                  Không tìm thấy nhân viên phù hợp &quot;{techSearch}&quot;.
+                </span>
+              ) : null}
             </div>
           </div>
 

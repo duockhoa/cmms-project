@@ -12,6 +12,7 @@ import { useToast, useConfirmDialog } from '../common/Toast';
 import { StatusBadge, PriorityBadge } from '../common/Badge';
 import { usePermissions } from '../../hooks/usePermissions';
 import { Modal } from '../common/Modal';
+import { TechnicianMultiSelect } from '../common/TechnicianMultiSelect';
 import { CameraCaptureModal } from '../common/CameraCaptureModal';
 import { DetailViewSkeleton } from '../common/Skeleton';
 import { FabricationProgressLogTable } from './FabricationProgressLogTable';
@@ -1969,125 +1970,16 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           maxWidth="600px"
         >
           <form onSubmit={handleReassignSubmit} className="flex flex-col gap-4">
-            <div>
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <Label className="flex items-center gap-1.5 text-xs font-bold">
-                  <Users className="h-3.5 w-3.5 text-primary" /> Nhân sự thực hiện *
-                </Label>
-                <div className="flex items-center gap-2">
-                  {([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length > 0 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-6 px-2 text-[11px]"
-                      onClick={() => {
-                        setNewPrimaryTechId('');
-                        setNewSupporterIds([]);
-                      }}
-                    >
-                      Bỏ chọn ({([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length})
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {/* Selected Badges */}
-              <div className="mb-2.5 flex min-h-[36px] flex-wrap gap-1.5 rounded-md border border-border bg-card px-2 py-1.5">
-                {([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length === 0 ? (
-                  <span className="self-center text-xs italic text-muted-foreground">
-                    Chưa chọn nhân sự
-                  </span>
-                ) : (
-                  [newPrimaryTechId, ...newSupporterIds].filter(Boolean).map((tId, idx) => {
-                    const staff = staffList.find((s) => String(s.id) === String(tId));
-                    const isPrimary = idx === 0;
-                    return (
-                      <Badge
-                        key={tId}
-                        variant="outline"
-                        className={cn(
-                          'gap-1.5 px-2 py-0.5 text-xs font-semibold',
-                          isPrimary
-                            ? 'border-primary/40 bg-primary/10 text-primary'
-                            : 'border-border bg-muted text-foreground'
-                        )}
-                      >
-                        {staff ? staff.name : tId}
-                        {isPrimary && <span className="text-[10px] font-bold">(Chính)</span>}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isPrimary) {
-                              if (newSupporterIds.length > 0) {
-                                setNewPrimaryTechId(newSupporterIds[0]);
-                                setNewSupporterIds(newSupporterIds.slice(1));
-                              } else {
-                                setNewPrimaryTechId('');
-                              }
-                            } else {
-                              setNewSupporterIds(newSupporterIds.filter((id) => id !== tId));
-                            }
-                          }}
-                          className="ml-0.5 inline-flex text-muted-foreground hover:text-foreground"
-                          title="Bỏ chọn"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </Badge>
-                    );
-                  })
-                )}
-              </div>
-
-              {/* Staff check-tags list */}
-              <div className="flex max-h-[160px] flex-wrap gap-1.5 overflow-y-auto rounded-md border border-border bg-muted/40 p-1.5">
-                {staffList.map((s) => {
-                  const staffId = String(s.id);
-                  const isPrimary = staffId === String(newPrimaryTechId);
-                  const isSupporter = newSupporterIds.map(String).includes(staffId);
-                  const isSelected = isPrimary || isSupporter;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => {
-                        if (isPrimary) {
-                          if (newSupporterIds.length > 0) {
-                            setNewPrimaryTechId(newSupporterIds[0]);
-                            setNewSupporterIds(newSupporterIds.slice(1));
-                          } else {
-                            setNewPrimaryTechId('');
-                          }
-                        } else if (isSupporter) {
-                          setNewSupporterIds(newSupporterIds.filter((id) => String(id) !== staffId));
-                        } else {
-                          if (!newPrimaryTechId) {
-                            setNewPrimaryTechId(staffId);
-                          } else {
-                            setNewSupporterIds([...newSupporterIds, staffId]);
-                          }
-                        }
-                      }}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors',
-                        isSelected
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-border bg-card text-foreground hover:bg-muted'
-                      )}
-                    >
-                      {isSelected ? <Check className="h-3 w-3 text-primary" /> : <Plus className="h-3 w-3 text-muted-foreground" />}
-                      <span>{s.name}</span>
-                      {s.specialty && (
-                        <span className="text-[10.5px] opacity-75">
-                          ({s.specialty})
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <TechnicianMultiSelect
+              technicians={staffList.map((s) => ({ ...s, id: String(s.id) }))}
+              selectedIds={[newPrimaryTechId, ...newSupporterIds].filter(Boolean).map(String)}
+              onChange={(nextIds) => {
+                setNewPrimaryTechId(nextIds[0] || '');
+                setNewSupporterIds(nextIds.slice(1));
+              }}
+              label="Nhân sự thực hiện *"
+              emptySelectionText="Chưa chọn nhân sự"
+            />
 
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold">Ghi chú / Lý do điều chỉnh nhân sự</Label>
