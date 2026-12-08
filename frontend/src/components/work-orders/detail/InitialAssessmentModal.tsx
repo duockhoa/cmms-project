@@ -38,7 +38,8 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
   const [preliminaryCause, setPreliminaryCause] = useState(PRELIMINARY_CAUSES[0]);
   const [preliminaryCauseDetail, setPreliminaryCauseDetail] = useState('');
   const [proposedSolution, setProposedSolution] = useState('');
-  const [estimatedCompletionMinutes, setEstimatedCompletionMinutes] = useState(60);
+  const [estimatedValue, setEstimatedValue] = useState<string>('1');
+  const [estimatedUnit, setEstimatedUnit] = useState<'minutes' | 'hours'>('hours');
   const [requireSpareParts, setRequireSpareParts] = useState(false);
   const [sparePartsNeeded, setSparePartsNeeded] = useState('');
   const [notes, setNotes] = useState('');
@@ -50,7 +51,14 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
       setPreliminaryCause(ia.preliminaryCause || PRELIMINARY_CAUSES[0]);
       setPreliminaryCauseDetail(ia.preliminaryCauseDetail || '');
       setProposedSolution(ia.proposedSolution || '');
-      setEstimatedCompletionMinutes(ia.estimatedCompletionMinutes || 60);
+      const mins = Number(ia.estimatedCompletionMinutes) || 60;
+      if (mins >= 60 && mins % 60 === 0) {
+        setEstimatedValue(String(mins / 60));
+        setEstimatedUnit('hours');
+      } else {
+        setEstimatedValue(String(mins));
+        setEstimatedUnit('minutes');
+      }
       setRequireSpareParts(Boolean(ia.requireSpareParts));
       setSparePartsNeeded(ia.sparePartsNeeded || '');
       setNotes(ia.notes || '');
@@ -59,7 +67,8 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
       setPreliminaryCause(PRELIMINARY_CAUSES[0]);
       setPreliminaryCauseDetail('');
       setProposedSolution('');
-      setEstimatedCompletionMinutes(60);
+      setEstimatedValue('1');
+      setEstimatedUnit('hours');
       setRequireSpareParts(false);
       setSparePartsNeeded('');
       setNotes('');
@@ -77,6 +86,16 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
       return;
     }
 
+    const numericEstimate = parseFloat(estimatedValue);
+    if (!Number.isFinite(numericEstimate) || numericEstimate <= 0) {
+      showToast('error', 'Vui lòng nhập thời gian dự kiến xử lý hợp lệ (> 0)');
+      return;
+    }
+    const estimatedCompletionMinutes = Math.max(
+      1,
+      Math.round(estimatedUnit === 'hours' ? numericEstimate * 60 : numericEstimate)
+    );
+
     setSubmitting(true);
     try {
       const payload = {
@@ -85,7 +104,7 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
         preliminaryCause,
         preliminaryCauseDetail: preliminaryCauseDetail.trim() || undefined,
         proposedSolution: proposedSolution.trim(),
-        estimatedCompletionMinutes: Number(estimatedCompletionMinutes) || 60,
+        estimatedCompletionMinutes,
         requireSpareParts,
         sparePartsNeeded: requireSpareParts ? sparePartsNeeded.trim() : undefined,
         notes: notes.trim() || undefined,
@@ -168,19 +187,44 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 text-muted-foreground" /> Dự kiến xử lý
+              <Clock className="h-3.5 w-3.5 text-muted-foreground" /> Dự kiến xử lý <span className="text-destructive">*</span>
             </Label>
-            <select
-              className="form-select"
-              value={estimatedCompletionMinutes}
-              onChange={(e) => setEstimatedCompletionMinutes(Number(e.target.value))}
-            >
-              <option value={30}>30 phút</option>
-              <option value={60}>1 giờ</option>
-              <option value={120}>2 giờ</option>
-              <option value={240}>4 giờ</option>
-              <option value={480}>Cả ca (8 giờ)</option>
-            </select>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                min={estimatedUnit === 'hours' ? '0.25' : '1'}
+                step="any"
+                required
+                placeholder={estimatedUnit === 'hours' ? 'VD: 1.5' : 'VD: 45'}
+                value={estimatedValue}
+                onChange={(e) => setEstimatedValue(e.target.value)}
+                className="flex-1"
+              />
+              <div className="inline-flex h-9 shrink-0 items-center rounded-md border border-input bg-muted/40 p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setEstimatedUnit('minutes')}
+                  className={`h-full rounded-sm px-2.5 font-medium transition-colors ${
+                    estimatedUnit === 'minutes'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Phút
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEstimatedUnit('hours')}
+                  className={`h-full rounded-sm px-2.5 font-medium transition-colors ${
+                    estimatedUnit === 'hours'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Giờ
+                </button>
+              </div>
+            </div>
           </div>
 
           <div className="space-y-1.5">
