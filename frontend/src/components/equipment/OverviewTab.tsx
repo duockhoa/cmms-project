@@ -17,7 +17,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ parsedSpecs, openSpecs
             <h3 className="text-sm font-semibold text-foreground">Thông số kỹ thuật</h3>
           </div>
           <Button variant="outline" size="sm" onClick={openSpecsModal} className="h-7 gap-1 px-2.5 text-xs">
-            <Plus className="h-3.5 w-3.5" /> Thiết lập thông số
+            <Plus className="h-3.5 w-3.5" /> Thông số
           </Button>
         </div>
 

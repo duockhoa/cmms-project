@@ -205,7 +205,7 @@ export const FunctionalUnitLibraryTab: React.FC = () => {
               className="btn btn-primary btn-sm"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}
             >
-              <Plus size={15} /> Thêm cụm chuẩn mới
+              <Plus size={15} /> Thêm cụm chuẩn
             </button>
           </div>
         </div>

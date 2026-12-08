@@ -157,7 +157,7 @@ export const MaintenanceOrdersPage: React.FC = () => {
             </Button>
             {can('maintenance_orders:create') && (
               <Button onClick={() => setIsCreateOpen(true)} className="gap-1.5">
-                <Plus className="h-4 w-4" /> Tạo phiếu bảo trì
+                <Plus className="h-4 w-4" /> Tạo phiếu
               </Button>
             )}
           </div>

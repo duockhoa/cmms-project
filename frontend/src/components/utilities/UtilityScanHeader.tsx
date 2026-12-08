@@ -17,7 +17,7 @@ export const UtilityScanHeader: React.FC<UtilityScanHeaderProps> = ({
     <div className="utility-scan-header">
       <button onClick={() => navigate('/utilities')} className="scan-back-btn">
         <ArrowLeft size={18} />
-        <span>Bảng Quản Lý Tiện Ích</span>
+        <span>Quay lại</span>
       </button>
 
       {hasSelectedPoint && (

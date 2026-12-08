@@ -91,7 +91,7 @@ export const SparePartsTab: React.FC<SparePartsTabProps> = ({ sparePartsList, se
           </div>
           {setShowPartModal && (
             <Button size="sm" onClick={() => setShowPartModal(true)} className="gap-1.5">
-              <Plus className="h-4 w-4" /> Liên kết phụ tùng
+              <Plus className="h-4 w-4" /> Gắn phụ tùng
             </Button>
           )}
         </div>

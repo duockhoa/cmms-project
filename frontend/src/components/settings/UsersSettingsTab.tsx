@@ -258,18 +258,18 @@ export const UsersSettingsTab: React.FC = () => {
           </p>
         </div>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          {canMerge && <button className="btn btn-secondary" onClick={() => setMergeSourceId('')}>Gộp tài khoản thủ công</button>}
+          {canMerge && <button className="btn btn-secondary" onClick={() => setMergeSourceId('')}>Gộp tài khoản</button>}
           {pendingCount > 0 && (
             <button 
               className="btn btn-primary" 
               onClick={handleSaveAllPendingRoles} 
               style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: 'var(--success)', borderColor: 'var(--success)' }}
             >
-              <Save size={14} /> Lưu tất cả thay đổi ({pendingCount})
+              <Save size={14} /> Lưu thay đổi ({pendingCount})
             </button>
           )}
           <button className="btn btn-primary" onClick={handleOpenAdd} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Plus size={14} /> Thêm người dùng
+            <Plus size={14} /> Thêm mới
           </button>
           <button className="btn btn-secondary" onClick={handleSyncHrm} disabled={isSyncing} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <RefreshCw size={14} className={isSyncing ? "animate-spin" : ""} /> Đồng bộ từ HRM

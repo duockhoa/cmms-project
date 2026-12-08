@@ -206,7 +206,7 @@ export const RolesSettingsTab: React.FC = () => {
           </p>
         </div>
         <button className="btn btn-primary" onClick={handleOpenAdd} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <Plus size={14} /> Thêm Nhóm quyền mới
+          <Plus size={14} /> Thêm nhóm quyền
         </button>
       </div>
 

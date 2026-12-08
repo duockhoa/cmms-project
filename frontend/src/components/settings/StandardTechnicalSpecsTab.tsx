@@ -176,7 +176,7 @@ export const StandardTechnicalSpecsTab: React.FC = () => {
             onClick={handleOpenAdd}
             style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
           >
-            <Plus size={15} /> Thêm thông số chuẩn
+            <Plus size={15} /> Thêm thông số
           </button>
         </div>
       </div>

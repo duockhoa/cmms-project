@@ -70,7 +70,7 @@ export function OperationLogFormPage() {
               Mã QR hoặc đường dẫn thiết bị không tồn tại trong hệ thống.
             </p>
             <Button variant="outline" onClick={() => navigate('/operation-logs')} className="gap-1.5">
-              <ArrowLeft className="h-4 w-4" /> Quay lại Sổ vận hành
+              <ArrowLeft className="h-4 w-4" /> Quay lại
             </Button>
           </CardContent>
         </Card>
@@ -106,7 +106,7 @@ export function OperationLogFormPage() {
               )}
             >
               <Gauge className="h-4 w-4" />
-              <span>Ghi nhận OEE ca</span>
+              <span>Ghi OEE</span>
               {equipment.isCritical && (
                 <Badge variant="warning" className="text-[10px] px-1.5 py-0">
                   Trọng yếu

@@ -51,7 +51,7 @@ export const FeedbacksPage: React.FC = () => {
         title="Góp ý & Báo lỗi ứng dụng"
         actions={(
           <Button onClick={() => setIsCreateModalOpen(true)} className="gap-1.5">
-            <MessageSquarePlus className="h-4 w-4" /> Gửi góp ý / Báo lỗi
+            <MessageSquarePlus className="h-4 w-4" /> Gửi góp ý
           </Button>
         )}
       />

@@ -84,7 +84,7 @@ export const OperationLogCards: React.FC<any> = ({
                   className="h-6 gap-1 border-primary/40 bg-primary/5 px-2 text-[11px] font-semibold text-primary hover:bg-primary/10"
                   title="Quét QR tại máy để ghi nhận lại số liệu chuẩn xác thay thế"
                 >
-                  <Camera className="h-3 w-3" /> + Nhập lại đúng
+                  <Camera className="h-3 w-3" /> Nhập lại
                 </Button>
               ) : (
                 <Button

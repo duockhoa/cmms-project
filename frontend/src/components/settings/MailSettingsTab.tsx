@@ -1060,7 +1060,7 @@ export const MailSettingsTab: React.FC = () => {
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
               <RefreshCw size={14} className={verifyingSmtp ? 'animate-spin' : ''} />
-              Thử kết nối thông số đang nhập
+              Thử kết nối
             </button>
             <button
               type="submit"
@@ -1069,7 +1069,7 @@ export const MailSettingsTab: React.FC = () => {
               style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}
             >
               {savingConfig ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
-              Lưu cấu hình gửi Email
+              Lưu cấu hình
             </button>
           </div>
 
@@ -1454,7 +1454,7 @@ export const MailSettingsTab: React.FC = () => {
               style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}
             >
               {savingConfig ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
-              Lưu cấu hình nhận & Quy tắc sự kiện
+              Lưu cấu hình
             </button>
           </div>
         </form>

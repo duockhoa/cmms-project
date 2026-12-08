@@ -1634,7 +1634,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                   disabled={uploadingImage}
                   className="gap-1 text-xs"
                 >
-                  <Camera className="h-3.5 w-3.5" /> Chụp ảnh trực tiếp
+                  <Camera className="h-3.5 w-3.5" /> Chụp ảnh
                 </Button>
                 <Button
                   type="button"
@@ -1895,7 +1895,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                   onClick={() => setIsProgressCameraOpen(true)}
                   className="gap-2 border-primary/50 bg-primary/5 font-semibold text-primary hover:bg-primary/10"
                 >
-                  <Camera className="h-4 w-4" /> Chụp ảnh trực tiếp
+                  <Camera className="h-4 w-4" /> Chụp ảnh
                 </Button>
 
                 <Button
@@ -1904,7 +1904,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                   onClick={() => modalFileInputRef.current?.click()}
                   className="gap-2"
                 >
-                  <Upload className="h-4 w-4" /> Chọn ảnh từ máy
+                  <Upload className="h-4 w-4" /> Chọn ảnh
                 </Button>
 
                 {progressPhotos.length > 0 && (
@@ -1985,7 +1985,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         title="Chụp ảnh minh chứng tiến độ công việc"
       />
 
-      {/* 0b-2. Modal Webcam Chụp ảnh trực tiếp */}
+      {/* 0b-2. Modal Webcam Chụp ảnh */}
       {showWebcamModal && (
         <Modal
           isOpen={showWebcamModal}

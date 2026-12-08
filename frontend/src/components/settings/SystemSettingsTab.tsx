@@ -536,7 +536,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
                       onClick={() => onNavigateTab('mail-settings')}
                       style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', whiteSpace: 'nowrap' }}
                     >
-                      Cấu hình Gửi/Nhận &amp; Người dùng <ArrowRight size={14} />
+                      Cấu hình Mail <ArrowRight size={14} />
                     </button>
                   )}
                 </div>
@@ -597,7 +597,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
                     ) : (
                       <Send size={14} />
                     )}
-                    Gửi email thử nghiệm
+                    Gửi thử
                   </button>
                 </div>
               </div>
@@ -619,7 +619,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '9px 20px', fontSize: '13.5px' }}
               >
                 {saving ? <RefreshCw size={15} className="animate-spin" /> : <Save size={15} />}
-                Lưu cấu hình hệ thống
+                Lưu cấu hình
               </button>
             </div>
           </div>

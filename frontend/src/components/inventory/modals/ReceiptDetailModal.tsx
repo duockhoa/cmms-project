@@ -136,7 +136,7 @@ export const ReceiptDetailModal: React.FC<ReceiptDetailModalProps> = ({
           {/* Modal Footer */}
           <div className="mt-1 flex items-center justify-between gap-2">
             <Button type="button" variant="outline" onClick={handlePrint} className="gap-1.5">
-              <Printer className="h-4 w-4" /> In phiếu nhập (A4)
+              <Printer className="h-4 w-4" /> In phiếu
             </Button>
 
             <Button type="button" onClick={onClose}>

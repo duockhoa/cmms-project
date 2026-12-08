@@ -63,7 +63,7 @@ export const EquipmentParameterAssignTab: React.FC = () => {
               }}
             >
               {saving ? <RefreshCw size={15} className="animate-spin" /> : <Save size={15} />}
-              Lưu thiết lập máy
+              Lưu thiết lập
             </button>
           )}
         </div>
@@ -203,7 +203,7 @@ export const EquipmentParameterAssignTab: React.FC = () => {
                     alignItems: 'center',
                   }}
                 >
-                  <span>⚠️ Có thay đổi chưa lưu! Bấm <strong>"Lưu thiết lập máy"</strong> để lưu lại các thông số đã tích/bỏ tích.</span>
+                  <span>⚠️ Có thay đổi chưa lưu! Bấm <strong>"Lưu thiết lập"</strong> để lưu lại các thông số đã tích/bỏ tích.</span>
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"

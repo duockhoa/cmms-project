@@ -401,7 +401,7 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
 
             {!isCurrentMonth && (
               <Button variant="ghost" size="sm" className="h-8 text-xs text-primary" onClick={handleToday}>
-                Về tháng hiện tại
+                Tháng này
               </Button>
             )}
 
@@ -411,7 +411,7 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
           </div>
 
           <Button onClick={() => setIsAdHocModalOpen(true)} className="gap-1.5">
-            <Plus className="h-4 w-4" /> Tạo lịch bảo trì
+            <Plus className="h-4 w-4" /> Tạo lịch
           </Button>
         </CardContent>
       </Card>
@@ -505,7 +505,7 @@ export const MonthlyMaintenanceTab: React.FC<MonthlyMaintenanceTabProps> = ({
                 minHeight={180}
                 title={`Không có lịch bảo trì trong Tháng ${selectedMonth < 10 ? `0${selectedMonth}` : selectedMonth}/${selectedYear}`}
                 action={{
-                  label: 'Tạo lịch bảo trì',
+                  label: 'Tạo lịch',
                   onClick: () => setIsAdHocModalOpen(true),
                   icon: Plus,
                 }}

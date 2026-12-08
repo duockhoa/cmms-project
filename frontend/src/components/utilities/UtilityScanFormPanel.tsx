@@ -289,7 +289,7 @@ export const UtilityScanFormPanel: React.FC<UtilityScanFormPanelProps> = ({
                 className="scan-submit-btn"
               >
                 {submitting ? <RefreshCw size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}
-                <span>CẬP NHẬT TRẠNG THÁI HỆ THỐNG</span>
+                <span>Cập nhật trạng thái</span>
               </button>
             </form>
           )}

@@ -83,7 +83,7 @@ export const IssuesTab: React.FC<IssuesTabProps> = ({ onRefreshInventory }) => {
         </select>
 
         <Button onClick={openIssueModal} className="gap-1.5 ml-auto">
-          <ArrowUpRight className="h-4 w-4" /> Xuất kho nội bộ
+          <ArrowUpRight className="h-4 w-4" /> Xuất kho
         </Button>
       </FilterBar>
 

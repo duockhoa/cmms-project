@@ -407,7 +407,7 @@ export const ChecklistLibraryTab: React.FC = () => {
                               Tạo sẵn các hạng mục kiểm tra (ví dụ: kiểm tra độ rung, đo dòng điện, vệ sinh bộ lọc...) để tái sử dụng khi tạo checklist.
                             </p>
                             <button className="btn btn-primary" onClick={handleOpenAdd} style={{ fontSize: '13px' }}>
-                              <Plus size={15} /> Thêm hạng mục đầu tiên
+                              <Plus size={15} /> Thêm hạng mục
                             </button>
                           </>
                         ) : (

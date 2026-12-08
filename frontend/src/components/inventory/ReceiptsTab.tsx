@@ -85,7 +85,7 @@ export const ReceiptsTab: React.FC<ReceiptsTabProps> = ({ onRefreshInventory }) 
         </div>
 
         <Button onClick={openCreateModal} className="gap-1.5 ml-auto">
-          <Plus className="h-4 w-4" /> Tạo phiếu nhập kho
+          <Plus className="h-4 w-4" /> Tạo phiếu nhập
         </Button>
       </FilterBar>
 
@@ -110,7 +110,7 @@ export const ReceiptsTab: React.FC<ReceiptsTabProps> = ({ onRefreshInventory }) 
               <EmptyState
                 colSpan={8}
                 title="Chưa có phiếu nhập kho nào"
-                description="Bấm 'Tạo phiếu nhập kho' để nhập hàng mới từ Nhà cung cấp."
+                description="Bấm 'Tạo phiếu nhập' để nhập hàng mới từ Nhà cung cấp."
                 compact
                 minHeight={180}
               />

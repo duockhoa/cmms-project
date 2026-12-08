@@ -45,7 +45,7 @@ export const UtilitiesPage: React.FC = () => {
         actions={(
           <div className="flex items-center gap-2">
             <Button onClick={() => navigate('/utilities/scan')} className="gap-1.5">
-              <QrCode className="h-4 w-4" /> Quét mã QR đo đếm
+              <QrCode className="h-4 w-4" /> Quét QR
             </Button>
             <Button variant="outline" size="icon" onClick={loadData} title="Làm mới dữ liệu" disabled={loading}>
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />

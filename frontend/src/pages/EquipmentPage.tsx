@@ -137,7 +137,7 @@ export const EquipmentPage: React.FC = () => {
                 disabled={isPrintingAll || total === 0}
                 className="gap-1.5"
               >
-                <Printer className="h-3.5 w-3.5" /> In kết quả lọc ({total})
+                <Printer className="h-3.5 w-3.5" /> In tem lọc ({total})
               </Button>
             )}
 
@@ -272,7 +272,7 @@ export const EquipmentPage: React.FC = () => {
                   checked={isAllPageSelected}
                   onChange={toggleSelectAll}
                   className="h-4 w-4 cursor-pointer"
-                  title="Chọn tất cả thiết bị trên trang này"
+                  title="Chọn tất cả trên trang này"
                 />
               </TableHead>
               <TableHead className="w-[130px]">Mã</TableHead>

@@ -41,7 +41,7 @@ export const UtilityOverviewTab: React.FC<UtilityTabProps> = ({ model }) => {
                 className="btn-action-outline"
               >
                 <QrCode size={15} />
-                <span>Quét Cập Nhật</span>
+                <span>Quét QR</span>
               </button>
             </div>
 

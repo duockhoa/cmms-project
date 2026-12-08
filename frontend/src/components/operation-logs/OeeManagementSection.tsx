@@ -480,7 +480,7 @@ export const OeeManagementSection: React.FC<OeeManagementSectionProps> = ({
             onClick={() => setShowConfigModal(true)}
             style={{ padding: '7px 12px', fontSize: '12.5px' }}
           >
-            <Settings size={14} /> Định mức thiết bị ({summary.criticalEquipmentCount})
+            <Settings size={14} /> Định mức ({summary.criticalEquipmentCount})
           </button>
 
           <button

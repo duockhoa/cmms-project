@@ -169,7 +169,7 @@ export const MaintenanceOrderDetailView: React.FC<MaintenanceOrderDetailViewProp
         <CardContent className="py-12 text-center space-y-3">
           <p className="text-sm text-muted-foreground">Không tìm thấy phiếu bảo trì.</p>
           <Button variant="outline" onClick={onBack}>
-            Quay lại danh sách
+            Quay lại
           </Button>
         </CardContent>
       </Card>
@@ -596,7 +596,7 @@ export const MaintenanceOrderDetailView: React.FC<MaintenanceOrderDetailViewProp
                   ))}
                 </select>
                 <Button size="sm" disabled={busy} onClick={handleCreateChecklist} className="gap-1.5">
-                  <Plus className="h-4 w-4" /> Khởi tạo Checklist
+                  <Plus className="h-4 w-4" /> Tạo Checklist
                 </Button>
               </div>
             )}
@@ -616,7 +616,7 @@ export const MaintenanceOrderDetailView: React.FC<MaintenanceOrderDetailViewProp
                     </div>
                     {exec.status === 'DRAFT' && can('checklists:approve') && (
                       <Button size="sm" disabled={busy} onClick={() => handleCompleteChecklist(exec)} className="gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Hoàn tất Checklist
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Hoàn tất
                       </Button>
                     )}
                   </div>

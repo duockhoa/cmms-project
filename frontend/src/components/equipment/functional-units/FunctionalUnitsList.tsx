@@ -47,7 +47,7 @@ export const FunctionalUnitsList: React.FC<any> = ({
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}
               title="Sao chép các cụm chức năng từ thiết bị tương tự"
             >
-              <Copy size={14} /> Sao chép từ máy khác
+              <Copy size={14} /> Sao chép
             </button>
             {handleOpenImportModal && (
               <button
@@ -64,7 +64,7 @@ export const FunctionalUnitsList: React.FC<any> = ({
               className="btn btn-primary btn-sm"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}
             >
-              <Plus size={15} /> Thêm cụm chức năng
+              <Plus size={15} /> Thêm cụm
             </button>
           </div>
         </div>
@@ -103,13 +103,13 @@ export const FunctionalUnitsList: React.FC<any> = ({
                           onClick={handleOpenCloneModal}
                           className="btn btn-outline-primary btn-sm"
                         >
-                          <Copy size={13} style={{ marginRight: '4px' }} /> Sao chép từ máy khác
+                          <Copy size={13} style={{ marginRight: '4px' }} /> Sao chép
                         </button>
                         <button 
                           onClick={handleOpenAddModal}
                           className="btn btn-primary btn-sm"
                         >
-                          <Plus size={13} style={{ marginRight: '4px' }} /> Thêm cụm từ Thư viện
+                          <Plus size={13} style={{ marginRight: '4px' }} /> Từ thư viện
                         </button>
                       </div>
                     </td>

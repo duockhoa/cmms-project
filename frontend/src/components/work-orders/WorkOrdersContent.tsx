@@ -196,7 +196,7 @@ export const WorkOrdersContent: React.FC<WorkOrdersContentProps> = ({ model }) =
               onClick={() => setIsQrScannerOpen(true)}
               className="gap-1.5 border-amber-500/40 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
             >
-              <Camera className="h-4 w-4" /> Quét mã thiết bị
+              <Camera className="h-4 w-4" /> Quét QR
             </Button>
             <Button onClick={() => setIsAddOpen(true)} className="gap-1.5">
               <Plus className="h-4 w-4" /> Tạo phiếu mới

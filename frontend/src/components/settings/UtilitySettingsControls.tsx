@@ -77,7 +77,7 @@ export const UtilitySettingsControls: React.FC<UtilitySettingsControlsProps> = (
             style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px', color: '#047857' }}
           >
             <Zap size={14} color="#059669" />
-            <span>Điền mốc từ lịch sử</span>
+            <span>Lấy từ lịch sử</span>
           </button>
           <button
             type="button"
@@ -96,7 +96,7 @@ export const UtilitySettingsControls: React.FC<UtilitySettingsControlsProps> = (
             style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', backgroundColor: '#2563eb' }}
           >
             {batchSaving ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
-            Lưu tất cả chỉ số kỳ này
+            Lưu chỉ số
           </button>
         </div>
       </div>
