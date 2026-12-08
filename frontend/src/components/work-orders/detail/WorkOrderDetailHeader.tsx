@@ -43,6 +43,8 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
   setWorkshopComment,
   wo,
   mySession,
+  sessionList,
+  logs,
   sessionLoading,
   handleStartSession,
   handleOpenStopSession,
@@ -87,6 +89,12 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
   };
 
   const isWorkingStatus = ['ASSIGNED', 'IN_PROGRESS', 'ON_HOLD'].includes(wo.status);
+  const hasCompletedSession =
+    Array.isArray(sessionList) &&
+    sessionList.some((s: any) => s.status === 'COMPLETED' || s.status === 'AUTO_CLOSED');
+  const hasManualRepairLog =
+    Array.isArray(logs) && logs.some((l: any) => l.actionType === 'LOG');
+  const hasRepairRecord = hasCompletedSession || hasManualRepairLog;
 
   const eqName = wo.equipment?.name?.trim() || '';
   const eqCode = wo.equipment?.code?.trim() || '';
@@ -175,7 +183,7 @@ export const WorkOrderDetailHeader: React.FC<any> = ({
                 </>
               )}
 
-              {wo.status === 'IN_PROGRESS' && (
+              {wo.status === 'IN_PROGRESS' && hasRepairRecord && (
                 <Button
                   size="sm"
                   disabled={actionLoading || Boolean(mySession)}
