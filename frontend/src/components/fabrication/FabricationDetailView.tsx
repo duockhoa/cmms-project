@@ -690,14 +690,8 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           formData.append('file', file);
           formData.append('entityType', 'FabricationOrder');
           formData.append('entityId', job.id);
-          const res = await fetchWithAuth(`${API_BASE}/api/upload`, {
-            method: 'POST',
-            body: formData,
-          });
-
-          if (!res.ok) throw new Error(`Upload failed for ${file.name}`);
-          const data = await res.json();
-          const uploadedUrl = data.url || (data.path ? `${API_BASE}${data.path}` : null);
+          const data = await api.uploadAttachment(formData);
+          const uploadedUrl = data.fileUrl || data.url || (data.path ? `${API_BASE}${data.path}` : null);
           return {
             url: uploadedUrl,
             name: file.name,
@@ -925,16 +919,8 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         formData.append('file', file);
         formData.append('entityType', 'FabricationOrder');
         formData.append('entityId', job.id);
-        const res = await fetchWithAuth(`${API_BASE}/api/upload`, {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!res.ok) {
-          throw new Error(`Upload failed for ${file.name}`);
-        }
-        const data = await res.json();
-        const uploadedUrl = data.url || (data.path ? `${API_BASE}${data.path}` : null);
+        const data = await api.uploadAttachment(formData);
+        const uploadedUrl = data.fileUrl || data.url || (data.path ? `${API_BASE}${data.path}` : null);
         return {
           url: uploadedUrl,
           name: file.name,

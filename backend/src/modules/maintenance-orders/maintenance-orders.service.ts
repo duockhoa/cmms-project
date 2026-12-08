@@ -666,7 +666,7 @@ export class MaintenanceOrdersService {
       comment: 'Bắt đầu thực hiện bảo trì',
       extraData: { actualStartDate: new Date() },
       executionLog: {
-        actionType: 'INITIAL_CHECK',
+        actionType: 'START',
         content: 'Bắt đầu thực hiện công việc bảo trì thiết bị.',
       },
     });
@@ -847,7 +847,7 @@ export class MaintenanceOrdersService {
       comment: dto.comment || 'QA xác nhận hồ sơ bảo trì đạt yêu cầu GMP.',
       extraData: { verifiedAt: new Date() },
       executionLog: {
-        actionType: 'QA_VERIFY',
+        actionType: 'HANDOVER_ACCEPT',
         content: dto.comment || 'QA xác nhận đạt yêu cầu GMP.',
       },
     });
@@ -857,7 +857,7 @@ export class MaintenanceOrdersService {
     return this.transitionStatus(id, 'IN_PROGRESS', dto.expectedVersion, 'QA_REJECT', actor, {
       reason: dto.reason,
       executionLog: {
-        actionType: 'QA_REJECT',
+        actionType: 'HANDOVER_REJECT',
         content: `QA yêu cầu khắc phục lại: ${dto.reason}`,
       },
     });
