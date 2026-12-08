@@ -15,16 +15,6 @@ interface InitialAssessmentModalProps {
   onSuccess: (updatedWo: any) => void;
 }
 
-const PRELIMINARY_CAUSES = [
-  'Cơ khí (kẹt cơ, gãy chi tiết, mòn cơ cấu)',
-  'Điện & Điều khiển (mất nguồn, lỗi biến tần, PLC)',
-  'Cảm biến & Khí nén (hỏng sensor, rò rỉ khí nén)',
-  'Kẹt phôi, bao bì, nguyên liệu',
-  'Thao tác vận hành chưa đúng',
-  'Nhiệt độ / Áp suất / Môi trường không đạt',
-  'Khác',
-];
-
 export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
   isOpen,
   onClose,
@@ -35,8 +25,7 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
 
   const [actualCondition, setActualCondition] = useState('');
-  const [preliminaryCause, setPreliminaryCause] = useState(PRELIMINARY_CAUSES[0]);
-  const [preliminaryCauseDetail, setPreliminaryCauseDetail] = useState('');
+  const [preliminaryCause, setPreliminaryCause] = useState('');
   const [proposedSolution, setProposedSolution] = useState('');
   const [estimatedValue, setEstimatedValue] = useState<string>('1');
   const [estimatedUnit, setEstimatedUnit] = useState<'minutes' | 'hours'>('hours');
@@ -48,8 +37,11 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
     if (workOrder?.initialAssessment) {
       const ia = workOrder.initialAssessment;
       setActualCondition(ia.actualCondition || '');
-      setPreliminaryCause(ia.preliminaryCause || PRELIMINARY_CAUSES[0]);
-      setPreliminaryCauseDetail(ia.preliminaryCauseDetail || '');
+      setPreliminaryCause(
+        ia.preliminaryCause === 'Khác' && ia.preliminaryCauseDetail
+          ? ia.preliminaryCauseDetail
+          : ia.preliminaryCause || '',
+      );
       setProposedSolution(ia.proposedSolution || '');
       const mins = Number(ia.estimatedCompletionMinutes) || 60;
       if (mins >= 60 && mins % 60 === 0) {
@@ -64,8 +56,7 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
       setNotes(ia.notes || '');
     } else {
       setActualCondition('');
-      setPreliminaryCause(PRELIMINARY_CAUSES[0]);
-      setPreliminaryCauseDetail('');
+      setPreliminaryCause('');
       setProposedSolution('');
       setEstimatedValue('1');
       setEstimatedUnit('hours');
@@ -79,6 +70,10 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
     e.preventDefault();
     if (!actualCondition.trim()) {
       showToast('error', 'Vui lòng nhập hiện trạng thiết bị');
+      return;
+    }
+    if (!preliminaryCause.trim()) {
+      showToast('error', 'Vui lòng nhập nguyên nhân sơ bộ');
       return;
     }
     if (!proposedSolution.trim()) {
@@ -101,8 +96,7 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
       const payload = {
         expectedVersion: workOrder.version,
         actualCondition: actualCondition.trim(),
-        preliminaryCause,
-        preliminaryCauseDetail: preliminaryCauseDetail.trim() || undefined,
+        preliminaryCause: preliminaryCause.trim(),
         proposedSolution: proposedSolution.trim(),
         estimatedCompletionMinutes,
         requireSpareParts,
@@ -153,24 +147,13 @@ export const InitialAssessmentModal: React.FC<InitialAssessmentModalProps> = ({
 
         <div className="space-y-1.5">
           <Label>Nguyên nhân sơ bộ <span className="text-destructive">*</span></Label>
-          <select
-            className="form-select"
+          <Textarea
+            rows={2}
+            required
+            placeholder="Nhập nguyên nhân sơ bộ gây sự cố..."
             value={preliminaryCause}
             onChange={(e) => setPreliminaryCause(e.target.value)}
-          >
-            {PRELIMINARY_CAUSES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-          {preliminaryCause === 'Khác' && (
-            <Input
-              type="text"
-              placeholder="Ghi rõ nguyên nhân..."
-              value={preliminaryCauseDetail}
-              onChange={(e) => setPreliminaryCauseDetail(e.target.value)}
-              className="mt-2"
-            />
-          )}
+          />
         </div>
 
         <div className="space-y-1.5">
