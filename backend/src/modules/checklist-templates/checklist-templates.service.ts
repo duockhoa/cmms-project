@@ -5,8 +5,25 @@ import { PrismaService } from '../../prisma/prisma.service';
 export class ChecklistTemplatesService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(query?: { search?: string; status?: string; category?: string }) {
+    const where: any = {};
+    const q = query?.search?.trim();
+    if (q) {
+      where.OR = [
+        { code: { contains: q } },
+        { name: { contains: q } },
+        { description: { contains: q } },
+        { category: { contains: q } },
+      ];
+    }
+    if (query?.status === 'ACTIVE') where.isActive = true;
+    else if (query?.status === 'INACTIVE') where.isActive = false;
+    if (query?.category && query.category !== 'ALL') {
+      where.category = query.category;
+    }
+
     return this.prisma.checklistTemplate.findMany({
+      where,
       include: {
         _count: { select: { items: true } }
       },

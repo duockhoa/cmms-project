@@ -1,8 +1,9 @@
 import { usePermissions } from './usePermissions';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { api, fetchWithAuth, API_HOST as API_BASE } from '../services/api';
 import { useToast, useConfirmDialog } from '../components/common/Toast';
 import { useRealtimeSync } from './useRealtimeSync';
+import { useDebouncedValue } from './useDebouncedValue';
 
 export const useMaintenancePage = () => {
   const { user: authUser } = usePermissions();
@@ -19,6 +20,8 @@ export const useMaintenancePage = () => {
 
   // Filters & Search for Schedules
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const schedulesReqIdRef = useRef(0);
   const [statusFilter, setStatusFilter] = useState('');
   const [freqFilter, setFreqFilter] = useState('');
   const [overdueFilter, setOverdueFilter] = useState(false);
@@ -90,20 +93,22 @@ export const useMaintenancePage = () => {
 
   // Load schedules list
   const loadSchedules = async () => {
+    const reqId = ++schedulesReqIdRef.current;
     try {
       setLoadingSchedules(true);
       const res = await api.getSchedules({
-        search,
+        search: debouncedSearch.trim() || undefined,
         status: statusFilter,
         frequencyType: freqFilter,
         overdue: overdueFilter,
       });
+      if (reqId !== schedulesReqIdRef.current) return;
       const data = res && Array.isArray(res.data) ? res.data : (Array.isArray(res) ? res : []);
       setSchedules(data);
     } catch (err) {
-      console.error('Failed to load schedules:', err);
+      if (reqId === schedulesReqIdRef.current) console.error('Failed to load schedules:', err);
     } finally {
-      setLoadingSchedules(false);
+      if (reqId === schedulesReqIdRef.current) setLoadingSchedules(false);
     }
   };
 
@@ -139,7 +144,7 @@ export const useMaintenancePage = () => {
 
   useEffect(() => {
     loadSchedules();
-  }, [search, statusFilter, freqFilter, overdueFilter]);
+  }, [debouncedSearch, statusFilter, freqFilter, overdueFilter]);
 
   useEffect(() => {
     if (activeTab === 'history') {

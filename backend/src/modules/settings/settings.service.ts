@@ -61,8 +61,18 @@ export class SettingsService implements OnModuleInit {
   }
 
   // ── Equipment Categories ──────────────────────────────────────
-  async getAllCategories() {
+  async getAllCategories(search?: string) {
+    const q = search?.trim();
     return this.prisma.equipmentCategory.findMany({
+      where: q
+        ? {
+            OR: [
+              { code: { contains: q } },
+              { name: { contains: q } },
+              { description: { contains: q } },
+            ],
+          }
+        : undefined,
       orderBy: { code: 'asc' },
     });
   }
@@ -104,8 +114,18 @@ export class SettingsService implements OnModuleInit {
   }
 
   // ── Locations ──────────────────────────────────────────────────
-  async getAllLocations() {
+  async getAllLocations(search?: string) {
+    const q = search?.trim();
     return this.prisma.location.findMany({
+      where: q
+        ? {
+            OR: [
+              { code: { contains: q } },
+              { name: { contains: q } },
+              { description: { contains: q } },
+            ],
+          }
+        : undefined,
       orderBy: { code: 'asc' },
       include: { responsibleTech: true },
     });
@@ -149,8 +169,18 @@ export class SettingsService implements OnModuleInit {
   }
 
   // ── Production Lines ───────────────────────────────────────────
-  async getAllProductionLines() {
+  async getAllProductionLines(search?: string) {
+    const q = search?.trim();
     return this.prisma.productionLine.findMany({
+      where: q
+        ? {
+            OR: [
+              { code: { contains: q } },
+              { name: { contains: q } },
+              { description: { contains: q } },
+            ],
+          }
+        : undefined,
       orderBy: { code: 'asc' },
     });
   }

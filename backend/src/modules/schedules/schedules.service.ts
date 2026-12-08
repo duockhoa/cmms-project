@@ -1040,11 +1040,14 @@ export class SchedulesService implements OnModuleInit, OnModuleDestroy {
     if (query?.frequencyType) where.frequencyType = query.frequencyType;
     if (query?.assignedTechnicianId) where.assignedTechnicianId = query.assignedTechnicianId;
 
-    if (query?.search) {
+    if (query?.search?.trim()) {
+      const q = query.search.trim();
       where.OR = [
-        { title: { contains: query.search } },
-        { scheduleCode: { contains: query.search } },
-        { equipment: { name: { contains: query.search } } },
+        { title: { contains: q } },
+        { scheduleCode: { contains: q } },
+        { equipment: { name: { contains: q } } },
+        { equipment: { code: { contains: q } } },
+        { assignedTechnician: { name: { contains: q } } },
       ];
     }
 

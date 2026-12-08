@@ -375,7 +375,8 @@ export const api = {
     request(`/equipment/${equipmentId}/spare-parts/${linkId}`, { method: 'DELETE' }),
 
   // Functional Unit Library (Thư viện cụm chức năng dùng chung)
-  getFunctionalUnitLibrary: () => request('/functional-unit-library'),
+  getFunctionalUnitLibrary: (search?: string) =>
+    request(`/functional-unit-library${toQueryString({ search: search?.trim() || undefined })}`),
   createFunctionalUnitLibraryItem: (data: any) =>
     request('/functional-unit-library', { method: 'POST', body: JSON.stringify(data) }),
   updateFunctionalUnitLibraryItem: (id: string, data: any) =>
@@ -640,7 +641,7 @@ export const api = {
   },
 
   // Inventory Report (Báo cáo Nhập - Xuất - Tồn & Thẻ kho)
-  getInventoryReport: (params?: { startDate?: string; endDate?: string; category?: string; location?: string }) => {
+  getInventoryReport: (params?: { startDate?: string; endDate?: string; category?: string; location?: string; search?: string }) => {
     const sp = new URLSearchParams();
     if (params) {
       Object.entries(params).forEach(([k, v]) => {
@@ -659,8 +660,8 @@ export const api = {
     request(`/work-orders/${workOrderId}/inventory-transactions`),
 
   // Users & Technicians
-  getUsers: (params?: { role?: string; includeInactive?: boolean; department?: string }) => {
-    const isUnfiltered = !params || (!params.role && !params.includeInactive && !params.department);
+  getUsers: (params?: { role?: string; includeInactive?: boolean; department?: string; search?: string }) => {
+    const isUnfiltered = !params || (!params.role && !params.includeInactive && !params.department && !params.search?.trim());
     if (isUnfiltered) {
       return catalogCache.fetchWithCache('users_all', () => request('/users'));
     }
@@ -668,12 +669,12 @@ export const api = {
     if (params.role) query.append('role', params.role);
     if (params.includeInactive !== undefined) query.append('includeInactive', String(params.includeInactive));
     if (params.department) query.append('department', params.department);
+    if (params.search?.trim()) query.append('search', params.search.trim());
     return request(`/users?${query.toString()}`);
   },
   getUserById: (id: string) => request(`/users/${id}`),
-  getAssignees: (department?: string) => {
-    const query = department ? `?department=${encodeURIComponent(department)}` : '';
-    return request(`/users/assignees${query}`);
+  getAssignees: (department?: string, search?: string) => {
+    return request(`/users/assignees${toQueryString({ department, search: search?.trim() || undefined })}`);
   },
   getDepartments: () => request('/users/departments'),
   getEquipmentDepartments: () => catalogCache.fetchWithCache('equipment_departments', () => request('/equipment/departments')),
@@ -770,10 +771,11 @@ export const api = {
     request(`/equipment/${equipmentId}/parameters/batch`, { method: 'PUT', body: JSON.stringify({ items }) }),
   reorderEquipmentParameters: (equipmentId: string, parameterIds: string[]) =>
     request(`/equipment/${equipmentId}/parameters/reorder`, { method: 'PUT', body: JSON.stringify({ parameterIds }) }),
-  getOperationLogs: (equipmentId: string) => request(`/equipment/${equipmentId}/operation-logs`),
+  getOperationLogs: (equipmentId: string, search?: string) =>
+    request(`/equipment/${equipmentId}/operation-logs${toQueryString({ search: search?.trim() || undefined })}`),
   // Lấy lịch sử sổ vận hành theo thiết bị
-  getEquipmentLogs: async (equipmentId: string) => {
-    return request(`/equipment/${equipmentId}/operation-logs`);
+  getEquipmentLogs: async (equipmentId: string, search?: string) => {
+    return request(`/equipment/${equipmentId}/operation-logs${toQueryString({ search: search?.trim() || undefined })}`);
   },
 
   submitOperationLogs: (equipmentId: string, logs: any) => request(`/equipment/${equipmentId}/operation-logs`, { method: 'POST', body: JSON.stringify({ logs }) }),
@@ -783,13 +785,18 @@ export const api = {
   getOperationLogsReport: () => request('/analytics/operation-logs-report'),
 
   // Standard Operating Parameters (Tham số vận hành theo dõi theo ca)
-  getStandardParameters: () => request('/standard-parameters'),
+  getStandardParameters: (search?: string) =>
+    request(`/standard-parameters${toQueryString({ search: search?.trim() || undefined })}`),
   createStandardParameter: (data: any) => request('/standard-parameters', { method: 'POST', body: JSON.stringify(data) }),
   updateStandardParameter: (id: string, data: any) => request(`/standard-parameters/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteStandardParameter: (id: string) => request(`/standard-parameters/${id}`, { method: 'DELETE' }),
 
   // Standard Technical Specs (Thư viện thông số kỹ thuật chuẩn từ NSX)
-  getStandardTechnicalSpecs: () => request('/standard-technical-specs'),
+  getStandardTechnicalSpecs: (params?: { search?: string; category?: string }) =>
+    request(`/standard-technical-specs${toQueryString({
+      search: params?.search?.trim() || undefined,
+      category: params?.category && params.category !== 'ALL' ? params.category : undefined,
+    })}`),
   createStandardTechnicalSpec: (data: any) => request('/standard-technical-specs', { method: 'POST', body: JSON.stringify(data) }),
   updateStandardTechnicalSpec: (id: string, data: any) => request(`/standard-technical-specs/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteStandardTechnicalSpec: (id: string) => request(`/standard-technical-specs/${id}`, { method: 'DELETE' }),
@@ -809,19 +816,22 @@ export const api = {
     request(`/equipment/${equipmentId}/parameters/sync`, { method: 'POST', body: JSON.stringify({ items }) }),
 
   // Equipment Categories
-  getEquipmentCategories: () => request('/equipment-categories'),
+  getEquipmentCategories: (search?: string) =>
+    request(`/equipment-categories${toQueryString({ search: search?.trim() || undefined })}`),
   createEquipmentCategory: (data: any) => request('/equipment-categories', { method: 'POST', body: JSON.stringify(data) }),
   updateEquipmentCategory: (id: string, data: any) => request(`/equipment-categories/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteEquipmentCategory: (id: string) => request(`/equipment-categories/${id}`, { method: 'DELETE' }),
 
   // Locations / Workshops
-  getLocations: () => request('/locations'),
+  getLocations: (search?: string) =>
+    request(`/locations${toQueryString({ search: search?.trim() || undefined })}`),
   createLocation: (data: any) => request('/locations', { method: 'POST', body: JSON.stringify(data) }),
   updateLocation: (id: string, data: any) => request(`/locations/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteLocation: (id: string) => request(`/locations/${id}`, { method: 'DELETE' }),
 
   // Production Lines
-  getProductionLines: () => request('/production-lines'),
+  getProductionLines: (search?: string) =>
+    request(`/production-lines${toQueryString({ search: search?.trim() || undefined })}`),
   createProductionLine: (data: any) => request('/production-lines', { method: 'POST', body: JSON.stringify(data) }),
   updateProductionLine: (id: string, data: any) => request(`/production-lines/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteProductionLine: (id: string) => request(`/production-lines/${id}`, { method: 'DELETE' }),
@@ -892,12 +902,21 @@ export const api = {
   getUserMergeAudit: (auditId: string) => request(`/users/merge-audits/${encodeURIComponent(auditId)}`),
 
   // Checklist templates & library
-  getChecklistLibrary: () => request('/checklist-library'),
+  getChecklistLibrary: (params?: { search?: string; category?: string }) =>
+    request(`/checklist-library${toQueryString({
+      search: params?.search?.trim() || undefined,
+      category: params?.category && params.category !== 'ALL' ? params.category : undefined,
+    })}`),
   createChecklistLibraryItem: (data: any) => request('/checklist-library', { method: 'POST', body: JSON.stringify(data) }),
   updateChecklistLibraryItem: (id: string, data: any) => request(`/checklist-library/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteChecklistLibraryItem: (id: string) => request(`/checklist-library/${id}`, { method: 'DELETE' }),
 
-  getChecklistTemplates: () => request('/checklist-templates'),
+  getChecklistTemplates: (params?: { search?: string; status?: string; category?: string }) =>
+    request(`/checklist-templates${toQueryString({
+      search: params?.search?.trim() || undefined,
+      status: params?.status && params.status !== 'ALL' ? params.status : undefined,
+      category: params?.category && params.category !== 'ALL' ? params.category : undefined,
+    })}`),
   getChecklistTemplate: (id: string) => request(`/checklist-templates/${id}`),
   createChecklistTemplate: (data: any) => request('/checklist-templates', { method: 'POST', body: JSON.stringify(data) }),
   updateChecklistTemplate: (id: string, data: any) => request(`/checklist-templates/${id}`, { method: 'PUT', body: JSON.stringify(data) }),

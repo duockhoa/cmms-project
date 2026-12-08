@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { api } from '../services/api';
 import { useToast } from '../components/common/Toast';
+import { useDebouncedValue } from './useDebouncedValue';
 
 export function useInventoryIssues(onRefreshParent?: () => void) {
   const toast = useToast();
@@ -9,26 +10,25 @@ export function useInventoryIssues(onRefreshParent?: () => void) {
   const [loading, setLoading] = useState(false);
   const [filterType, setFilterType] = useState<string>('ALL');
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const requestIdRef = useRef(0);
 
   // Modal Direct Issue State
   const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
   const [inventoryList, setInventoryList] = useState<any[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
-  // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search.trim());
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  // Load all export transactions
+  // Load all export transactions (Server-side search & type filter)
   const loadTransactions = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     try {
       setLoading(true);
-      const res = await api.getAllInventoryTransactions({ limit: 500 });
+      const res = await api.getAllInventoryTransactions({
+        limit: 500,
+        type: filterType !== 'ALL' ? filterType : undefined,
+        search: debouncedSearch.trim() || undefined,
+      });
+      if (reqId !== requestIdRef.current) return;
       const allTx = Array.isArray(res) ? res : res?.data || [];
 
       // Lọc các giao dịch thuộc nhóm xuất
@@ -36,12 +36,14 @@ export function useInventoryIssues(onRefreshParent?: () => void) {
       const issues = allTx.filter((t: any) => issueTypes.has(t.transactionType));
       setTransactions(issues);
     } catch (err: any) {
-      console.error('Lỗi tải lịch sử xuất kho:', err);
-      toast.error('Lỗi nạp dữ liệu', err.message || 'Không thể tải lịch sử xuất kho');
+      if (reqId === requestIdRef.current) {
+        console.error('Lỗi tải lịch sử xuất kho:', err);
+        toast.error('Lỗi nạp dữ liệu', err.message || 'Không thể tải lịch sử xuất kho');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  }, [toast]);
+  }, [filterType, debouncedSearch, toast]);
 
   useEffect(() => {
     loadTransactions();
@@ -88,21 +90,8 @@ export function useInventoryIssues(onRefreshParent?: () => void) {
     }
   };
 
-  // Filtered transactions with useMemo
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter((t) => {
-      const matchType = filterType === 'ALL' || t.transactionType === filterType;
-      const q = debouncedSearch.toLowerCase();
-      const matchSearch =
-        !q ||
-        t.inventoryItem?.name?.toLowerCase().includes(q) ||
-        t.inventoryItem?.itemCode?.toLowerCase().includes(q) ||
-        t.reference?.toLowerCase().includes(q) ||
-        t.referenceCode?.toLowerCase().includes(q);
-
-      return matchType && matchSearch;
-    });
-  }, [transactions, filterType, debouncedSearch]);
+  // Transactions are filtered on server
+  const filteredTransactions = useMemo(() => transactions, [transactions]);
 
   return {
     transactions: filteredTransactions,

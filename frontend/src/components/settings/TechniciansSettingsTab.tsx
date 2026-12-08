@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { api } from '../../services/api';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { Mail, CheckCircle, Clock, UserCheck, Edit2, AlertCircle, RefreshCw } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useToast } from '../common/Toast';
@@ -22,6 +23,8 @@ export const TechniciansSettingsTab: React.FC = () => {
 
   // Filters
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const requestIdRef = useRef(0);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [activeFilter, setActiveFilter] = useState('ALL');
 
@@ -32,23 +35,31 @@ export const TechniciansSettingsTab: React.FC = () => {
     isActive: true,
   });
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
     try {
-      const data = await api.getUsers({ role: 'TECHNICIAN', includeInactive: true });
+      const data = await api.getUsers({
+        role: 'TECHNICIAN',
+        includeInactive: true,
+        search: debouncedSearch.trim() || undefined,
+      });
+      if (reqId !== requestIdRef.current) return;
       setTechnicians(data);
     } catch (err: any) {
-      console.error(err);
-      setError(err.message || 'Không thể tải danh sách kỹ thuật viên');
+      if (reqId === requestIdRef.current) {
+        console.error(err);
+        setError(err.message || 'Không thể tải danh sách kỹ thuật viên');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [debouncedSearch]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const handleStatusChange = async (id: string, newStatus: string, expectedVersion: number) => {
     try {

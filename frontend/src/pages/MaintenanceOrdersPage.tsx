@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import {
   Plus,
   ClipboardCheck,
@@ -49,6 +50,8 @@ export const MaintenanceOrdersPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
   const [searchText, setSearchText] = useState(() => searchParams.get('search') || '');
+  const debouncedSearchText = useDebouncedValue(searchText, 350);
+  const requestIdRef = useRef(0);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(() => searchParams.get('id'));
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
@@ -56,14 +59,16 @@ export const MaintenanceOrdersPage: React.FC = () => {
   const [technicians, setTechnicians] = useState<any[]>([]);
 
   const loadOrders = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
       const res = await api.getMaintenanceOrders({
         status: statusFilter !== 'ALL' ? statusFilter : undefined,
         maintenanceType: typeFilter !== 'ALL' ? typeFilter : undefined,
         priority: priorityFilter !== 'ALL' ? priorityFilter : undefined,
-        search: searchText.trim() || undefined,
+        search: debouncedSearchText.trim() || undefined,
       });
+      if (reqId !== requestIdRef.current) return;
       const list = Array.isArray(res) ? res : res?.data || [];
       setOrders(list);
 
@@ -73,11 +78,13 @@ export const MaintenanceOrdersPage: React.FC = () => {
         if (matched) setSelectedOrderId(matched.id);
       }
     } catch (err: any) {
-      toast.error(err?.message || 'Không thể tải danh sách phiếu bảo trì.');
+      if (reqId === requestIdRef.current) {
+        toast.error(err?.message || 'Không thể tải danh sách phiếu bảo trì.');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  }, [statusFilter, typeFilter, priorityFilter, searchText, searchParams, toast]);
+  }, [statusFilter, typeFilter, priorityFilter, debouncedSearchText, searchParams, toast]);
 
   useEffect(() => {
     loadOrders();

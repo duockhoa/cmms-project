@@ -149,13 +149,30 @@ export class UsersService {
     }
   }
 
-  async getAssignees(department?: string) {
+  async getAssignees(department?: string, search?: string) {
     const whereClause: any = { isActive: true, dataSource: 'HRM' };
-    if (department) {
-      whereClause.OR = [
-        { department: { equals: department } },
-        { managedDepartments: { contains: department } },
-      ];
+    const deptOr = department
+      ? [
+          { department: { equals: department } },
+          { managedDepartments: { contains: department } },
+        ]
+      : null;
+    const q = search?.trim();
+    const searchOr = q
+      ? [
+          { name: { contains: q } },
+          { department: { contains: q } },
+          { specialty: { contains: q } },
+          { email: { contains: q } },
+        ]
+      : null;
+
+    if (deptOr && searchOr) {
+      whereClause.AND = [{ OR: deptOr }, { OR: searchOr }];
+    } else if (deptOr) {
+      whereClause.OR = deptOr;
+    } else if (searchOr) {
+      whereClause.OR = searchOr;
     }
     const list = await this.prisma.user.findMany({
       where: whereClause,
@@ -179,20 +196,35 @@ export class UsersService {
     }));
   }
 
-  async getUsers(role?: string, includeInactive = false, department?: string, currentUser?: any) {
-    const whereClause: any = {};
+  async getUsers(role?: string, includeInactive = false, department?: string, currentUser?: any, search?: string) {
+    const andConditions: any[] = [];
     if (role) {
-      whereClause.role = role;
+      andConditions.push({ role });
     }
     if (!includeInactive) {
-      whereClause.isActive = true;
+      andConditions.push({ isActive: true });
     }
     if (department) {
-      whereClause.OR = [
-        { department: { equals: department } },
-        { managedDepartments: { contains: department } },
-      ];
+      andConditions.push({
+        OR: [
+          { department: { equals: department } },
+          { managedDepartments: { contains: department } },
+        ],
+      });
     }
+    const q = search?.trim();
+    if (q) {
+      andConditions.push({
+        OR: [
+          { name: { contains: q } },
+          { email: { contains: q } },
+          { department: { contains: q } },
+          { specialty: { contains: q } },
+          { hrmId: { contains: q } },
+        ],
+      });
+    }
+    const whereClause: any = andConditions.length > 0 ? { AND: andConditions } : {};
 
     const isAdmin = isGlobalAdmin(currentUser);
 

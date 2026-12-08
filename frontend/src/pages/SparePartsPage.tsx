@@ -1,6 +1,7 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { Modal } from '../components/common/Modal';
 import {
   Plus,
@@ -64,6 +65,8 @@ export const SparePartsPage: React.FC = () => {
   const [equipments, setEquipments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(searchParams.get('search') || '');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const requestIdRef = useRef(0);
   const toast = useToast();
 
   const [activeTab, setActiveTab] = useState<'inventory' | 'receipts' | 'issues' | 'report'>('inventory');
@@ -97,21 +100,23 @@ export const SparePartsPage: React.FC = () => {
   const [stockFilter, setStockFilter] = useState<'all' | 'in' | 'low' | 'out' | 'warning'>('all');
   const [isWarningBannerDismissed, setIsWarningBannerDismissed] = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     try {
       setLoading(true);
-      const res = await api.getInventory({ search });
+      const res = await api.getInventory({ search: debouncedSearch.trim() || undefined });
+      if (reqId !== requestIdRef.current) return;
       setInventory(res || []);
     } catch {
       // handled silently
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [debouncedSearch]);
 
   useEffect(() => {
     loadData();
-  }, [search]);
+  }, [loadData]);
 
   useRealtimeSync(['INVENTORY'], loadData);
 

@@ -1,9 +1,10 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
 import { useToast } from '../components/common/Toast';
 import { usePermissions } from './usePermissions';
 import { useRealtimeSync } from './useRealtimeSync';
+import { useDebouncedValue } from './useDebouncedValue';
 
 export function useRequestsPage() {
   const { can } = usePermissions();
@@ -18,6 +19,9 @@ export function useRequestsPage() {
   const [loading, setLoading] = useState(true);
   const toast = useToast();
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const requestIdRef = useRef(0);
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
   const [total, setTotal] = useState(0);
@@ -62,14 +66,21 @@ export function useRequestsPage() {
   });
 
   const loadData = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     try {
       setLoading(true);
       const [reqRes, eqRes, userRes, meRes] = await Promise.all([
-        api.getRequests({ status: statusFilter, page, limit }),
+        api.getRequests({
+          status: statusFilter,
+          search: debouncedSearch.trim() || undefined,
+          page,
+          limit,
+        }),
         api.getEquipmentLookup().catch(() => []),
         api.getUsers().catch(() => []),
         api.getMe().catch(() => null),
       ]);
+      if (reqId !== requestIdRef.current) return;
       const requestRows = Array.isArray(reqRes?.data) ? reqRes.data : Array.isArray(reqRes) ? reqRes : [];
       const requestMeta = reqRes?.meta;
       setRequests(requestRows);
@@ -90,12 +101,14 @@ export function useRequestsPage() {
         }));
       }
     } catch (err) {
-      console.error(err);
-      toast.error('Lỗi tải dữ liệu', 'Không thể tải đầy đủ danh sách báo cáo sự cố.');
+      if (reqId === requestIdRef.current) {
+        console.error(err);
+        toast.error('Lỗi tải dữ liệu', 'Không thể tải đầy đủ danh sách báo cáo sự cố.');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  }, [statusFilter, page, limit]);
+  }, [statusFilter, debouncedSearch, page, limit]);
 
   const handleQRScan = useCallback((decodedText: string) => {
     let rawCode = (decodedText || '')
@@ -359,6 +372,8 @@ export function useRequestsPage() {
     // Filters
     statusFilter,
     setStatusFilter,
+    search,
+    setSearch,
 
     // Pagination
     page,

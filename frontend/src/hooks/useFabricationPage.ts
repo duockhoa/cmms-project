@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../services/api';
 import { useToast, useConfirmDialog } from '../components/common/Toast';
 import { useRealtimeSync } from './useRealtimeSync';
+import { useDebouncedValue } from './useDebouncedValue';
 
 export interface FabricationJobItem {
   id: string;
@@ -52,6 +53,8 @@ export function useFabricationPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 350);
+  const requestIdRef = useRef(0);
 
   // Catalogs
   const [technicians, setTechnicians] = useState<any[]>([]);
@@ -74,22 +77,26 @@ export function useFabricationPage() {
   const { confirm } = useConfirmDialog();
 
   const fetchJobs = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
       const data = await api.getFabricationOrders({
         status: statusFilter || undefined,
         category: categoryFilter || undefined,
-        search: searchTerm.trim() || undefined,
+        search: debouncedSearchTerm.trim() || undefined,
       });
+      if (reqId !== requestIdRef.current) return;
       setJobs(Array.isArray(data) ? data : []);
     } catch (err: any) {
-      console.error('Lỗi khi tải danh sách gia công:', err);
-      toast.error('Lỗi', 'Không thể tải danh sách gia công và chế tạo');
-      setJobs([]);
+      if (reqId === requestIdRef.current) {
+        console.error('Lỗi khi tải danh sách gia công:', err);
+        toast.error('Lỗi', 'Không thể tải danh sách gia công và chế tạo');
+        setJobs([]);
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  }, [statusFilter, categoryFilter, searchTerm]);
+  }, [statusFilter, categoryFilter, debouncedSearchTerm]);
 
   const fetchStats = useCallback(async () => {
     try {

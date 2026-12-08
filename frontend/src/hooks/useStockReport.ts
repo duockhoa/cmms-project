@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { api } from '../services/api';
 import { useToast } from '../components/common/Toast';
 import { useExportExcel } from './useExportExcel';
+import { useDebouncedValue } from './useDebouncedValue';
 
 export function useStockReport(initialCategories?: any[]) {
   const toast = useToast();
@@ -24,7 +25,8 @@ export function useStockReport(initialCategories?: any[]) {
   const [category, setCategory] = useState('ALL');
   const [location, setLocation] = useState('ALL');
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const requestIdRef = useRef(0);
 
   // Report Data State
   const [reportData, setReportData] = useState<any | null>(null);
@@ -35,16 +37,9 @@ export function useStockReport(initialCategories?: any[]) {
   const [ledgerTransactions, setLedgerTransactions] = useState<any[]>([]);
   const [ledgerLoading, setLedgerLoading] = useState(false);
 
-  // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search.trim().toLowerCase());
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  // Load Report
+  // Load Report (Server-side search)
   const loadReport = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     try {
       setLoading(true);
       const res = await api.getInventoryReport({
@@ -52,15 +47,19 @@ export function useStockReport(initialCategories?: any[]) {
         endDate: endDate || undefined,
         category: category !== 'ALL' ? category : undefined,
         location: location !== 'ALL' ? location : undefined,
+        search: debouncedSearch.trim() || undefined,
       });
+      if (reqId !== requestIdRef.current) return;
       setReportData(res);
     } catch (err: any) {
-      console.error('Lỗi nạp báo cáo tồn kho:', err);
-      toast.error('Lỗi nạp dữ liệu', err.message || 'Không thể tải báo cáo xuất nhập tồn');
+      if (reqId === requestIdRef.current) {
+        console.error('Lỗi nạp báo cáo tồn kho:', err);
+        toast.error('Lỗi nạp dữ liệu', err.message || 'Không thể tải báo cáo xuất nhập tồn');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  }, [startDate, endDate, category, location, toast]);
+  }, [startDate, endDate, category, location, debouncedSearch, toast]);
 
   useEffect(() => {
     loadReport();
@@ -92,19 +91,8 @@ export function useStockReport(initialCategories?: any[]) {
     }
   };
 
-  // Filtered Rows with debounced search
-  const filteredRows = useMemo(() => {
-    if (!reportData?.rows) return [];
-    if (!debouncedSearch) return reportData.rows;
-
-    return reportData.rows.filter(
-      (r: any) =>
-        r.name?.toLowerCase().includes(debouncedSearch) ||
-        r.itemCode?.toLowerCase().includes(debouncedSearch) ||
-        r.category?.toLowerCase().includes(debouncedSearch) ||
-        r.location?.toLowerCase().includes(debouncedSearch)
-    );
-  }, [reportData, debouncedSearch]);
+  // Rows already filtered on server
+  const filteredRows = useMemo(() => reportData?.rows || [], [reportData]);
 
   // Open & load Stock Ledger
   const openLedgerModal = async (row: any) => {

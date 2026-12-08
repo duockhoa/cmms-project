@@ -1,8 +1,9 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { useRealtimeSync } from './useRealtimeSync';
 import { useToast } from '../components/common/Toast';
+import { useDebouncedValue } from './useDebouncedValue';
 
 export function useOperationLogsPage() {
   const [equipmentList, setEquipmentList] = useState<any[]>([]);
@@ -14,6 +15,8 @@ export function useOperationLogsPage() {
   // Left Sidebar State
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const requestIdRef = useRef(0);
   const [selectedLocation, setSelectedLocation] = useState('ALL');
 
   const navigate = useNavigate();
@@ -25,13 +28,15 @@ export function useOperationLogsPage() {
   );
 
   const fetchData = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     try {
       setLoading(true);
       const [eqs, locs] = await Promise.all([
-        api.getEquipment(),
+        api.getEquipment({ search: debouncedSearch.trim() || undefined }),
         api.getLocations().catch(() => []),
       ]);
-      const eqArray = Array.isArray(eqs) ? eqs : eqs.items || [];
+      if (reqId !== requestIdRef.current) return;
+      const eqArray = Array.isArray(eqs) ? eqs : eqs.items || eqs.data || [];
       setEquipmentList(eqArray);
       setLocations(Array.isArray(locs) ? locs : []);
 
@@ -40,15 +45,15 @@ export function useOperationLogsPage() {
         setSelectedEqId(eqArray[0].id);
       }
     } catch (error) {
-      console.error('Lỗi khi tải lịch sử sổ vận hành:', error);
+      if (reqId === requestIdRef.current) console.error('Lỗi khi tải lịch sử sổ vận hành:', error);
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  }, []);
+  }, [debouncedSearch]);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   // Real-time synchronization via WebSocket
   useRealtimeSync(['OPERATION_LOG'], fetchData);
@@ -154,18 +159,10 @@ export function useOperationLogsPage() {
   }, [showScanner, equipmentList, navigate]);
 
   const filteredEquipment = useMemo(() => {
-    const term = search.trim().toLowerCase();
     return equipmentList.filter((eq) => {
-      const matchLoc = selectedLocation === 'ALL' || eq.location === selectedLocation;
-      if (!matchLoc) return false;
-      if (!term) return true;
-      return (
-        eq.code?.toLowerCase().includes(term) ||
-        eq.name?.toLowerCase().includes(term) ||
-        eq.category?.toLowerCase().includes(term)
-      );
+      return selectedLocation === 'ALL' || eq.location === selectedLocation;
     });
-  }, [equipmentList, selectedLocation, search]);
+  }, [equipmentList, selectedLocation]);
 
   return {
     // Data

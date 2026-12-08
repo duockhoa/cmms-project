@@ -601,11 +601,24 @@ export class InventoryService {
     };
   }
 
-  async getAllTransactions(query?: { type?: string; limit?: string | number }) {
+  async getAllTransactions(query?: { type?: string; search?: string; limit?: string | number }) {
     const take = Math.min(1000, Math.max(1, Number(query?.limit) || 500));
     const where: any = {};
     if (query?.type) {
       where.transactionType = query.type;
+    }
+    const q = query?.search?.trim();
+    if (q) {
+      where.OR = [
+        { inventoryItem: { name: { contains: q } } },
+        { inventoryItem: { itemCode: { contains: q } } },
+        { reason: { contains: q } },
+        { reference: { contains: q } },
+        { referenceCode: { contains: q } },
+        { actedBy: { name: { contains: q } } },
+        { workOrder: { orderCode: { contains: q } } },
+        { maintenanceOrder: { orderCode: { contains: q } } },
+      ];
     }
     return this.prisma.inventoryTransaction.findMany({
       where,
@@ -1025,6 +1038,15 @@ export class InventoryService {
     }
     if (query?.location && query.location !== 'ALL' && query.location !== 'undefined' && query.location.trim()) {
       itemWhere.location = { contains: query.location.trim() };
+    }
+    if (query?.search && query.search !== 'undefined' && query.search.trim()) {
+      const q = query.search.trim();
+      itemWhere.OR = [
+        { name: { contains: q } },
+        { itemCode: { contains: q } },
+        { category: { contains: q } },
+        { location: { contains: q } },
+      ];
     }
 
     const items = await this.prisma.inventoryItem.findMany({

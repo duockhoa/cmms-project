@@ -5,8 +5,18 @@ import { PrismaService } from '../../prisma/prisma.service';
 export class StandardParametersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(search?: string) {
+    const q = search?.trim();
     return this.prisma.standardParameter.findMany({
+      where: q
+        ? {
+            OR: [
+              { name: { contains: q } },
+              { unit: { contains: q } },
+              { description: { contains: q } },
+            ],
+          }
+        : undefined,
       orderBy: { name: 'asc' },
     });
   }

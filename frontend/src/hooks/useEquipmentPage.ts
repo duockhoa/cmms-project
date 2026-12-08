@@ -1,18 +1,22 @@
-import { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, fetchWithAuth, API_HOST as API_BASE } from '../services/api';
 import { useToast, useConfirmDialog } from '../components/common/Toast';
 import { useModal } from './useModal';
 import { printBatchQRTags, printSingleQRTag } from '../utils/qrPrintHelper';
 import { useRealtimeSync } from './useRealtimeSync';
+import { useDebouncedValue } from './useDebouncedValue';
 
 export function useEquipmentPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const toast = useToast();
   const { confirm } = useConfirmDialog();
   const [equipment, setEquipment] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || searchParams.get('q') || '');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const requestIdRef = useRef(0);
   const [categoryFilter, setCategoryFilter] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -32,13 +36,23 @@ export function useEquipmentPage() {
   const equipmentModal = useModal<any>();
   const [activeActionMenu, setActiveActionMenu] = useState<string | null>(null);
 
+  useEffect(() => {
+    const urlSearch = searchParams.get('search') ?? searchParams.get('q');
+    if (urlSearch !== null) {
+      setSearch(urlSearch);
+      setPage(1);
+    }
+  }, [searchParams]);
+
   const loadEquipment = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     try {
       setLoading(true);
       const url = new URL(`${API_BASE}/api/v1/equipment`);
       url.searchParams.append('page', page.toString());
       url.searchParams.append('limit', limit.toString());
-      if (search) url.searchParams.append('search', search);
+      const trimmed = debouncedSearch.trim();
+      if (trimmed) url.searchParams.append('search', trimmed);
       if (categoryFilter) url.searchParams.append('category', categoryFilter);
       if (departmentFilter) url.searchParams.append('department', departmentFilter);
       if (statusFilter) url.searchParams.append('status', statusFilter);
@@ -46,6 +60,7 @@ export function useEquipmentPage() {
       const response = await fetchWithAuth(url.toString());
       if (!response.ok) throw new Error('Không thể tải danh sách thiết bị');
       const result = await response.json();
+      if (reqId !== requestIdRef.current) return;
 
       if (result && result.data && Array.isArray(result.data)) {
         setEquipment(result.data);
@@ -57,15 +72,15 @@ export function useEquipmentPage() {
         setTotalPages(1);
       }
     } catch (err) {
-      console.error(err);
+      if (reqId === requestIdRef.current) console.error(err);
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  }, [search, categoryFilter, departmentFilter, statusFilter, page, limit]);
+  }, [debouncedSearch, categoryFilter, departmentFilter, statusFilter, page, limit]);
 
   useEffect(() => {
     loadEquipment();
-  }, [search, categoryFilter, departmentFilter, statusFilter, page]);
+  }, [loadEquipment]);
 
   // Real-time synchronization via WebSocket
   useRealtimeSync(['EQUIPMENT'], loadEquipment);

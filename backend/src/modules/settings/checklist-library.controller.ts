@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ChecklistLibraryService } from './checklist-library.service';
 
@@ -8,8 +8,8 @@ export class ChecklistLibraryController {
   constructor(private readonly checklistLibraryService: ChecklistLibraryService) {}
 
   @Get()
-  findAll() {
-    return this.checklistLibraryService.findAll();
+  findAll(@Query('search') search?: string, @Query('category') category?: string) {
+    return this.checklistLibraryService.findAll({ search, category });
   }
 
   @Post()

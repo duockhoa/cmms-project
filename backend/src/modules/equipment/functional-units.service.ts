@@ -15,9 +15,20 @@ export class FunctionalUnitsService {
   // THƯ VIỆN CỤM CHỨC NĂNG DÙNG CHUNG (LIBRARY)
   // ==========================================
 
-  async getLibrary() {
+  async getLibrary(search?: string) {
+    const q = search?.trim();
     return this.prisma.functionalUnitLibrary.findMany({
-      where: { isActive: true },
+      where: {
+        isActive: true,
+        ...(q
+          ? {
+              OR: [
+                { name: { contains: q } },
+                { description: { contains: q } },
+              ],
+            }
+          : {}),
+      },
       include: {
         _count: {
           select: { functionalUnits: true }

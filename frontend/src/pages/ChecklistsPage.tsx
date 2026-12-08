@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { api } from '../services/api';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { Modal } from '../components/common/Modal';
 import { ClipboardCheck, Eye, ListChecks, Plus, ShieldCheck } from 'lucide-react';
 import { useToast } from '../components/common/Toast';
@@ -28,6 +29,8 @@ export const ChecklistsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const requestIdRef = useRef(0);
   const [statusFilter, setStatusFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const toast = useToast();
@@ -40,16 +43,28 @@ export const ChecklistsPage: React.FC = () => {
     description: '',
   });
 
-  const loadTemplates = () => {
+  const loadTemplates = useCallback(() => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     api
-      .getChecklistTemplates()
-      .then((res) => setTemplates(res))
-      .finally(() => setLoading(false));
-  };
+      .getChecklistTemplates({
+        search: debouncedSearch.trim() || undefined,
+        status: statusFilter || undefined,
+        category: categoryFilter || undefined,
+      })
+      .then((res) => {
+        if (reqId === requestIdRef.current) setTemplates(Array.isArray(res) ? res : []);
+      })
+      .finally(() => {
+        if (reqId === requestIdRef.current) setLoading(false);
+      });
+  }, [debouncedSearch, statusFilter, categoryFilter]);
 
   useEffect(() => {
     loadTemplates();
+  }, [loadTemplates]);
+
+  useEffect(() => {
     api
       .getEquipmentCategories()
       .then((cats) => setCategoriesList(cats || []))
@@ -73,15 +88,7 @@ export const ChecklistsPage: React.FC = () => {
   const totalChecklists = templates.length;
   const activeCount = templates.filter((s: any) => s.isActive).length;
   const reviewCount = templates.filter((s: any) => !s.isActive).length;
-  const filteredTemplates = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
-    return templates.filter((template) => {
-      const matchesSearch = !keyword || `${template.code} ${template.name}`.toLowerCase().includes(keyword);
-      const matchesStatus = !statusFilter || (statusFilter === 'ACTIVE' ? template.isActive : !template.isActive);
-      const matchesCategory = !categoryFilter || template.category === categoryFilter;
-      return matchesSearch && matchesStatus && matchesCategory;
-    });
-  }, [templates, search, statusFilter, categoryFilter]);
+  const filteredTemplates = useMemo(() => templates, [templates]);
 
   return (
     <div className="space-y-4">

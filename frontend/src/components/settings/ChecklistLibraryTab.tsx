@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { api } from '../../services/api';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { Plus, Edit2, Trash2, Search, RefreshCw, ListChecks } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useToast, useConfirmDialog } from '../common/Toast';
@@ -54,6 +55,8 @@ export const ChecklistLibraryTab: React.FC = () => {
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 350);
+  const requestIdRef = useRef(0);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -69,21 +72,28 @@ export const ChecklistLibraryTab: React.FC = () => {
   const toast = useToast();
   const { confirm } = useConfirmDialog();
 
-  useEffect(() => {
-    loadItems();
-  }, []);
-
-  const loadItems = async () => {
+  const loadItems = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
-      const data = await api.getChecklistLibrary();
+      const data = await api.getChecklistLibrary({
+        search: debouncedSearchTerm.trim() || undefined,
+        category: selectedCategory !== 'ALL' ? selectedCategory : undefined,
+      });
+      if (reqId !== requestIdRef.current) return;
       setItems(Array.isArray(data) ? data : []);
     } catch (error: any) {
-      toast.error('Lỗi tải dữ liệu', error.message || 'Không thể kết nối đến máy chủ.');
+      if (reqId === requestIdRef.current) {
+        toast.error('Lỗi tải dữ liệu', error.message || 'Không thể kết nối đến máy chủ.');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [debouncedSearchTerm, selectedCategory]);
+
+  useEffect(() => {
+    loadItems();
+  }, [loadItems]);
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {

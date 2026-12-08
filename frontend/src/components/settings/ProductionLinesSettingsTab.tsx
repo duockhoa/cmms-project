@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { api } from '../../services/api';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { Plus, Edit2, Trash2, Search, RefreshCw, Layers, Tag } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useToast, useConfirmDialog } from '../common/Toast';
@@ -32,6 +33,8 @@ export const ProductionLinesSettingsTab: React.FC = () => {
   const [lines, setLines] = useState<ProductionLineItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 350);
+  const requestIdRef = useRef(0);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ProductionLineItem | null>(null);
@@ -46,33 +49,27 @@ export const ProductionLinesSettingsTab: React.FC = () => {
   const toast = useToast();
   const { confirm } = useConfirmDialog();
 
-  useEffect(() => {
-    loadLines();
-  }, []);
-
-  const loadLines = async () => {
+  const loadLines = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
-      const data = await api.getProductionLines();
+      const data = await api.getProductionLines(debouncedSearchTerm.trim() || undefined);
+      if (reqId !== requestIdRef.current) return;
       setLines(Array.isArray(data) ? data : []);
     } catch (error: any) {
-      toast.error('Lỗi tải dữ liệu', error.message || 'Không thể tải danh sách dây chuyền.');
+      if (reqId === requestIdRef.current) {
+        toast.error('Lỗi tải dữ liệu', error.message || 'Không thể tải danh sách dây chuyền.');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [debouncedSearchTerm]);
 
-  const filteredLines = useMemo(() => {
-    return lines.filter((line) => {
-      if (!searchTerm.trim()) return true;
-      const term = searchTerm.toLowerCase();
-      return (
-        line.code.toLowerCase().includes(term) ||
-        line.name.toLowerCase().includes(term) ||
-        (line.description && line.description.toLowerCase().includes(term))
-      );
-    });
-  }, [lines, searchTerm]);
+  useEffect(() => {
+    loadLines();
+  }, [loadLines]);
+
+  const filteredLines = useMemo(() => lines, [lines]);
 
   const handleOpenAdd = () => {
     setEditingItem(null);

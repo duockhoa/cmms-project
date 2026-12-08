@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { api } from '../../services/api';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { Plus, Edit2, Trash2, Search, RefreshCw, Cpu, Layers, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useToast } from '../common/Toast';
@@ -51,6 +52,8 @@ export const FunctionalUnitLibraryTab: React.FC = () => {
   const [items, setItems] = useState<FunctionalUnitLibraryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 350);
+  const requestIdRef = useRef(0);
   const [selectedCategory, setSelectedCategory] = useState('Tất cả');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -67,21 +70,25 @@ export const FunctionalUnitLibraryTab: React.FC = () => {
   const [itemToDelete, setItemToDelete] = useState<FunctionalUnitLibraryItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    loadLibrary();
-  }, []);
-
-  const loadLibrary = async () => {
+  const loadLibrary = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
-      const data = await api.getFunctionalUnitLibrary();
+      const data = await api.getFunctionalUnitLibrary(debouncedSearchTerm.trim() || undefined);
+      if (reqId !== requestIdRef.current) return;
       setItems(Array.isArray(data) ? data : []);
     } catch (error: any) {
-      toast.error('Lỗi tải dữ liệu', error.message || 'Không thể tải danh mục Thư viện cụm chức năng.');
+      if (reqId === requestIdRef.current) {
+        toast.error('Lỗi tải dữ liệu', error.message || 'Không thể tải danh mục Thư viện cụm chức năng.');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [debouncedSearchTerm]);
+
+  useEffect(() => {
+    loadLibrary();
+  }, [loadLibrary]);
 
   const allCategories = useMemo(() => {
     const custom = items.map((i) => i.category?.trim()).filter(Boolean) as string[];

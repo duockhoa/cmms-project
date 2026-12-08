@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { api } from '../../services/api';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { Plus, Edit2, Trash2, Search, RefreshCw, MapPin, UserCheck } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useToast, useConfirmDialog } from '../common/Toast';
@@ -38,6 +39,8 @@ export const LocationsSettingsTab: React.FC = () => {
   const [technicians, setTechnicians] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 350);
+  const requestIdRef = useRef(0);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<LocationItem | null>(null);
@@ -53,38 +56,31 @@ export const LocationsSettingsTab: React.FC = () => {
   const toast = useToast();
   const { confirm } = useConfirmDialog();
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
       const [locData, techData] = await Promise.all([
-        api.getLocations(),
+        api.getLocations(debouncedSearchTerm.trim() || undefined),
         api.getUsers({ role: 'TECHNICIAN' }).catch(() => []),
       ]);
+      if (reqId !== requestIdRef.current) return;
       setLocations(Array.isArray(locData) ? locData : []);
       setTechnicians(Array.isArray(techData) ? techData : []);
     } catch (error: any) {
-      toast.error('Lỗi tải dữ liệu', error.message || 'Không thể tải danh sách vị trí.');
+      if (reqId === requestIdRef.current) {
+        toast.error('Lỗi tải dữ liệu', error.message || 'Không thể tải danh sách vị trí.');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [debouncedSearchTerm]);
 
-  const filteredLocations = useMemo(() => {
-    return locations.filter((loc) => {
-      if (!searchTerm.trim()) return true;
-      const term = searchTerm.toLowerCase();
-      return (
-        loc.code.toLowerCase().includes(term) ||
-        loc.name.toLowerCase().includes(term) ||
-        (loc.description && loc.description.toLowerCase().includes(term)) ||
-        (loc.responsibleTech?.name && loc.responsibleTech.name.toLowerCase().includes(term))
-      );
-    });
-  }, [locations, searchTerm]);
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const filteredLocations = useMemo(() => locations, [locations]);
 
   const handleOpenAdd = () => {
     setEditingItem(null);

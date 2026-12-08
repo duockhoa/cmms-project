@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../../services/api';
 import { useToast, useConfirmDialog } from '../common/Toast';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { Activity, Clock, PowerOff, RefreshCw, Search, X } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -77,6 +78,7 @@ export const ConnectionLogsSettingsTab: React.FC = () => {
   const [stats, setStats] = useState<ConnectionStats>({ connected: 0, reconnecting: 0, disconnected: 0 });
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 350);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -91,7 +93,7 @@ export const ConnectionLogsSettingsTab: React.FC = () => {
     try {
       const res = await api.getUserConnections({
         status: statusFilter,
-        search: searchTerm.trim() || undefined,
+        search: debouncedSearchTerm.trim() || undefined,
         page,
         limit: 15,
       });
@@ -113,7 +115,7 @@ export const ConnectionLogsSettingsTab: React.FC = () => {
     } finally {
       if (!isSilent) setLoading(false);
     }
-  }, [statusFilter, searchTerm, page, toast]);
+  }, [statusFilter, debouncedSearchTerm, page, toast]);
 
   useEffect(() => {
     fetchLogs(false);

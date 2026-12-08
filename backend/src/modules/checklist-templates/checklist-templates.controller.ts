@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiStandardResponse } from '../../common/decorators/api-standard-response.decorator';
 import { ChecklistTemplatesService } from './checklist-templates.service';
@@ -10,8 +10,12 @@ export class ChecklistTemplatesController {
 
   @ApiStandardResponse({ summary: 'Lấy danh sách các biểu mẫu kiểm tra định kỳ', method: 'GET', path: '/checklist-templates' })
   @Get()
-  findAll() {
-    return this.checklistTemplatesService.findAll();
+  findAll(
+    @Query('search') search?: string,
+    @Query('status') status?: string,
+    @Query('category') category?: string,
+  ) {
+    return this.checklistTemplatesService.findAll({ search, status, category });
   }
 
   @ApiStandardResponse({ summary: 'Xem chi tiết mẫu checklist theo ID', method: 'GET', path: '/checklist-templates/{id}' })

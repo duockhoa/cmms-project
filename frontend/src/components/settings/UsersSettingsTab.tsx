@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../../services/api';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useToast, useConfirmDialog } from '../common/Toast';
 import { Modal } from '../common/Modal';
 import {
@@ -31,6 +32,8 @@ export const UsersSettingsTab: React.FC = () => {
   const [identityIssues, setIdentityIssues] = useState<any[] | null>(null);
   const [isAuditing, setIsAuditing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 350);
+  const requestIdRef = useRef(0);
   const [roleFilter, setRoleFilter] = useState('');
 
   // Pending role changes per user: { [userId]: newRoleId }
@@ -57,26 +60,28 @@ export const UsersSettingsTab: React.FC = () => {
   const toast = useToast();
   const { confirm } = useConfirmDialog();
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
       const [uRes, rRes] = await Promise.all([
-        api.getUsers({ includeInactive: true }),
+        api.getUsers({ includeInactive: true, search: debouncedSearchTerm.trim() || undefined }),
         can('settings:roles') ? api.getRoles() : Promise.resolve([]),
       ]);
+      if (reqId !== requestIdRef.current) return;
       setUsers(uRes);
       setRoles(rRes);
       setPendingRoles({});
     } catch (err: any) {
-      toast.error('Lỗi tải danh sách', err.message);
+      if (reqId === requestIdRef.current) toast.error('Lỗi tải danh sách', err.message);
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [debouncedSearchTerm]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const getCustomPermsCount = (u: any) => {
     try {

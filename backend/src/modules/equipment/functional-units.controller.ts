@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { FunctionalUnitsService } from './functional-units.service';
 import { 
   CreateFunctionalUnitDto, 
@@ -16,8 +16,8 @@ export class FunctionalUnitLibraryController {
   constructor(private readonly service: FunctionalUnitsService) {}
 
   @Get()
-  async getLibrary() {
-    return this.service.getLibrary();
+  async getLibrary(@Query('search') search?: string) {
+    return this.service.getLibrary(search);
   }
 
   @Post()

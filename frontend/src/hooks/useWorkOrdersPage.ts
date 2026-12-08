@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, fetchWithAuth, API_HOST } from '../services/api';
 import { useToast } from '../components/common/Toast';
 import { usePermissions } from './usePermissions';
 import { useRealtimeSync } from './useRealtimeSync';
+import { useDebouncedValue } from './useDebouncedValue';
 
 const API_BASE = API_HOST;
 
@@ -15,6 +16,8 @@ export const useWorkOrdersPage = () => {
   const [loading, setLoading] = useState(true);
   const toast = useToast();
   const [search, setSearch] = useState(searchParams.get('search') || '');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const requestIdRef = useRef(0);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [handlerTeamFilter, setHandlerTeamFilter] = useState('');
   const [onlyMyWork, setOnlyMyWork] = useState(false);
@@ -118,12 +121,14 @@ export const useWorkOrdersPage = () => {
 
   // Load Work Orders list with pagination & filters
   const loadWorkOrders = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     try {
       setLoading(true);
       const url = new URL(`${API_BASE}/api/v1/work-orders`);
       url.searchParams.append('page', page.toString());
       url.searchParams.append('limit', limit.toString());
-      if (search) url.searchParams.append('search', search);
+      const trimmed = debouncedSearch.trim();
+      if (trimmed) url.searchParams.append('search', trimmed);
       if (handlerTeamFilter) url.searchParams.append('handlerTeam', handlerTeamFilter);
       if (statusFilter) url.searchParams.append('status', statusFilter);
       if (onlyMyWork && currentUser?.id) url.searchParams.append('technicianId', currentUser.id);
@@ -131,6 +136,7 @@ export const useWorkOrdersPage = () => {
       const response = await fetchWithAuth(url.toString());
       if (!response.ok) throw new Error('Không thể tải danh sách Work Orders');
       const result = await response.json();
+      if (reqId !== requestIdRef.current) return;
 
       if (result && result.data && Array.isArray(result.data)) {
         setWorkOrders(result.data);
@@ -144,12 +150,14 @@ export const useWorkOrdersPage = () => {
         setTotalPages(1);
       }
     } catch (err) {
-      console.error(err);
-      toast.error('Lỗi tải dữ liệu', 'Không thể tải đầy đủ danh sách phiếu sửa chữa.');
+      if (reqId === requestIdRef.current) {
+        console.error(err);
+        toast.error('Lỗi tải dữ liệu', 'Không thể tải đầy đủ danh sách phiếu sửa chữa.');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  }, [page, limit, search, handlerTeamFilter, statusFilter, onlyMyWork, currentUser?.id]);
+  }, [page, limit, debouncedSearch, handlerTeamFilter, statusFilter, onlyMyWork, currentUser?.id]);
 
   const loadData = useCallback(() => {
     loadWorkOrders();

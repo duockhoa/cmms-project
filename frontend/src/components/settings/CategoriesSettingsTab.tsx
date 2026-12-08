@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { api } from '../../services/api';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { Plus, Edit2, Trash2, Search, RefreshCw, Cpu, Tag } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useToast, useConfirmDialog } from '../common/Toast';
@@ -32,6 +33,8 @@ export const CategoriesSettingsTab: React.FC = () => {
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 350);
+  const requestIdRef = useRef(0);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CategoryItem | null>(null);
@@ -46,33 +49,27 @@ export const CategoriesSettingsTab: React.FC = () => {
   const toast = useToast();
   const { confirm } = useConfirmDialog();
 
-  useEffect(() => {
-    loadCategories();
-  }, []);
-
-  const loadCategories = async () => {
+  const loadCategories = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
-      const data = await api.getEquipmentCategories();
+      const data = await api.getEquipmentCategories(debouncedSearchTerm.trim() || undefined);
+      if (reqId !== requestIdRef.current) return;
       setCategories(Array.isArray(data) ? data : []);
     } catch (error: any) {
-      toast.error('Lỗi tải dữ liệu', error.message || 'Không thể tải danh sách loại thiết bị.');
+      if (reqId === requestIdRef.current) {
+        toast.error('Lỗi tải dữ liệu', error.message || 'Không thể tải danh sách loại thiết bị.');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [debouncedSearchTerm]);
 
-  const filteredCategories = useMemo(() => {
-    return categories.filter((cat) => {
-      if (!searchTerm.trim()) return true;
-      const term = searchTerm.toLowerCase();
-      return (
-        cat.code.toLowerCase().includes(term) ||
-        cat.name.toLowerCase().includes(term) ||
-        (cat.description && cat.description.toLowerCase().includes(term))
-      );
-    });
-  }, [categories, searchTerm]);
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
+
+  const filteredCategories = useMemo(() => categories, [categories]);
 
   const handleOpenAdd = () => {
     setEditingItem(null);

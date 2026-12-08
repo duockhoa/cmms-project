@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { api } from '../../services/api';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { Plus, Edit2, Trash2, Search, RefreshCw, BookOpen } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useToast, useConfirmDialog } from '../common/Toast';
@@ -23,6 +24,8 @@ export const StandardTechnicalSpecsTab: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const requestIdRef = useRef(0);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -38,21 +41,28 @@ export const StandardTechnicalSpecsTab: React.FC = () => {
   const toast = useToast();
   const { confirm } = useConfirmDialog();
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
-      const res = await api.getStandardTechnicalSpecs();
+      const res = await api.getStandardTechnicalSpecs({
+        search: debouncedSearch.trim() || undefined,
+        category: selectedCategory !== 'ALL' ? selectedCategory : undefined,
+      });
+      if (reqId !== requestIdRef.current) return;
       setItems(Array.isArray(res) ? res : []);
     } catch (err: any) {
-      toast.error('Lỗi tải dữ liệu', err.message || 'Không thể tải thư viện thông số kỹ thuật.');
+      if (reqId === requestIdRef.current) {
+        toast.error('Lỗi tải dữ liệu', err.message || 'Không thể tải thư viện thông số kỹ thuật.');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [debouncedSearch, selectedCategory]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -62,17 +72,7 @@ export const StandardTechnicalSpecsTab: React.FC = () => {
     return Array.from(set);
   }, [items]);
 
-  const filteredItems = useMemo(() => {
-    return items.filter((item) => {
-      const matchCat = selectedCategory === 'ALL' || item.category === selectedCategory;
-      const matchSearch =
-        !search.trim() ||
-        item.name?.toLowerCase().includes(search.toLowerCase()) ||
-        (item.unit && item.unit.toLowerCase().includes(search.toLowerCase())) ||
-        (item.description && item.description.toLowerCase().includes(search.toLowerCase()));
-      return matchCat && matchSearch;
-    });
-  }, [items, search, selectedCategory]);
+  const filteredItems = useMemo(() => items, [items]);
 
   const handleOpenAdd = () => {
     setEditingItem(null);

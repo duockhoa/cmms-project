@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { StandardParametersService } from './standard-parameters.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -10,8 +10,8 @@ export class StandardParametersController {
   constructor(private readonly service: StandardParametersService) {}
 
   @Get()
-  findAll() {
-    return this.service.findAll();
+  findAll(@Query('search') search?: string) {
+    return this.service.findAll(search);
   }
 
   @Post()

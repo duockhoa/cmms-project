@@ -102,10 +102,11 @@ export class UsersController {
     @Query('role') role?: string,
     @Query('includeInactive') includeInactive?: string,
     @Query('department') department?: string,
+    @Query('search') search?: string,
     @Req() req?: any,
   ) {
     const isIncludeInactive = includeInactive === 'true';
-    return this.usersService.getUsers(role, isIncludeInactive, department, req?.user);
+    return this.usersService.getUsers(role, isIncludeInactive, department, req?.user, search);
   }
 
   @ApiStandardResponse({
@@ -114,8 +115,11 @@ export class UsersController {
     path: '/users/assignees',
   })
   @Get('assignees')
-  async getAssignees(@Query('department') department?: string) {
-    return this.usersService.getAssignees(department);
+  async getAssignees(
+    @Query('department') department?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.usersService.getAssignees(department, search);
   }
 
   @ApiStandardResponse({

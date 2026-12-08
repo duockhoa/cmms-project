@@ -5,8 +5,22 @@ import { PrismaService } from '../../prisma/prisma.service';
 export class StandardTechnicalSpecsService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(query?: { search?: string; category?: string }) {
+    const where: any = {};
+    const q = query?.search?.trim();
+    if (q) {
+      where.OR = [
+        { name: { contains: q } },
+        { unit: { contains: q } },
+        { category: { contains: q } },
+        { description: { contains: q } },
+      ];
+    }
+    if (query?.category && query.category !== 'ALL') {
+      where.category = query.category;
+    }
     return this.prisma.standardTechnicalSpec.findMany({
+      where,
       orderBy: { createdAt: 'asc' },
     });
   }

@@ -256,4 +256,8 @@ export class InventoryReportQueryDto {
   @IsOptional()
   @IsString()
   location?: string;
+
+  @IsOptional()
+  @IsString()
+  search?: string;
 }

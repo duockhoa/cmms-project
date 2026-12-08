@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { SettingsService } from './settings.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -20,8 +20,8 @@ export class EquipmentCategoryController {
   constructor(private readonly service: SettingsService) {}
 
   @Get()
-  findAll() {
-    return this.service.getAllCategories();
+  findAll(@Query('search') search?: string) {
+    return this.service.getAllCategories(search);
   }
 
   @Get(':id')
@@ -53,8 +53,8 @@ export class LocationController {
   constructor(private readonly service: SettingsService) {}
 
   @Get()
-  findAll() {
-    return this.service.getAllLocations();
+  findAll(@Query('search') search?: string) {
+    return this.service.getAllLocations(search);
   }
 
   @Get(':id')
@@ -86,8 +86,8 @@ export class ProductionLineController {
   constructor(private readonly service: SettingsService) {}
 
   @Get()
-  findAll() {
-    return this.service.getAllProductionLines();
+  findAll(@Query('search') search?: string) {
+    return this.service.getAllProductionLines(search);
   }
 
   @Get(':id')

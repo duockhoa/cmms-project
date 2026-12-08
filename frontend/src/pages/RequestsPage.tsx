@@ -3,7 +3,7 @@ import { PriorityBadge, StatusBadge } from '../components/common/Badge';
 import { Plus, Cpu, Edit2, Trash2, Eye, Lock } from 'lucide-react';
 import { RequestDetailView } from '../components/common/RequestDetailView';
 import { TableSkeleton, CardListSkeleton } from '../components/common/Skeleton';
-import { EmptyState, FilterBar, PageHeader } from '../components/common';
+import { EmptyState, FilterBar, PageHeader, SearchInput } from '../components/common';
 import { Pagination } from '../components/common/Pagination';
 import { RequestDeleteModal } from '../components/requests/RequestDeleteModal';
 import { RequestCreateModal } from '../components/requests/RequestCreateModal';
@@ -33,6 +33,8 @@ export const RequestsPage: React.FC = () => {
     loading,
     statusFilter,
     setStatusFilter,
+    search,
+    setSearch,
     page,
     setPage,
     limit,
@@ -81,7 +83,24 @@ export const RequestsPage: React.FC = () => {
         )}
       />
 
-      <FilterBar hasActiveFilters={statusFilter !== 'ALL'} onReset={() => setStatusFilter('ALL')}>
+      <FilterBar
+        hasActiveFilters={statusFilter !== 'ALL' || Boolean(search)}
+        onReset={() => {
+          setStatusFilter('ALL');
+          setSearch('');
+          setPage(1);
+        }}
+      >
+        <div className="w-full sm:w-[280px]">
+          <SearchInput
+            placeholder="Tìm mã sự cố, tiêu đề, thiết bị..."
+            value={search}
+            onChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
+          />
+        </div>
         <select
           className="form-select w-full sm:w-[240px]"
           value={statusFilter}

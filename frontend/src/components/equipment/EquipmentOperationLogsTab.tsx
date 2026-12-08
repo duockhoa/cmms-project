@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { api } from '../../services/api';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { RefreshCw, Clock, CheckCircle2, AlertTriangle, Search, Camera, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from '../common/Modal';
@@ -45,30 +46,34 @@ export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps>
   const [parameters, setParameters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 350);
+  const requestIdRef = useRef(0);
   const [voidTargetSession, setVoidTargetSession] = useState<GroupedLogSession | null>(null);
   const [voidReason, setVoidReason] = useState('');
   const [voidSubmitting, setVoidSubmitting] = useState(false);
   const navigate = useNavigate();
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     try {
       setLoading(true);
       const [logsData, paramsData] = await Promise.all([
-        api.getEquipmentLogs(equipmentId),
+        api.getEquipmentLogs(equipmentId, debouncedSearch.trim() || undefined),
         api.getEquipmentParameters(equipmentId),
       ]);
+      if (reqId !== requestIdRef.current) return;
       setLogs(Array.isArray(logsData) ? logsData : []);
       setParameters(Array.isArray(paramsData) ? paramsData : []);
     } catch (error) {
-      console.error('Lỗi khi tải lịch sử sổ vận hành:', error);
+      if (reqId === requestIdRef.current) console.error('Lỗi khi tải lịch sử sổ vận hành:', error);
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [equipmentId, debouncedSearch]);
 
   useEffect(() => {
     fetchData();
-  }, [equipmentId]);
+  }, [fetchData]);
 
   const handleVoidSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../services/api';
 import { useRealtimeSync } from './useRealtimeSync';
+import { useDebouncedValue } from './useDebouncedValue';
 
 export function useFeedbacksPage() {
   const [feedbacks, setFeedbacks] = useState<any[]>([]);
@@ -8,27 +9,33 @@ export function useFeedbacksPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 350);
+  const requestIdRef = useRef(0);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedFeedback, setSelectedFeedback] = useState<any | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   const fetchFeedbacks = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
       const data = await api.getFeedbacks({
         status: statusFilter || undefined,
         type: typeFilter || undefined,
-        search: searchTerm.trim() || undefined,
+        search: debouncedSearchTerm.trim() || undefined,
       });
+      if (reqId !== requestIdRef.current) return;
       setFeedbacks(Array.isArray(data) ? data : (data?.items || []));
     } catch (err) {
-      console.error('Lỗi khi tải danh sách góp ý/báo lỗi:', err);
-      setFeedbacks([]);
+      if (reqId === requestIdRef.current) {
+        console.error('Lỗi khi tải danh sách góp ý/báo lỗi:', err);
+        setFeedbacks([]);
+      }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  }, [statusFilter, typeFilter, searchTerm]);
+  }, [statusFilter, typeFilter, debouncedSearchTerm]);
 
   useEffect(() => {
     fetchFeedbacks();

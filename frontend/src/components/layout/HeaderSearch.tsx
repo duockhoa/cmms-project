@@ -9,7 +9,7 @@ export const HeaderSearch: React.FC = () => {
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && query.trim()) {
-      navigate(`/equipment?q=${encodeURIComponent(query.trim())}`);
+      navigate(`/equipment?search=${encodeURIComponent(query.trim())}`);
     }
   };
 

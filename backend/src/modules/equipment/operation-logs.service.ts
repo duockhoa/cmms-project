@@ -8,9 +8,19 @@ import { VoidOperationLogSessionDto } from './dto/void-operation-log.dto';
 export class OperationLogsService {
   constructor(private prisma: PrismaService) {}
 
-  async getLogsByEquipment(equipmentId: string, limit: number = 100) {
+  async getLogsByEquipment(equipmentId: string, limit: number = 100, search?: string) {
+    const where: any = { equipmentId };
+    const q = search?.trim();
+    if (q) {
+      where.OR = [
+        { notes: { contains: q } },
+        { voidReason: { contains: q } },
+        { recordedBy: { name: { contains: q } } },
+        { parameter: { name: { contains: q } } },
+      ];
+    }
     return this.prisma.operationLog.findMany({
-      where: { equipmentId },
+      where,
       orderBy: { recordedAt: 'desc' },
       take: limit,
       include: {
