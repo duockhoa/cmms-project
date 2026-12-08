@@ -1,13 +1,12 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { Check, Plus, Users } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { SearchableSelect } from '../common/SearchableSelect';
+import { TechnicianMultiSelect } from '../common/TechnicianMultiSelect';
 import { api } from '../../services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 
 interface CreateMaintenanceOrderModalProps {
   isOpen: boolean;
@@ -57,12 +56,6 @@ export const CreateMaintenanceOrderModal: React.FC<CreateMaintenanceOrderModalPr
       })),
     [equipmentList],
   );
-
-  const toggleTech = (id: string) => {
-    setAssignedTechnicianIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
 
   const resetForm = () => {
     setTitle('');
@@ -208,35 +201,13 @@ export const CreateMaintenanceOrderModal: React.FC<CreateMaintenanceOrderModalPr
           </select>
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-primary" /> Kỹ thuật viên
-          </Label>
-          <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-muted/30 p-2.5">
-            {technicians.map((tech) => {
-              const selected = assignedTechnicianIds.includes(tech.id);
-              return (
-                <button
-                  key={tech.id}
-                  type="button"
-                  onClick={() => toggleTech(tech.id)}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors',
-                    selected
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border bg-card text-foreground hover:bg-accent'
-                  )}
-                >
-                  {selected ? <Check className="h-3 w-3 text-primary" /> : <Plus className="h-3 w-3 text-muted-foreground" />}
-                  {tech.name}
-                </button>
-              );
-            })}
-            {technicians.length === 0 && (
-              <span className="text-xs italic text-muted-foreground">Chưa có kỹ thuật viên.</span>
-            )}
-          </div>
-        </div>
+        <TechnicianMultiSelect
+          technicians={technicians}
+          selectedIds={assignedTechnicianIds}
+          onChange={setAssignedTechnicianIds}
+          label="Phân công kỹ thuật viên bảo trì"
+          loadingText="Chưa có kỹ thuật viên."
+        />
 
         <div className="space-y-1.5">
           <Label>Nội dung bảo trì <span className="text-destructive">*</span></Label>

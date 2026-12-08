@@ -26,6 +26,7 @@ import { useToast } from '../common/Toast';
 import { PriorityBadge, StatusBadge } from '../common/Badge';
 import { DetailViewSkeleton } from '../common/Skeleton';
 import { Modal } from '../common/Modal';
+import { TechnicianMultiSelect } from '../common/TechnicianMultiSelect';
 import { WorkOrderSessionLogsTable } from '../work-orders/detail/WorkOrderSessionLogsTable';
 import { StopWorkOrderSessionModal } from '../work-orders/detail/StopWorkOrderSessionModal';
 import { Button } from '@/components/ui/button';
@@ -1018,33 +1019,14 @@ export const MaintenanceOrderDetailView: React.FC<MaintenanceOrderDetailViewProp
       />
 
       {/* Assign Modal */}
-      <Modal isOpen={isAssignOpen} onClose={() => setIsAssignOpen(false)} title="Phân công nhân sự" maxWidth="500px">
+      <Modal isOpen={isAssignOpen} onClose={() => setIsAssignOpen(false)} title="Phân công nhân sự" maxWidth="560px">
         <div className="space-y-4">
-          <div className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-muted/30 p-2.5">
-            {technicians.map((tech) => {
-              const active = selectedTechIds.includes(tech.id);
-              return (
-                <button
-                  key={tech.id}
-                  type="button"
-                  onClick={() =>
-                    setSelectedTechIds((prev) =>
-                      prev.includes(tech.id) ? prev.filter((x) => x !== tech.id) : [...prev, tech.id],
-                    )
-                  }
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors',
-                    active
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border bg-card text-foreground hover:bg-accent',
-                  )}
-                >
-                  {active ? <Check className="h-3 w-3 text-primary" /> : <Plus className="h-3 w-3 text-muted-foreground" />}
-                  {tech.name}
-                </button>
-              );
-            })}
-          </div>
+          <TechnicianMultiSelect
+            technicians={technicians}
+            selectedIds={selectedTechIds}
+            onChange={setSelectedTechIds}
+            label="Chọn kỹ thuật viên phụ trách"
+          />
           <div className="modal-footer pt-2">
             <Button variant="outline" onClick={() => setIsAssignOpen(false)}>
               Hủy
