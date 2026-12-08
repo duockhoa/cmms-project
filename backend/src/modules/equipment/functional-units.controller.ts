@@ -7,7 +7,7 @@ import {
   UpdateFunctionalUnitLibraryDto 
 } from './dto/functional-unit.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiTags, ApiQuery } from '@nestjs/swagger';
 
 @ApiTags('Thư viện cụm chức năng')
 @Controller('functional-unit-library')
@@ -15,6 +15,7 @@ import { ApiTags } from '@nestjs/swagger';
 export class FunctionalUnitLibraryController {
   constructor(private readonly service: FunctionalUnitsService) {}
 
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo tên, mô tả cụm chức năng' })
   @Get()
   async getLibrary(@Query('search') search?: string) {
     return this.service.getLibrary(search);

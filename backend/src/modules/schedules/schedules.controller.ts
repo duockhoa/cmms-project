@@ -22,6 +22,11 @@ export class SchedulesController {
   @ApiStandardResponse({ summary: 'Lấy danh sách lịch bảo trì định kỳ', method: 'GET', path: '/maintenance-schedules' })
   @ApiQuery({ name: 'status', required: false, description: 'Trạng thái: DRAFT, ACTIVE, PAUSED, COMPLETED, CANCELLED' })
   @ApiQuery({ name: 'equipmentId', required: false })
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo tiêu đề, mã lịch, tên/mã thiết bị, KTV phụ trách' })
+  @ApiQuery({ name: 'frequencyType', required: false })
+  @ApiQuery({ name: 'overdue', required: false, type: Boolean })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
   @Get()
   findAll(@Query() query: any, @Req() req: any) {
     return this.schedulesService.findAll(query, req.user);

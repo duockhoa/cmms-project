@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiTags, ApiQuery } from '@nestjs/swagger';
 import { StandardTechnicalSpecsService } from './standard-technical-specs.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
@@ -9,6 +9,8 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 export class StandardTechnicalSpecsController {
   constructor(private readonly service: StandardTechnicalSpecsService) {}
 
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo tên, đơn vị, danh mục, mô tả thông số kỹ thuật' })
+  @ApiQuery({ name: 'category', required: false })
   @Get()
   findAll(@Query('search') search?: string, @Query('category') category?: string) {
     return this.service.findAll({ search, category });

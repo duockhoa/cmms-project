@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiTags, ApiQuery } from '@nestjs/swagger';
 import { ApiStandardResponse } from '../../common/decorators/api-standard-response.decorator';
 import { ChecklistTemplatesService } from './checklist-templates.service';
 
@@ -9,6 +9,9 @@ export class ChecklistTemplatesController {
   constructor(private readonly checklistTemplatesService: ChecklistTemplatesService) {}
 
   @ApiStandardResponse({ summary: 'Lấy danh sách các biểu mẫu kiểm tra định kỳ', method: 'GET', path: '/checklist-templates' })
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo mã, tên, mô tả, danh mục' })
+  @ApiQuery({ name: 'status', required: false, description: 'ACTIVE | INACTIVE' })
+  @ApiQuery({ name: 'category', required: false })
   @Get()
   findAll(
     @Query('search') search?: string,

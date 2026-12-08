@@ -21,6 +21,11 @@ export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 
   @ApiStandardResponse({ summary: 'Báo cáo tổng hợp nhập - xuất - tồn kho', method: 'GET', path: '/inventory/report' })
+  @ApiQuery({ name: 'startDate', required: false })
+  @ApiQuery({ name: 'endDate', required: false })
+  @ApiQuery({ name: 'category', required: false })
+  @ApiQuery({ name: 'location', required: false })
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo mã, tên vật tư, danh mục, vị trí' })
   @Get('report')
   getInventoryReport(@Query() query: InventoryReportQueryDto) {
     return this.inventoryService.getInventoryReport(query);

@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiTags, ApiQuery } from '@nestjs/swagger';
 import { ChecklistLibraryService } from './checklist-library.service';
 
 @ApiTags('Checklist Library (Thư viện checklist)')
@@ -7,6 +7,8 @@ import { ChecklistLibraryService } from './checklist-library.service';
 export class ChecklistLibraryController {
   constructor(private readonly checklistLibraryService: ChecklistLibraryService) {}
 
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo nội dung, mô tả, hạng mục' })
+  @ApiQuery({ name: 'category', required: false })
   @Get()
   findAll(@Query('search') search?: string, @Query('category') category?: string) {
     return this.checklistLibraryService.findAll({ search, category });

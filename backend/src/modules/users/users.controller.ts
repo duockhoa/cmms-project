@@ -3,7 +3,7 @@ import { UsersService } from './users.service';
 import { UpdateTechnicalProfileDto } from './dto/update-technical-profile.dto';
 import { UpdateAvailabilityDto } from './dto/update-availability.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { ApiTags, ApiBearerAuth, ApiResponse, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiResponse, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { ApiStandardResponse } from '../../common/decorators/api-standard-response.decorator';
 import { hasPermission } from '../../common/utils/rbac.helper';
 import { UserMergeService } from './user-merge.service';
@@ -97,6 +97,10 @@ export class UsersController {
       ],
     },
   })
+  @ApiQuery({ name: 'role', required: false })
+  @ApiQuery({ name: 'includeInactive', required: false, type: Boolean })
+  @ApiQuery({ name: 'department', required: false })
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo tên, email, phòng ban, chuyên môn, mã HRM' })
   @Get()
   async getUsers(
     @Query('role') role?: string,
@@ -114,6 +118,8 @@ export class UsersController {
     method: 'GET',
     path: '/users/assignees',
   })
+  @ApiQuery({ name: 'department', required: false })
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo tên, phòng ban, chuyên môn, email' })
   @Get('assignees')
   async getAssignees(
     @Query('department') department?: string,

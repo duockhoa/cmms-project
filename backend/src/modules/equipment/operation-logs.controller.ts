@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Body, Param, Query, UseGuards, Req } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiTags, ApiQuery } from '@nestjs/swagger';
 import { ApiStandardResponse } from '../../common/decorators/api-standard-response.decorator';
 import { OperationLogsService } from './operation-logs.service';
 import { SubmitOperationLogsDto } from './dto/operation-log.dto';
@@ -13,6 +13,7 @@ export class OperationLogsController {
   constructor(private readonly service: OperationLogsService) {}
 
   @ApiStandardResponse({ summary: 'Lấy nhật ký vận hành của thiết bị', method: 'GET', path: '/equipment/{equipmentId}/operation-logs' })
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo người ghi, ghi chú, lý do hủy, tên thông số' })
   @Get()
   async getLogs(
     @Param('equipmentId') equipmentId: string,

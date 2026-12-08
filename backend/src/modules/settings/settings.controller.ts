@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiTags, ApiQuery } from '@nestjs/swagger';
 import { SettingsService } from './settings.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import {
@@ -19,6 +19,7 @@ import {
 export class EquipmentCategoryController {
   constructor(private readonly service: SettingsService) {}
 
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo mã, tên, mô tả loại thiết bị' })
   @Get()
   findAll(@Query('search') search?: string) {
     return this.service.getAllCategories(search);
@@ -52,6 +53,7 @@ export class EquipmentCategoryController {
 export class LocationController {
   constructor(private readonly service: SettingsService) {}
 
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo mã, tên, mô tả vị trí' })
   @Get()
   findAll(@Query('search') search?: string) {
     return this.service.getAllLocations(search);
@@ -85,6 +87,7 @@ export class LocationController {
 export class ProductionLineController {
   constructor(private readonly service: SettingsService) {}
 
+  @ApiQuery({ name: 'search', required: false, description: 'Tìm theo mã, tên, mô tả dây chuyền' })
   @Get()
   findAll(@Query('search') search?: string) {
     return this.service.getAllProductionLines(search);
