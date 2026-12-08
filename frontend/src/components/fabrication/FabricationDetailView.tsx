@@ -1063,22 +1063,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         onChange={(e) => handleImageFiles(e.target.files)}
       />
 
-      {/* Title Bar (Synchronized with WorkOrderDetailHeader) */}
+      {/* Title Bar (Clean, synchronized with WorkOrderDetailHeader) */}
       <div className="no-print flex items-start justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-6">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            {onClose && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onClose}
-                title="Quay lại danh sách phiếu"
-                className="h-7 gap-1 px-2 text-xs font-semibold"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" /> Trở về
-              </Button>
-            )}
             <Badge variant="outline" className="font-mono text-xs">
               {job.orderCode}
             </Badge>
@@ -1090,42 +1078,44 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           </h2>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          {canDelete && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleDeleteJob}
-              disabled={deleting || saving}
-              className="gap-1 border-destructive/40 bg-destructive/5 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
-              title="Xóa phiếu gia công này"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{deleting ? 'Đang xóa...' : 'Xóa phiếu'}</span>
-            </Button>
-          )}
-
+        <div className="flex shrink-0 items-center gap-1">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={handlePrint}
-            className="gap-1 text-xs"
+            onClick={() => handleSave()}
+            disabled={saving || deleting}
+            className="h-8 gap-1.5 text-xs"
           >
-            <Printer className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">In phiếu</span>
+            <Save className="h-3.5 w-3.5" /> {saving ? 'Đang lưu...' : 'Lưu'}
           </Button>
 
           <Button
             type="button"
+            variant="ghost"
             size="sm"
-            onClick={() => handleSave()}
-            disabled={saving || deleting}
-            className="gap-1 text-xs font-semibold"
+            onClick={handlePrint}
+            className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            title="In phiếu gia công"
           >
-            <Save className="h-3.5 w-3.5" /> {saving ? 'Đang lưu...' : 'Lưu'}
+            <Printer className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">In</span>
           </Button>
+
+          {canDelete && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleDeleteJob}
+              disabled={deleting || saving}
+              className="h-8 gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+              title="Xóa phiếu gia công này"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{deleting ? 'Đang xóa...' : 'Xóa'}</span>
+            </Button>
+          )}
 
           {onClose && (
             <Button
@@ -1143,74 +1133,87 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         </div>
       </div>
 
-      {/* Action Toolbar (Synchronized with WorkOrderDetailHeader) */}
+      {/* Action Toolbar (Clean, synchronized with WorkOrderDetailHeader) */}
       <div className="no-print border-b border-border bg-card/60 px-4 py-2.5 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           {canEdit && status === 'ASSIGNED' && (
             <Button
               type="button"
               size="sm"
-              className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+              className="gap-1.5"
               disabled={saving || deleting || sessionBusy}
               onClick={handleSessionStart}
             >
               {sessionBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-              Bắt đầu chế tạo
+              Bắt đầu
             </Button>
           )}
 
           {canEdit && status === 'IN_PROGRESS' && (
             <>
               {mySession ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="gap-1.5 bg-amber-600 text-white hover:bg-amber-700"
-                  disabled={saving || deleting || sessionBusy}
-                  onClick={() => {
-                    setProgressContent('');
-                    setProgressText('');
-                    setProgressNotes('');
-                    setProgressPhotos([]);
-                    setIsLogProgressModalOpen(true);
-                  }}
-                >
-                  <Square className="h-3.5 w-3.5" /> Kết thúc ca làm
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="gap-1.5 bg-amber-600 text-white hover:bg-amber-700"
+                    disabled={saving || deleting || sessionBusy}
+                    onClick={() => {
+                      setProgressContent('');
+                      setProgressText('');
+                      setProgressNotes('');
+                      setProgressPhotos([]);
+                      setIsLogProgressModalOpen(true);
+                    }}
+                  >
+                    <Square className="h-3.5 w-3.5" /> Chốt ca
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={saving || deleting}
+                    onClick={() => setIsPauseModalOpen(true)}
+                    className="gap-1.5"
+                  >
+                    <Pause className="h-3.5 w-3.5" /> Tạm dừng
+                  </Button>
+                </>
               ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
-                  disabled={saving || deleting || sessionBusy}
-                  onClick={handleSessionStart}
-                >
-                  {sessionBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-                  Bắt đầu (tính giờ của tôi)
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="gap-1.5"
+                    disabled={saving || deleting || sessionBusy}
+                    onClick={handleSessionStart}
+                  >
+                    {sessionBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+                    Bắt đầu
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={saving || deleting}
+                    onClick={handleCompleteWork}
+                    className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10 hover:text-primary"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {acceptanceRating === 'REWORK' ? 'Bàn giao lại' : 'Bàn giao'}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={saving || deleting}
+                    onClick={() => setIsPauseModalOpen(true)}
+                    className="gap-1.5"
+                  >
+                    <Pause className="h-3.5 w-3.5" /> Tạm dừng
+                  </Button>
+                </>
               )}
-
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={saving || deleting}
-                onClick={() => setIsPauseModalOpen(true)}
-                className="gap-1.5"
-              >
-                <Pause className="h-3.5 w-3.5" /> Tạm dừng
-              </Button>
-
-              <Button
-                type="button"
-                size="sm"
-                disabled={saving || deleting}
-                onClick={handleCompleteWork}
-                className="gap-1.5"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {acceptanceRating === 'REWORK' ? 'Báo cáo hoàn thành lại' : 'Đề nghị bàn giao'}
-              </Button>
             </>
           )}
 
@@ -1218,11 +1221,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
             <Button
               type="button"
               size="sm"
-              className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+              className="gap-1.5"
               disabled={saving || deleting}
               onClick={handleResumeWork}
             >
-              <Play className="h-3.5 w-3.5" /> Tiếp tục chế tạo
+              <Play className="h-3.5 w-3.5" /> Tiếp tục
             </Button>
           )}
 
@@ -1240,7 +1243,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               }}
               className="gap-1.5"
             >
-              <ArrowRightLeft className="h-3.5 w-3.5" /> Đổi người phụ trách
+              <ArrowRightLeft className="h-3.5 w-3.5" /> Đổi nhân sự
             </Button>
           )}
 
@@ -1249,24 +1252,24 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               <Button
                 type="button"
                 size="sm"
-                className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                className="gap-1.5"
                 disabled={saving || deleting}
                 onClick={() => {
                   setAcceptedByName(acceptedByName || user?.name || '');
                   setIsAcceptanceModalOpen(true);
                 }}
               >
-                <ShieldCheck className="h-3.5 w-3.5" /> Nghiệm thu bàn giao (Xưởng)
+                <ShieldCheck className="h-3.5 w-3.5" /> Nghiệm thu
               </Button>
               <Button
                 type="button"
                 size="sm"
-                variant="destructive"
+                variant="outline"
                 disabled={saving || deleting}
                 onClick={() => setIsRejectModalOpen(true)}
-                className="gap-1.5"
+                className="gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
-                <XOctagon className="h-3.5 w-3.5" /> Yêu cầu sửa lại
+                <XOctagon className="h-3.5 w-3.5" /> Sửa lại
               </Button>
             </>
           )}
