@@ -7,6 +7,11 @@ import {
 import { ExportButton } from '../common';
 import { formatVN } from '../../utils/formatters';
 import { UtilityTrendChart } from './UtilityTrendChart';
+import { Button } from '../ui/button';
+import { cn } from '@/lib/utils';
+
+const TREND_SELECT_CLASS =
+  'h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 interface UtilityCumulativeTrendSectionProps {
   model: UtilitiesPageViewModel;
@@ -25,88 +30,87 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
   return (
     <>
 {/* 4. BẢNG TỔNG HỢP & XU HƯỚNG TIÊU THỤ THEO THỜI GIAN (MA TRẬN NGÀY / THÁNG / NĂM) */}
-<div className="card util-section-card trend-matrix-card" style={{ marginTop: '24px' }}>
-  <div className="trend-card-header">
-    <div className="trend-title-box">
-      <h3 className="section-title">
-        <BarChart3 size={18} color="#059669" />
+<div className="trend-matrix-card mt-6 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+  <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-foreground">
+        <BarChart3 className="h-[18px] w-[18px] text-emerald-600 dark:text-emerald-400" />
         <span>BẢNG TỔNG HỢP & XU HƯỚNG TIÊU THỤ THEO THỜI GIAN</span>
       </h3>
-      <p className="section-sub">
-        Chi tiết sản lượng tiêu thụ của từng vị trí / điểm đo qua các ngày trong tháng, các tháng trong năm hoặc so sánh giữa các năm.
+      <p className="mt-1 text-xs text-muted-foreground">
+        Chi tiết sản lượng tiêu thụ của từng vị trí / điểm đo qua các giờ, ngày, tháng hoặc so sánh các năm.
       </p>
     </div>
 
-    {/* Nút Chuyển Đổi Dạng Xem: Bảng Số Liệu <-> Biểu Đồ Trực Quan */}
-    <div className="trend-view-type-pills">
+    {/* Nút Chuyển Đổi Dạng Xem: Bảng Số <-> Biểu Đồ */}
+    <div className="inline-flex items-center gap-1 rounded-lg bg-muted p-1">
       <button
         type="button"
         onClick={() => setTrendDisplayType('TABLE')}
-        className={`view-type-btn ${trendDisplayType === 'TABLE' ? 'active' : ''}`}
+        className={cn(
+          'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
+          trendDisplayType === 'TABLE'
+            ? 'bg-card text-foreground shadow-sm'
+            : 'text-muted-foreground hover:text-foreground',
+        )}
         title="Xem dạng bảng ma trận số liệu chi tiết"
       >
-        <FileText size={13} />
-        <span>Dạng Bảng Số</span>
+        <FileText className="h-3.5 w-3.5" />
+        <span>Bảng số</span>
       </button>
       <button
         type="button"
         onClick={() => setTrendDisplayType('CHART')}
-        className={`view-type-btn ${trendDisplayType === 'CHART' ? 'active' : ''}`}
+        className={cn(
+          'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
+          trendDisplayType === 'CHART'
+            ? 'bg-card text-foreground shadow-sm'
+            : 'text-muted-foreground hover:text-foreground',
+        )}
         title="Chuyển sang dạng biểu đồ đồ thị trực quan"
       >
-        <BarChart2 size={13} />
-        <span>Dạng Biểu Đồ</span>
+        <BarChart2 className="h-3.5 w-3.5" />
+        <span>Biểu đồ</span>
       </button>
     </div>
   </div>
 
-  {/* Thanh Công Cụ Điều Khiển & Bộ Lọc Tự Co Giãn Theo Màn Hình */}
-  <div className="trend-toolbar">
-    <div className="trend-toolbar-left">
+  {/* Thanh Công Cụ Điều Khiển & Bộ Lọc */}
+  <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-2.5">
+    <div className="flex flex-wrap items-center gap-2.5">
       {/* 1. Nút chuyển chế độ: Giờ / Ngày / Tháng / Năm */}
-      <div className="trend-mode-pills">
-        <button
-          type="button"
-          onClick={() => setTrendViewMode('HOURLY')}
-          className={`trend-mode-btn ${trendViewMode === 'HOURLY' ? 'active' : ''}`}
-          title="Xem chi tiết từng giờ trong ngày"
-        >
-          <Clock size={13} />
-          <span>Theo Giờ</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTrendViewMode('DAILY')}
-          className={`trend-mode-btn ${trendViewMode === 'DAILY' ? 'active' : ''}`}
-        >
-          <Calendar size={13} />
-          <span>Theo Ngày</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTrendViewMode('MONTHLY')}
-          className={`trend-mode-btn ${trendViewMode === 'MONTHLY' ? 'active' : ''}`}
-        >
-          <CalendarDays size={13} />
-          <span>Theo Tháng</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTrendViewMode('YEARLY')}
-          className={`trend-mode-btn ${trendViewMode === 'YEARLY' ? 'active' : ''}`}
-        >
-          <TrendingUp size={13} />
-          <span>Theo Năm</span>
-        </button>
+      <div className="inline-flex items-center gap-0.5 rounded-md border border-border bg-background p-0.5">
+        {([
+          { id: 'HOURLY', label: 'Giờ', icon: Clock, title: 'Xem chi tiết từng giờ trong ngày' },
+          { id: 'DAILY', label: 'Ngày', icon: Calendar, title: 'Xem theo từng ngày trong tháng' },
+          { id: 'MONTHLY', label: 'Tháng', icon: CalendarDays, title: 'Xem theo từng tháng trong năm' },
+          { id: 'YEARLY', label: 'Năm', icon: TrendingUp, title: 'So sánh giữa các năm' },
+        ] as const).map(({ id, label, icon: Icon, title }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTrendViewMode(id)}
+            title={title}
+            className={cn(
+              'inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold transition-colors',
+              trendViewMode === id
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
 
       {/* 2. Bộ chọn mốc thời gian */}
       {trendViewMode === 'HOURLY' && (
-        <div className="trend-date-selectors">
+        <div className="flex flex-wrap items-center gap-1.5">
           <select
             value={trendDay}
             onChange={(e) => setTrendDay(parseInt(e.target.value, 10))}
-            className="filter-select trend-select"
+            className={TREND_SELECT_CLASS}
             title="Chọn ngày"
           >
             {Array.from({ length: new Date(trendYear, trendMonth, 0).getDate() }, (_, i) => i + 1).map((d) => (
@@ -116,7 +120,7 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
           <select
             value={trendMonth}
             onChange={(e) => setTrendMonth(parseInt(e.target.value, 10))}
-            className="filter-select trend-select"
+            className={TREND_SELECT_CLASS}
             title="Chọn tháng"
           >
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
@@ -126,7 +130,7 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
           <select
             value={trendYear}
             onChange={(e) => setTrendYear(parseInt(e.target.value, 10))}
-            className="filter-select trend-select"
+            className={TREND_SELECT_CLASS}
             title="Chọn năm"
           >
             {dynamicYears.map((y) => (
@@ -137,11 +141,11 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
       )}
 
       {trendViewMode === 'DAILY' && (
-        <div className="trend-date-selectors">
+        <div className="flex flex-wrap items-center gap-1.5">
           <select
             value={trendMonth}
             onChange={(e) => setTrendMonth(parseInt(e.target.value, 10))}
-            className="filter-select trend-select"
+            className={TREND_SELECT_CLASS}
           >
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
               <option key={m} value={m}>Tháng {String(m).padStart(2, '0')}</option>
@@ -150,7 +154,7 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
           <select
             value={trendYear}
             onChange={(e) => setTrendYear(parseInt(e.target.value, 10))}
-            className="filter-select trend-select"
+            className={TREND_SELECT_CLASS}
           >
             {dynamicYears.map((y) => (
               <option key={y} value={y}>Năm {y}</option>
@@ -160,11 +164,11 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
       )}
 
       {trendViewMode === 'MONTHLY' && (
-        <div className="trend-date-selectors">
+        <div className="flex items-center gap-1.5">
           <select
             value={trendYear}
             onChange={(e) => setTrendYear(parseInt(e.target.value, 10))}
-            className="filter-select trend-select"
+            className={TREND_SELECT_CLASS}
           >
             {dynamicYears.map((y) => (
               <option key={y} value={y}>Năm {y}</option>
@@ -174,22 +178,22 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
       )}
 
       {trendViewMode === 'YEARLY' && (
-        <div className="trend-date-selectors">
-          <span style={{ fontSize: '12px', color: '#64748b' }}>Từ:</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-muted-foreground">Từ:</span>
           <select
             value={trendStartYear}
             onChange={(e) => setTrendStartYear(parseInt(e.target.value, 10))}
-            className="filter-select trend-select"
+            className={TREND_SELECT_CLASS}
           >
             {dynamicYears.map((y) => (
               <option key={y} value={y}>{y}</option>
             ))}
           </select>
-          <span style={{ fontSize: '12px', color: '#64748b' }}>đến:</span>
+          <span className="text-xs text-muted-foreground">đến:</span>
           <select
             value={trendEndYear}
             onChange={(e) => setTrendEndYear(parseInt(e.target.value, 10))}
-            className="filter-select trend-select"
+            className={TREND_SELECT_CLASS}
           >
             {dynamicYears.map((y) => (
               <option key={y} value={y}>{y}</option>
@@ -199,14 +203,14 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
       )}
     </div>
 
-    <div className="trend-toolbar-right">
-      {/* 3. Bộ lọc điểm đo (Flat, không hard code) */}
-      <div className="trend-filter-box">
-        <Filter size={13} className="trend-filter-icon" />
+    <div className="flex flex-wrap items-center gap-2">
+      {/* 3. Bộ lọc điểm đo */}
+      <div className="relative flex items-center gap-1">
+        <Filter className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground" />
         <select
           value={trendFilter}
           onChange={(e) => setTrendFilter(e.target.value)}
-          className="filter-select trend-filter-select"
+          className={cn(TREND_SELECT_CLASS, 'max-w-[210px] pl-7')}
           title="Lọc vị trí / điểm đo hiển thị"
         >
           <option value="ALL">Tất cả điểm đo ({trendData?.pointRows?.length || 0})</option>
@@ -225,28 +229,28 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
           ))}
         </select>
         {trendFilter !== 'ALL' && (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={() => setTrendFilter('ALL')}
-            className="btn-trend-reset"
+            className="h-8 w-8"
             title="Đặt lại bộ lọc"
           >
-            <X size={12} />
-          </button>
+            <X className="h-3.5 w-3.5" />
+          </Button>
         )}
       </div>
-
 
       {/* 5. Nút xuất CSV cho ma trận */}
       <ExportButton
         onExport={handleExportTrendCSV}
-        className="btn-export-csv trend-export-btn"
         label="Xuất CSV"
       />
     </div>
   </div>
 
-  {/* HIỂN THỊ DẠNG BIỂU ĐỒ HOẶC DẠNG BẢNG MA TRẬN (CHUYỂN ĐỔI THEO NÚT BẤM) */}
+  {/* HIỂN THỊ DẠNG BIỂU ĐỒ HOẶC DẠNG BẢNG MA TRẬN */}
   {trendDisplayType === 'CHART' ? (
       <UtilityTrendChart
         trendData={trendData}
@@ -256,54 +260,52 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
   ) : (
     <>
       {/* Thanh Hỗ Trợ Điều Hướng Nhanh & Trạng Thái Cuộn Ngang */}
-      <div className="trend-nav-strip">
-        <div className="trend-nav-info">
-          <Calendar size={13} color="#059669" />
-          <span className="trend-nav-period-text">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Calendar className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+          <span className="font-semibold text-foreground">
             {trendViewMode === 'HOURLY' ? `Ngày ${String(trendDay).padStart(2, '0')}/${String(trendMonth).padStart(2, '0')}/${trendYear} (24 giờ)` :
              trendViewMode === 'DAILY' ? `Kỳ Tháng ${trendMonth}/${trendYear} (${trendData?.timeColumns?.length || 0} ngày)` :
              trendViewMode === 'MONTHLY' ? `Năm ${trendYear} (12 tháng)` :
              `Giai đoạn ${trendStartYear} - ${trendEndYear} (${trendData?.timeColumns?.length || 0} năm)`}
           </span>
-          <span className="trend-scroll-guide">
-            • Cuộn chuột ngang hoặc nhấn nút để nhảy nhanh:
-          </span>
+          <span className="hidden sm:inline">• Cuộn ngang hoặc nhảy nhanh:</span>
         </div>
 
-        <div className="trend-nav-actions">
+        <div className="flex items-center gap-1.5">
           {trendViewMode === 'HOURLY' && (
-            <div className="trend-jump-group">
-              <button type="button" onClick={() => scrollToPeriod(0)} className="btn-jump-pill" title="Xem từ 00h đến 07h">
+            <div className="flex items-center gap-1">
+              <Button type="button" variant="outline" size="sm" onClick={() => scrollToPeriod(0)} className="h-7 px-2 text-[11px]" title="Xem từ 00h đến 07h">
                 00h-07h
-              </button>
-              <button type="button" onClick={() => scrollToPeriod(0.5)} className="btn-jump-pill" title="Xem từ 08h đến 15h">
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => scrollToPeriod(0.5)} className="h-7 px-2 text-[11px]" title="Xem từ 08h đến 15h">
                 08h-15h
-              </button>
-              <button type="button" onClick={() => scrollToPeriod(1)} className="btn-jump-pill" title="Xem từ 16h đến 23h & Tổng">
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => scrollToPeriod(1)} className="h-7 px-2 text-[11px]" title="Xem từ 16h đến 23h & Tổng">
                 16h-23h
-              </button>
+              </Button>
             </div>
           )}
           {trendViewMode === 'DAILY' && (
-            <div className="trend-jump-group">
-              <button type="button" onClick={() => scrollToPeriod(0)} className="btn-jump-pill" title="Xem từ ngày 01 đến 10">
+            <div className="flex items-center gap-1">
+              <Button type="button" variant="outline" size="sm" onClick={() => scrollToPeriod(0)} className="h-7 px-2 text-[11px]" title="Xem từ ngày 01 đến 10">
                 01-10
-              </button>
-              <button type="button" onClick={() => scrollToPeriod(0.5)} className="btn-jump-pill" title="Xem từ ngày 11 đến 20">
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => scrollToPeriod(0.5)} className="h-7 px-2 text-[11px]" title="Xem từ ngày 11 đến 20">
                 11-20
-              </button>
-              <button type="button" onClick={() => scrollToPeriod(1)} className="btn-jump-pill" title="Xem các ngày cuối & Tổng">
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => scrollToPeriod(1)} className="h-7 px-2 text-[11px]" title="Xem các ngày cuối & Tổng">
                 21-Cuối
-              </button>
+              </Button>
             </div>
           )}
-          <div className="trend-arrows-group">
-            <button type="button" onClick={() => scrollTrendTable(-300)} className="btn-arrow-pill" title="Cuộn sang trái">
-              <ChevronLeft size={14} />
-            </button>
-            <button type="button" onClick={() => scrollTrendTable(300)} className="btn-arrow-pill" title="Cuộn sang phải">
-              <ChevronRight size={14} />
-            </button>
+          <div className="flex items-center gap-1">
+            <Button type="button" variant="outline" size="icon" onClick={() => scrollTrendTable(-300)} className="h-7 w-7" title="Cuộn sang trái">
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </Button>
+            <Button type="button" variant="outline" size="icon" onClick={() => scrollTrendTable(300)} className="h-7 w-7" title="Cuộn sang phải">
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
           </div>
         </div>
       </div>
