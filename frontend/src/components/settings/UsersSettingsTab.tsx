@@ -2,13 +2,22 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
 import { useToast, useConfirmDialog } from '../common/Toast';
 import { Modal } from '../common/Modal';
-import { 
-  RefreshCw, Shield, Edit2, Trash2, Plus, Save, 
-  Search, Check, AlertTriangle, UserCheck, UserX, User, Key, ShieldAlert
+import {
+  RefreshCw, Shield, Edit2, Trash2, Plus, Save,
+  Search, UserCheck, UserX, Key
 } from 'lucide-react';
 import { UserCustomPermissionsModal } from './UserCustomPermissionsModal';
 import { UserMergeModal, UserMergeHistoryModal } from './UserMergeModal';
 import { usePermissions } from '../../hooks/usePermissions';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+
+const selectClassName =
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
 
 export const UsersSettingsTab: React.FC = () => {
   const { can } = usePermissions();
@@ -225,6 +234,7 @@ export const UsersSettingsTab: React.FC = () => {
     } catch (error: any) { toast.error('Không tải được báo cáo đối soát', error.message); }
     finally { setIsAuditing(false); }
   };
+
   const issueLabels: Record<string, string> = {
     MISSING_HRM_LINK: 'Chưa có liên kết nhân sự được xác nhận',
     LEGACY_ID_COLLISION: 'Mã liên kết trùng với tài khoản khác',
@@ -234,7 +244,7 @@ export const UsersSettingsTab: React.FC = () => {
 
   const filteredUsers = users.filter(u => {
     const managedStr = Array.isArray(u.managedDepartments) ? u.managedDepartments.join(' ') : '';
-    const matchSearch = searchTerm === '' || 
+    const matchSearch = searchTerm === '' ||
       (u.name && u.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (u.email && u.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (u.department && u.department.toLowerCase().includes(searchTerm.toLowerCase())) ||
@@ -247,77 +257,110 @@ export const UsersSettingsTab: React.FC = () => {
 
   const pendingCount = Object.keys(pendingRoles).length;
 
+  const getRoleBadgeClass = (role: string) => {
+    if (role === 'ADMIN') return 'border-red-300 bg-red-500/10 text-red-700 dark:border-red-800 dark:text-red-400';
+    if (role === 'MANAGER') return 'border-amber-300 bg-amber-500/10 text-amber-700 dark:border-amber-800 dark:text-amber-400';
+    if (role === 'TECHNICIAN') return 'border-sky-300 bg-sky-500/10 text-sky-700 dark:border-sky-800 dark:text-sky-400';
+    return 'border-border bg-muted text-muted-foreground';
+  };
+
   return (
-    <div>
+    <div className="space-y-4">
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Danh sách người dùng & Phân quyền</h3>
-          <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '4px', margin: 0 }}>
+          <h3 className="m-0 text-base font-bold text-foreground">Danh sách người dùng &amp; Phân quyền</h3>
+          <p className="mb-0 mt-1 text-xs text-muted-foreground">
             Quản lý tài khoản, gán nhóm quyền RBAC và phân quyền truy cập hệ thống.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          {canMerge && <button className="btn btn-secondary" onClick={() => setMergeSourceId('')}>Gộp tài khoản</button>}
+        <div className="flex flex-wrap items-center gap-2">
+          {canMerge && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setMergeSourceId('')}>
+              Gộp tài khoản
+            </Button>
+          )}
           {pendingCount > 0 && (
-            <button 
-              className="btn btn-primary" 
-              onClick={handleSaveAllPendingRoles} 
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: 'var(--success)', borderColor: 'var(--success)' }}
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSaveAllPendingRoles}
+              className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
             >
               <Save size={14} /> Lưu thay đổi ({pendingCount})
-            </button>
+            </Button>
           )}
-          <button className="btn btn-primary" onClick={handleOpenAdd} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <Button type="button" size="sm" onClick={handleOpenAdd} className="gap-1.5">
             <Plus size={14} /> Thêm mới
-          </button>
-          <button className="btn btn-secondary" onClick={handleSyncHrm} disabled={isSyncing} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <RefreshCw size={14} className={isSyncing ? "animate-spin" : ""} /> Đồng bộ từ HRM
-          </button>
-          <button className="btn btn-secondary" onClick={handleIdentityAudit} disabled={isAuditing}>
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={handleSyncHrm} disabled={isSyncing} className="gap-1.5">
+            <RefreshCw size={14} className={isSyncing ? 'animate-spin' : ''} /> Đồng bộ HRM
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={handleIdentityAudit} disabled={isAuditing}>
             {isAuditing ? 'Đang kiểm tra...' : 'Đối soát tài khoản'}
-          </button>
-          <button className="btn btn-secondary" onClick={loadData} disabled={loading} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Làm mới
-          </button>
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={loadData} disabled={loading} className="gap-1.5">
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới
+          </Button>
         </div>
       </div>
 
-      {identityIssues !== null && <div className="card" style={{ padding: 16, marginBottom: 16 }}>
-        <strong>Báo cáo đối soát tài khoản</strong>
-        <p>Báo cáo chỉ kiểm tra liên kết tài khoản. Không gộp người dùng hoặc thay đổi lịch sử thao tác.</p>
-        {identityIssues.length === 0 ? <p>Chưa phát hiện vấn đề liên kết trong dữ liệu QLTB.</p> :
-          <div className="table-wrapper"><table className="custom-table">
-            <thead><tr><th>Vấn đề cần kiểm tra</th><th>Tài khoản liên quan</th></tr></thead>
-            <tbody>{identityIssues.map((issue, index) => <tr key={index}>
-              <td>{issueLabels[issue.code] || 'Cần đối soát liên kết nhân sự'}{issue.hrmId ? ` (HRM: ${issue.hrmId})` : ''}</td>
-              <td>{issue.userIds.map((id: string) => {
-                const user = users.find(item => item.id === id);
-                return user ? `${user.name} (${user.email})` : id;
-              }).join('; ')}</td>
-            </tr>)}</tbody>
-          </table></div>}
-      </div>}
+      {identityIssues !== null && (
+        <Card className="space-y-2 p-4 text-sm">
+          <strong className="text-foreground">Báo cáo đối soát tài khoản</strong>
+          <p className="m-0 text-xs text-muted-foreground">
+            Báo cáo chỉ kiểm tra liên kết tài khoản. Không gộp người dùng hoặc thay đổi lịch sử thao tác.
+          </p>
+          {identityIssues.length === 0 ? (
+            <p className="m-0 text-xs text-muted-foreground">Chưa phát hiện vấn đề liên kết trong dữ liệu QLTB.</p>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/50">
+                    <TableHead>Vấn đề cần kiểm tra</TableHead>
+                    <TableHead>Tài khoản liên quan</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {identityIssues.map((issue, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="text-xs font-medium">
+                        {issueLabels[issue.code] || 'Cần đối soát liên kết nhân sự'}
+                        {issue.hrmId ? ` (HRM: ${issue.hrmId})` : ''}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {issue.userIds.map((id: string) => {
+                          const user = users.find(item => item.id === id);
+                          return user ? `${user.name} (${user.email})` : id;
+                        }).join('; ')}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Filter & Search Bar */}
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ position: 'relative', width: '280px' }}>
-          <input
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full sm:w-72">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
             type="text"
-            className="form-input"
             placeholder="Tìm theo tên, email, phòng ban..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ paddingLeft: '32px', height: '36px', fontSize: '13px' }}
+            className="h-9 pl-9 text-xs"
           />
-          <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
         </div>
 
         <select
-          className="form-input"
+          className={`${selectClassName} w-44 text-xs`}
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
-          style={{ width: '160px', height: '36px', fontSize: '13px' }}
         >
           <option value="">Tất cả vai trò</option>
           <option value="ADMIN">Quản trị viên (ADMIN)</option>
@@ -326,218 +369,213 @@ export const UsersSettingsTab: React.FC = () => {
           <option value="USER">Người dùng (USER)</option>
         </select>
 
-        <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginLeft: 'auto' }}>
-          Tổng: <strong>{filteredUsers.length}</strong> / {users.length} người dùng
+        <div className="ml-auto text-xs text-muted-foreground">
+          Tổng: <strong className="text-foreground">{filteredUsers.length}</strong> / {users.length} người dùng
         </div>
       </div>
 
       {/* Table */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '40px' }}><RefreshCw className="animate-spin" /></div>
+        <div className="py-10 text-center text-muted-foreground">
+          <RefreshCw className="mx-auto animate-spin" />
+        </div>
       ) : (
-        <div className="table-wrapper">
-          <table className="custom-table">
-            <thead>
-              <tr>
-                <th>Họ tên</th>
-                <th>Email</th>
-                <th>Phòng ban</th>
-                <th>Vai trò</th>
-                <th style={{ minWidth: '220px' }}>
-                  <Shield size={14} style={{ display: 'inline', marginRight: 4, verticalAlign: 'middle' }} /> 
-                  Nhóm quyền (RBAC)
-                </th>
-                <th style={{ width: '90px', textAlign: 'center' }}>Trạng thái</th>
-                <th style={{ width: '140px', textAlign: 'center' }}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredUsers.map(u => {
-                const currentRoleId = pendingRoles[u.id] !== undefined ? pendingRoles[u.id] : (u.roleId || '');
-                const isModified = pendingRoles[u.id] !== undefined && pendingRoles[u.id] !== (u.roleId || '');
-                const isSaving = savingUserId === u.id;
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead>Họ tên</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Phòng ban</TableHead>
+                  <TableHead>Vai trò</TableHead>
+                  <TableHead className="min-w-[230px]">
+                    <span className="inline-flex items-center gap-1">
+                      <Shield size={14} /> Nhóm quyền (RBAC)
+                    </span>
+                  </TableHead>
+                  <TableHead className="w-[100px] text-center">Trạng thái</TableHead>
+                  <TableHead className="text-center">Thao tác</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredUsers.map(u => {
+                  const currentRoleId = pendingRoles[u.id] !== undefined ? pendingRoles[u.id] : (u.roleId || '');
+                  const isModified = pendingRoles[u.id] !== undefined && pendingRoles[u.id] !== (u.roleId || '');
+                  const isSaving = savingUserId === u.id;
 
-                return (
-                  <tr key={u.id} style={{ backgroundColor: isModified ? 'rgba(37, 99, 235, 0.04)' : undefined }}>
-                    <td>
-                      <div style={{ fontWeight: 600, fontSize: '13px' }}>{u.name}</div>
-                      {u.specialty && <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{u.specialty}</div>}
-                    </td>
-                    <td style={{ fontSize: '12.5px' }}>{u.email}</td>
-                    <td style={{ fontSize: '12.5px' }}>
-                      <div>{u.department || '---'}</div>
-                      {Array.isArray(u.managedDepartments) && u.managedDepartments.filter((d: string) => d.toLowerCase() !== (u.department || '').trim().toLowerCase()).length > 0 && (
-                        <div style={{ marginTop: '3px', display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                          {u.managedDepartments
-                            .filter((d: string) => d.toLowerCase() !== (u.department || '').trim().toLowerCase())
-                            .map((d: string) => (
-                              <span
-                                key={d}
-                                style={{
-                                  fontSize: '10.5px',
-                                  padding: '1px 6px',
-                                  borderRadius: '4px',
-                                  backgroundColor: '#fef3c7',
-                                  color: '#92400e',
-                                  fontWeight: 600,
-                                  border: '1px solid #fde68a',
-                                }}
-                                title="Bộ phận quản lý kiêm nhiệm (đồng bộ từ HRM hoặc gán thêm)"
-                              >
-                                +{d}
-                              </span>
-                            ))}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <span className={`badge badge-${u.role === 'ADMIN' ? 'danger' : u.role === 'MANAGER' ? 'warning' : u.role === 'TECHNICIAN' ? 'info' : 'neutral'}`} style={{ fontSize: '11px' }}>
-                        {u.role === 'ADMIN' ? 'Quản trị viên' : u.role === 'MANAGER' ? 'Quản lý' : u.role === 'TECHNICIAN' ? 'Kỹ thuật viên' : 'Người dùng'}
-                      </span>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <select 
-                            className="form-select" 
-                            value={currentRoleId} 
-                            onChange={e => handleRoleSelectChange(u.id, e.target.value)}
-                            style={{ 
-                              padding: '4px 8px', fontSize: '12.5px', flex: 1,
-                              borderColor: isModified ? 'var(--primary)' : undefined,
-                              fontWeight: isModified ? 600 : 400
-                            }}
-                          >
-                            <option value="">-- Chưa gán nhóm quyền --</option>
-                            {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-                          </select>
-
-                          {/* Save Button for modified role */}
-                          {isModified && (
-                            <button
-                              className="btn btn-primary btn-sm"
-                              onClick={() => handleSaveSingleRole(u.id)}
-                              disabled={isSaving}
-                              style={{ padding: '4px 8px', fontSize: '11.5px', display: 'flex', alignItems: 'center', gap: '4px', backgroundColor: 'var(--success)', borderColor: 'var(--success)' }}
-                              title="Lưu nhóm quyền mới"
-                            >
-                              {isSaving ? <RefreshCw size={12} className="animate-spin" /> : <Save size={12} />}
-                              Lưu
-                            </button>
-                          )}
-                        </div>
-
-                        {(getCustomPermsCount(u) > 0 || u.dataScopeOverride) && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
-                            {getCustomPermsCount(u) > 0 && (
-                              <span 
-                                className="badge" 
-                                style={{ 
-                                  fontSize: '10.5px', 
-                                  backgroundColor: '#dbeafe', 
-                                  color: '#1d4ed8', 
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '3px'
-                                }}
-                                onClick={() => setPermissionsModalUser(u)}
-                                title="Nhấn để xem & chỉnh sửa quyền riêng"
-                              >
-                                <Key size={10} /> +{getCustomPermsCount(u)} quyền riêng
-                              </span>
-                            )}
-                            {u.dataScopeOverride && (
-                              <span
-                                className="badge"
-                                style={{
-                                  fontSize: '10.5px',
-                                  backgroundColor: '#ecfdf5',
-                                  color: '#047857',
-                                  border: '1px solid #a7f3d0',
-                                }}
-                                title="Phạm vi dữ liệu riêng (ghi đè phạm vi từ Nhóm quyền)"
-                              >
-                                Phạm vi: {u.dataScopeOverride === 'ALL' ? 'Toàn nhà máy' : u.dataScopeOverride === 'DEPARTMENT' ? 'Phòng ban' : 'Cá nhân'}
-                              </span>
-                            )}
+                  return (
+                    <TableRow key={u.id} className={isModified ? 'bg-primary/5' : undefined}>
+                      <TableCell>
+                        <div className="text-sm font-semibold text-foreground">{u.name}</div>
+                        {u.specialty && <div className="text-[11px] text-muted-foreground">{u.specialty}</div>}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{u.email}</TableCell>
+                      <TableCell className="text-xs">
+                        <div>{u.department || '---'}</div>
+                        {Array.isArray(u.managedDepartments) && u.managedDepartments.filter((d: string) => d.toLowerCase() !== (u.department || '').trim().toLowerCase()).length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {u.managedDepartments
+                              .filter((d: string) => d.toLowerCase() !== (u.department || '').trim().toLowerCase())
+                              .map((d: string) => (
+                                <Badge
+                                  key={d}
+                                  variant="outline"
+                                  className="border-amber-300 bg-amber-500/10 px-1.5 py-0 text-[10.5px] font-semibold text-amber-700 dark:border-amber-800 dark:text-amber-400"
+                                  title="Bộ phận quản lý kiêm nhiệm (đồng bộ từ HRM hoặc gán thêm)"
+                                >
+                                  +{d}
+                                </Badge>
+                              ))}
                           </div>
                         )}
-                      </div>
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      {u.mergedIntoId ? <span title={`Đích: ${u.mergedIntoId}`}>Đã gộp</span> : u.isActive !== false ? (
-                        <span style={{ color: 'var(--success)', fontSize: '12px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <UserCheck size={14} /> Hoạt động
-                        </span>
-                      ) : (
-                        <span style={{ color: 'var(--danger)', fontSize: '12px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <UserX size={14} /> Khóa
-                        </span>
-                      )}
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
-                        {canMerge && <>
-                          {!u.mergedIntoId && <button className="btn btn-secondary btn-sm" onClick={() => setMergeSourceId(u.id)}>Gộp</button>}
-                          <button className="btn btn-secondary btn-sm" onClick={() => setMergeHistoryUser(u)}>Lịch sử gộp</button>
-                        </>}
-                        <button 
-                          className="btn btn-secondary btn-sm" 
-                          onClick={() => setPermissionsModalUser(u)}
-                          style={{ padding: '4px 8px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#2563eb' }}
-                          title="Cấu hình quyền riêng cho người dùng này"
-                        >
-                          <Key size={12} /> Quyền riêng
-                        </button>
-                        <button 
-                          className="btn btn-secondary btn-sm" 
-                          onClick={() => handleOpenEdit(u)}
-                          style={{ padding: '4px 8px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                          title="Chỉnh sửa thông tin"
-                        >
-                          <Edit2 size={12} /> Sửa
-                        </button>
-                        <button 
-                          className="btn btn-secondary btn-sm" 
-                          onClick={() => handleDeleteUser(u)}
-                          style={{ padding: '4px 8px', fontSize: '12px', color: 'var(--danger)' }}
-                          title="Khóa tài khoản, giữ lịch sử"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-              {filteredUsers.length === 0 && (
-                <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-                    Không tìm thấy người dùng phù hợp
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={`text-[11px] ${getRoleBadgeClass(u.role)}`}>
+                          {u.role === 'ADMIN' ? 'Quản trị viên' : u.role === 'MANAGER' ? 'Quản lý' : u.role === 'TECHNICIAN' ? 'Kỹ thuật viên' : 'Người dùng'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              className={`flex h-8 flex-1 rounded-md border bg-background px-2 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+                                isModified ? 'border-primary font-semibold' : 'border-input'
+                              }`}
+                              value={currentRoleId}
+                              onChange={e => handleRoleSelectChange(u.id, e.target.value)}
+                            >
+                              <option value="">-- Chưa gán nhóm quyền --</option>
+                              {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                            </select>
+
+                            {isModified && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => handleSaveSingleRole(u.id)}
+                                disabled={isSaving}
+                                className="h-8 gap-1 bg-emerald-600 px-2.5 text-xs text-white hover:bg-emerald-700"
+                                title="Lưu nhóm quyền mới"
+                              >
+                                {isSaving ? <RefreshCw size={12} className="animate-spin" /> : <Save size={12} />}
+                                Lưu
+                              </Button>
+                            )}
+                          </div>
+
+                          {(getCustomPermsCount(u) > 0 || u.dataScopeOverride) && (
+                            <div className="flex flex-wrap items-center gap-1">
+                              {getCustomPermsCount(u) > 0 && (
+                                <Badge
+                                  variant="outline"
+                                  className="cursor-pointer gap-1 border-sky-300 bg-sky-500/10 px-1.5 py-0 text-[10.5px] text-sky-700 dark:border-sky-800 dark:text-sky-400"
+                                  onClick={() => setPermissionsModalUser(u)}
+                                  title="Nhấn để xem & chỉnh sửa quyền riêng"
+                                >
+                                  <Key size={10} /> +{getCustomPermsCount(u)} quyền riêng
+                                </Badge>
+                              )}
+                              {u.dataScopeOverride && (
+                                <Badge
+                                  variant="outline"
+                                  className="border-emerald-300 bg-emerald-500/10 px-1.5 py-0 text-[10.5px] text-emerald-700 dark:border-emerald-800 dark:text-emerald-400"
+                                  title="Phạm vi dữ liệu riêng (ghi đè phạm vi từ Nhóm quyền)"
+                                >
+                                  Phạm vi: {u.dataScopeOverride === 'ALL' ? 'Toàn nhà máy' : u.dataScopeOverride === 'DEPARTMENT' ? 'Phòng ban' : 'Cá nhân'}
+                                </Badge>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {u.mergedIntoId ? (
+                          <Badge variant="secondary" title={`Đích: ${u.mergedIntoId}`}>Đã gộp</Badge>
+                        ) : u.isActive !== false ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                            <UserCheck size={14} /> Hoạt động
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-destructive">
+                            <UserX size={14} /> Khóa
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <div className="inline-flex flex-wrap items-center justify-center gap-1.5">
+                          {canMerge && (
+                            <>
+                              {!u.mergedIntoId && (
+                                <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => setMergeSourceId(u.id)}>
+                                  Gộp
+                                </Button>
+                              )}
+                              <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => setMergeHistoryUser(u)}>
+                                Lịch sử gộp
+                              </Button>
+                            </>
+                          )}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setPermissionsModalUser(u)}
+                            className="h-7 gap-1 px-2 text-xs text-primary"
+                            title="Cấu hình quyền riêng cho người dùng này"
+                          >
+                            <Key size={12} /> Quyền riêng
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleOpenEdit(u)}
+                            className="h-7 gap-1 px-2 text-xs"
+                            title="Chỉnh sửa thông tin"
+                          >
+                            <Edit2 size={12} /> Sửa
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDeleteUser(u)}
+                            className="h-7 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            title="Khóa tài khoản, giữ lịch sử"
+                          >
+                            <Trash2 size={12} />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                {filteredUsers.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
+                      Không tìm thấy người dùng phù hợp
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
       )}
 
       {/* Add / Edit User Modal */}
-      <Modal 
-        isOpen={isEditModalOpen || isAddModalOpen} 
+      <Modal
+        isOpen={isEditModalOpen || isAddModalOpen}
         onClose={() => { setIsEditModalOpen(false); setIsAddModalOpen(false); }}
         title={selectedUser ? `Chỉnh sửa Người dùng: ${selectedUser.name}` : 'Thêm Người dùng Mới'}
         maxWidth="540px"
       >
-        <form onSubmit={handleSaveUserForm} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div>
-            <label className="form-label" style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}>
-              Họ và tên *
-            </label>
-            <input
+        <form onSubmit={handleSaveUserForm} className="flex flex-col gap-3.5">
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Họ và tên *</Label>
+            <Input
               type="text"
-              className="form-input"
               required
               value={userForm.name}
               onChange={e => setUserForm({ ...userForm, name: e.target.value })}
@@ -545,13 +583,10 @@ export const UsersSettingsTab: React.FC = () => {
             />
           </div>
 
-          <div>
-            <label className="form-label" style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}>
-              Email *
-            </label>
-            <input
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Email *</Label>
+            <Input
               type="email"
-              className="form-input"
               required
               value={userForm.email}
               onChange={e => setUserForm({ ...userForm, email: e.target.value })}
@@ -559,26 +594,20 @@ export const UsersSettingsTab: React.FC = () => {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <div>
-              <label className="form-label" style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}>
-                Phòng ban / Phân xưởng gốc
-              </label>
-              <input
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Phòng ban / Phân xưởng gốc</Label>
+              <Input
                 type="text"
-                className="form-input"
                 value={userForm.department}
                 onChange={e => setUserForm({ ...userForm, department: e.target.value })}
                 placeholder="VD: PX1"
               />
             </div>
-            <div>
-              <label className="form-label" style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}>
-                Chức danh / Chuyên môn
-              </label>
-              <input
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Chức danh / Chuyên môn</Label>
+              <Input
                 type="text"
-                className="form-input"
                 value={userForm.specialty}
                 onChange={e => setUserForm({ ...userForm, specialty: e.target.value })}
                 placeholder="VD: QĐ / TP"
@@ -586,26 +615,21 @@ export const UsersSettingsTab: React.FC = () => {
             </div>
           </div>
 
-          <div>
-            <label className="form-label" style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}>
-              Tất cả bộ phận quản lý / kiêm nhiệm (phân cách bằng dấu phẩy)
-            </label>
-            <input
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Tất cả bộ phận quản lý / kiêm nhiệm (phân cách bằng dấu phẩy)</Label>
+            <Input
               type="text"
-              className="form-input"
               value={userForm.managedDepartments}
               onChange={e => setUserForm({ ...userForm, managedDepartments: e.target.value })}
               placeholder="VD: PX1, PX3 (tự động đồng bộ từ HRM hoặc nhập thêm)"
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <div>
-              <label className="form-label" style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}>
-                Vai trò hệ thống
-              </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Vai trò hệ thống</Label>
               <select
-                className="form-input"
+                className={selectClassName}
                 value={userForm.role}
                 onChange={e => setUserForm({ ...userForm, role: e.target.value })}
               >
@@ -615,12 +639,10 @@ export const UsersSettingsTab: React.FC = () => {
                 <option value="ADMIN">Quản trị viên (ADMIN)</option>
               </select>
             </div>
-            <div>
-              <label className="form-label" style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}>
-                Nhóm quyền RBAC
-              </label>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Nhóm quyền RBAC</Label>
               <select
-                className="form-input"
+                className={selectClassName}
                 value={userForm.roleId}
                 onChange={e => setUserForm({ ...userForm, roleId: e.target.value })}
               >
@@ -630,12 +652,10 @@ export const UsersSettingsTab: React.FC = () => {
             </div>
           </div>
 
-          <div>
-            <label className="form-label" style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}>
-              Phạm vi dữ liệu riêng (Data Scope Override)
-            </label>
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Phạm vi dữ liệu riêng (Data Scope Override)</Label>
             <select
-              className="form-input"
+              className={selectClassName}
               value={userForm.dataScopeOverride}
               onChange={e => setUserForm({ ...userForm, dataScopeOverride: e.target.value })}
             >
@@ -646,40 +666,45 @@ export const UsersSettingsTab: React.FC = () => {
             </select>
           </div>
 
-          <div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', marginTop: '4px' }}>
-              <input
-                type="checkbox"
-                checked={userForm.isActive}
-                onChange={e => setUserForm({ ...userForm, isActive: e.target.checked })}
-                style={{ width: 16, height: 16 }}
-              />
-              <span>Tài khoản đang hoạt động (cho phép đăng nhập)</span>
-            </label>
-          </div>
+          <label className="mt-1 flex cursor-pointer items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={userForm.isActive}
+              onChange={e => setUserForm({ ...userForm, isActive: e.target.checked })}
+              className="h-4 w-4 accent-primary"
+            />
+            <span>Tài khoản đang hoạt động (cho phép đăng nhập)</span>
+          </label>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '12px' }}>
-            <button 
-              type="button" 
-              className="btn btn-secondary" 
+          <div className="mt-2 flex justify-end gap-2 border-t border-border pt-3">
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => { setIsEditModalOpen(false); setIsAddModalOpen(false); }}
             >
               Hủy
-            </button>
-            <button type="submit" className="btn btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            </Button>
+            <Button type="submit" className="gap-1.5">
               <Save size={14} /> Lưu người dùng
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>
 
-      {/* Direct User Permissions Modal */}
-      {mergeSourceId !== null && <UserMergeModal users={users} initialSourceId={mergeSourceId}
-        onClose={() => setMergeSourceId(null)} onMerged={result => {
-          setMergeSourceId(null); setIdentityIssues(null);
-          toast.success('Đã gộp tài khoản', `Đã chuyển ${result.totalRecords} bản ghi. Mã thao tác: ${result.auditId}`);
-          void loadData();
-        }} />}
+      {/* Merge & Custom Permissions Modals */}
+      {mergeSourceId !== null && (
+        <UserMergeModal
+          users={users}
+          initialSourceId={mergeSourceId}
+          onClose={() => setMergeSourceId(null)}
+          onMerged={result => {
+            setMergeSourceId(null);
+            setIdentityIssues(null);
+            toast.success('Đã gộp tài khoản', `Đã chuyển ${result.totalRecords} bản ghi. Mã thao tác: ${result.auditId}`);
+            void loadData();
+          }}
+        />
+      )}
       {mergeHistoryUser && <UserMergeHistoryModal user={mergeHistoryUser} onClose={() => setMergeHistoryUser(null)} />}
       {permissionsModalUser && (
         <UserCustomPermissionsModal

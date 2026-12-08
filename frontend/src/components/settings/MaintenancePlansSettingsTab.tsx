@@ -4,6 +4,9 @@ import { MaintenanceScheduleTab } from '../maintenance/MaintenanceScheduleTab';
 import { CreateScheduleModal } from '../maintenance/CreateScheduleModal';
 import { ScheduleLogModal } from '../maintenance/ScheduleLogModal';
 import { useMaintenancePage } from '../../hooks/useMaintenancePage';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
 
 export const MaintenancePlansSettingsTab: React.FC = () => {
   const {
@@ -19,12 +22,12 @@ export const MaintenancePlansSettingsTab: React.FC = () => {
   } = useMaintenancePage();
 
   return (
-    <div>
-      <div style={{ marginBottom: '20px' }}>
-        <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+    <div className="space-y-4">
+      <div>
+        <h3 className="m-0 text-lg font-extrabold text-foreground">
           Thiết lập Kế hoạch Bảo trì Định kỳ
         </h3>
-        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
+        <p className="mt-1 text-xs text-muted-foreground">
           Quản lý chu kỳ bảo dưỡng phòng ngừa (PM), thiết lập tần suất (ngày, tuần, tháng, giờ chạy), checklist mẫu và cấu hình quét sinh phiếu tự động hoặc thủ công.
         </p>
       </div>
@@ -60,8 +63,6 @@ export const MaintenancePlansSettingsTab: React.FC = () => {
         onViewHistory={openHistory}
       />
 
-
-
       <CreateScheduleModal
         isOpen={isAddOpen || Boolean(editTarget)}
         editTarget={editTarget}
@@ -82,25 +83,26 @@ export const MaintenancePlansSettingsTab: React.FC = () => {
           onClose={() => setPauseTarget(null)}
           title={`Tạm dừng kế hoạch: ${pauseTarget.scheduleCode}`}
         >
-          <form onSubmit={handlePauseSubmit}>
-            <div className="form-group">
-              <label className="form-label">Lý do tạm dừng kế hoạch *</label>
-              <input
+          <form onSubmit={handlePauseSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>
+                Lý do tạm dừng kế hoạch <span className="text-destructive">*</span>
+              </Label>
+              <Input
                 type="text"
-                className="form-input"
                 required
                 value={actionReason}
                 onChange={(e) => setActionReason(e.target.value)}
                 placeholder="Ví dụ: Thiết bị ngừng sản xuất, đang chờ linh kiện thay thế..."
               />
             </div>
-            <div className="modal-footer" style={{ padding: 0, marginTop: '20px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setPauseTarget(null)}>
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
+              <Button type="button" variant="outline" onClick={() => setPauseTarget(null)}>
                 Hủy
-              </button>
-              <button type="submit" className="btn btn-warning">
-                Xác nhận Tạm Dừng
-              </button>
+              </Button>
+              <Button type="submit" className="bg-amber-600 text-white hover:bg-amber-700">
+                Xác nhận tạm dừng
+              </Button>
             </div>
           </form>
         </Modal>

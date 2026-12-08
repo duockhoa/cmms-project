@@ -3,6 +3,19 @@ import { Droplets, Layers, RefreshCw, Save, Zap } from 'lucide-react';
 import { formatVN } from '../../utils/formatters';
 import { SearchInput } from '../common';
 import { calculateMeterConsumption, PeriodMeterItem, UtilityMeterEditValue, UtilityMeterFilter } from './utilitySettings.types';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../ui/table';
+import { cn } from '@/lib/utils';
 
 interface UtilityMetersTableSectionProps {
   selectedMonth: number;
@@ -27,322 +40,207 @@ export const UtilityMetersTableSection: React.FC<UtilityMetersTableSectionProps>
   editValues, search, filterType, setSearch, setFilterType, handleValueChange,
   handleCurrentValueChange, handleNotesChange, handleSaveSingle,
 }) => (
-  <>
-      {/* BẢNG TOÀN BỘ ĐỒNG HỒ ĐIỆN & NƯỚC THEO KỲ TÍNH TOÁN */}
-      <div>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '14px',
-            flexWrap: 'wrap',
-            gap: '12px',
-          }}
-        >
-          <h4
-            style={{
-              fontSize: '14px',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
-              color: '#334155',
-              margin: 0,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}
-          >
-            <Layers size={16} color="#64748b" />
-            Chỉ số Đầu kỳ Toàn bộ Đồng hồ Nhà máy — Kỳ Tháng {selectedMonth}/{selectedYear} ({filteredMeters.length})
-          </h4>
+  <div className="space-y-3.5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h4 className="m-0 flex items-center gap-2 text-[13.5px] font-bold uppercase tracking-wide text-foreground">
+        <Layers className="h-4 w-4 text-muted-foreground" />
+        Chỉ số Đầu kỳ Toàn bộ Đồng hồ — Kỳ Tháng {selectedMonth}/{selectedYear} ({filteredMeters.length})
+      </h4>
 
-          {/* Search & Role Filter */}
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <SearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder="Tìm mã hoặc tên đồng hồ..."
-              width="220px"
-            />
-
-            <div style={{ display: 'flex', border: '1px solid #cbd5e1', borderRadius: '6px', overflow: 'hidden' }}>
-              <button
-                type="button"
-                style={{
-                  padding: '4px 10px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  border: 'none',
-                  backgroundColor: filterType === 'ALL' ? '#2563eb' : '#ffffff',
-                  color: filterType === 'ALL' ? '#ffffff' : '#475569',
-                  cursor: 'pointer',
-                }}
-                onClick={() => setFilterType('ALL')}
-              >
-                Tất cả
-              </button>
-              <button
-                type="button"
-                style={{
-                  padding: '4px 10px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  border: 'none',
-                  borderLeft: '1px solid #cbd5e1',
-                  backgroundColor: filterType === 'ELECTRICITY' ? '#d97706' : '#ffffff',
-                  color: filterType === 'ELECTRICITY' ? '#ffffff' : '#475569',
-                  cursor: 'pointer',
-                }}
-                onClick={() => setFilterType('ELECTRICITY')}
-              >
-                ⚡ Điện
-              </button>
-              <button
-                type="button"
-                style={{
-                  padding: '4px 10px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  border: 'none',
-                  borderLeft: '1px solid #cbd5e1',
-                  backgroundColor: filterType === 'WATER' ? '#0284c7' : '#ffffff',
-                  color: filterType === 'WATER' ? '#ffffff' : '#475569',
-                  cursor: 'pointer',
-                }}
-                onClick={() => setFilterType('WATER')}
-              >
-                💧 Nước
-              </button>
-              <button
-                type="button"
-                style={{
-                  padding: '4px 10px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  border: 'none',
-                  borderLeft: '1px solid #cbd5e1',
-                  backgroundColor: filterType === 'SUPPLY' ? '#7c3aed' : '#ffffff',
-                  color: filterType === 'SUPPLY' ? '#ffffff' : '#475569',
-                  cursor: 'pointer',
-                }}
-                onClick={() => setFilterType('SUPPLY')}
-              >
-                ⭐ Tổng cấp
-              </button>
-            </div>
-          </div>
+      {/* Search & Role Filter */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full sm:w-[220px]">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Tìm mã hoặc tên đồng hồ..."
+          />
         </div>
 
-        {/* Bảng danh sách */}
-        <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px', overflowX: 'auto' }}>
-          <table className="table" style={{ margin: 0, width: '100%', fontSize: '12.5px' }}>
-            <thead>
-              <tr style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-secondary)', textAlign: 'left' }}>
-                <th style={{ width: '120px', padding: '10px 12px' }}>Mã đồng hồ</th>
-                <th style={{ minWidth: '170px', padding: '10px 12px' }}>Tên điểm đo & Vị trí</th>
-                <th style={{ width: '110px', padding: '10px 12px' }}>Loại & Đơn vị</th>
-                <th style={{ width: '150px', padding: '10px 12px' }}>Mốc bắt đầu kỳ</th>
-                <th style={{ width: '130px', padding: '10px 12px' }}>1. Số Đầu Kỳ</th>
-                <th style={{ width: '130px', padding: '10px 12px' }}>2. Số Hiện Tại</th>
-                <th style={{ width: '130px', padding: '10px 12px', textAlign: 'right' }}>Sản lượng đến nay</th>
-                <th style={{ minWidth: '150px', padding: '10px 12px' }}>Ghi chú</th>
-                <th style={{ width: '85px', padding: '10px 12px', textAlign: 'center' }}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={9} style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>
-                    <RefreshCw size={20} className="animate-spin" style={{ margin: '0 auto 8px auto' }} />
-                    <div>Đang tải chỉ số đầu kỳ Tháng {selectedMonth}/{selectedYear}...</div>
-                  </td>
-                </tr>
-              ) : filteredMeters.length === 0 ? (
-                <tr>
-                  <td colSpan={9} style={{ textAlign: 'center', padding: '30px', color: '#94a3b8' }}>
-                    Không tìm thấy điểm đo nào phù hợp với bộ lọc.
-                  </td>
-                </tr>
-              ) : (
-                filteredMeters.map((meter) => {
-                  const isElectric = meter.type === 'ELECTRICITY';
-                  const edit = editValues[meter.pointId] || { value: '', currentValue: '', notes: '' };
-                  const isSaving = savingId === meter.pointId;
-                  const bNum = parseFloat(edit.value);
-                  const cNum = parseFloat(edit.currentValue);
-                  const isChanged =
-                    (!isNaN(bNum) && bNum !== meter.baselineValue) ||
-                    (!isNaN(cNum) && cNum !== meter.lastReadingValue);
-
-                  const diffUnits = calculateMeterConsumption(edit, meter.multiplier);
-
-                  return (
-                    <tr
-                      key={meter.pointId}
-                      style={{
-                        backgroundColor: isChanged ? '#fffbeb' : undefined,
-                        transition: 'background-color 0.2s ease',
-                      }}
-                    >
-                      {/* Code */}
-                      <td style={{ padding: '10px 12px', fontWeight: 700, color: '#0f172a' }}>
-                        <div>{meter.code}</div>
-                        {meter.isSupplyMeter && (
-                          <span
-                            style={{
-                              display: 'inline-block',
-                              fontSize: '10px',
-                              fontWeight: 700,
-                              color: '#7c3aed',
-                              backgroundColor: '#f3e8ff',
-                              padding: '1px 5px',
-                              borderRadius: '3px',
-                              marginTop: '2px',
-                            }}
-                          >
-                            ⭐ TỔNG CẤP
-                          </span>
-                        )}
-                        {meter.isExcludedFromTotal && (
-                          <span
-                            style={{
-                              display: 'inline-block',
-                              fontSize: '10px',
-                              fontWeight: 700,
-                              color: '#b45309',
-                              backgroundColor: '#fef3c7',
-                              padding: '1px 5px',
-                              borderRadius: '3px',
-                              marginTop: '2px',
-                              marginLeft: meter.isSupplyMeter ? '4px' : '0px',
-                            }}
-                            title="Đồng hồ đo đối chứng - Không tính vào Tổng cấp & Không tính vào Tổng dùng"
-                          >
-                            ⚖️ ĐO ĐỐI CHỨNG
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Name & Location */}
-                      <td style={{ padding: '10px 12px' }}>
-                        <div style={{ fontWeight: 600, color: '#1e293b' }}>{meter.name}</div>
-                        <div style={{ fontSize: '11.5px', color: '#64748b' }}>📍 {meter.location}</div>
-                      </td>
-
-                      {/* Type & Unit */}
-                      <td style={{ padding: '10px 12px' }}>
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            fontSize: '11px',
-                            fontWeight: 600,
-                            padding: '2px 6px',
-                            borderRadius: '4px',
-                            backgroundColor: isElectric ? '#fef3c7' : '#e0f2fe',
-                            color: isElectric ? '#92400e' : '#0369a1',
-                          }}
-                        >
-                          {isElectric ? <Zap size={11} /> : <Droplets size={11} />}
-                          {isElectric ? 'Điện' : 'Nước'} ({meter.unit})
-                        </span>
-                      </td>
-
-                      {/* Cycle start date */}
-                      <td style={{ padding: '10px 12px', fontSize: '11.5px', color: '#475569' }}>
-                        <div style={{ fontWeight: 600, color: isElectric ? '#b45309' : '#0369a1' }}>
-                          {meter.startDayLabel}
-                        </div>
-                        <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>{meter.cycleDescription}</div>
-                      </td>
-
-                      {/* 1. Edit Baseline Input */}
-                      <td style={{ padding: '8px 12px' }}>
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          step="any"
-                          className="form-input"
-                          style={{
-                            height: '32px',
-                            fontSize: '13px',
-                            fontWeight: 700,
-                            borderColor: !isNaN(bNum) && bNum !== meter.baselineValue ? '#f59e0b' : '#cbd5e1',
-                            backgroundColor: !isNaN(bNum) && bNum !== meter.baselineValue ? '#ffffff' : '#f8fafc',
-                          }}
-                          value={edit.value}
-                          onChange={(e) => handleValueChange(meter.pointId, e.target.value)}
-                        />
-                      </td>
-
-                      {/* 2. Edit Current Value Input */}
-                      <td style={{ padding: '8px 12px' }}>
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          step="any"
-                          className="form-input"
-                          style={{
-                            height: '32px',
-                            fontSize: '13px',
-                            fontWeight: 700,
-                            color: '#047857',
-                            borderColor: !isNaN(cNum) && cNum !== meter.lastReadingValue ? '#10b981' : '#bbf7d0',
-                            backgroundColor: 'var(--bg-card)',
-                          }}
-                          value={edit.currentValue}
-                          onChange={(e) => handleCurrentValueChange(meter.pointId, e.target.value)}
-                        />
-                      </td>
-
-                      {/* Calculated Consumption to date */}
-                      <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 700, color: '#047857' }}>
-                        +{formatVN(diffUnits)} {meter.unit}
-                      </td>
-
-                      {/* Notes */}
-                      <td style={{ padding: '8px 12px' }}>
-                        <input
-                          type="text"
-                          className="form-input"
-                          style={{ height: '32px', fontSize: '12px' }}
-                          value={edit.notes}
-                          placeholder="Ghi chú mốc..."
-                          onChange={(e) => handleNotesChange(meter.pointId, e.target.value)}
-                        />
-                      </td>
-
-                      {/* Actions */}
-                      <td style={{ padding: '8px 12px', textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          onClick={() => handleSaveSingle(meter)}
-                          disabled={isSaving || batchSaving || !edit.value}
-                          title="Lưu chỉ số đầu kỳ & hiện tại"
-                          style={{
-                            padding: '4px 8px',
-                            fontSize: '11.5px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            backgroundColor: isChanged ? '#2563eb' : '#64748b',
-                            borderColor: isChanged ? '#2563eb' : '#64748b',
-                          }}
-                        >
-                          {isSaving ? <RefreshCw size={12} className="animate-spin" /> : <Save size={12} />}
-                          Lưu
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
+        <div className="inline-flex overflow-hidden rounded-md border border-border bg-card">
+          {([
+            { id: 'ALL', label: 'Tất cả', activeCls: 'bg-primary text-primary-foreground' },
+            { id: 'ELECTRICITY', label: '⚡ Điện', activeCls: 'bg-amber-600 text-white' },
+            { id: 'WATER', label: '💧 Nước', activeCls: 'bg-sky-600 text-white' },
+            { id: 'SUPPLY', label: '⭐ Tổng cấp', activeCls: 'bg-violet-600 text-white' },
+          ] as const).map((tab, idx) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilterType(tab.id)}
+              className={cn(
+                'px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                idx > 0 && 'border-l border-border',
+                filterType === tab.id
+                  ? tab.activeCls
+                  : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
-            </tbody>
-          </table>
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
-  </>
+    </div>
+
+    {/* Bảng danh sách */}
+    <Card className="overflow-hidden">
+      <div className="overflow-x-auto">
+        <Table className="text-xs">
+          <TableHeader>
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="w-[125px]">Mã đồng hồ</TableHead>
+              <TableHead className="min-w-[170px]">Tên điểm đo & Vị trí</TableHead>
+              <TableHead className="w-[115px]">Loại & Đơn vị</TableHead>
+              <TableHead className="w-[150px]">Mốc bắt đầu kỳ</TableHead>
+              <TableHead className="w-[130px]">1. Số Đầu Kỳ</TableHead>
+              <TableHead className="w-[130px]">2. Số Hiện Tại</TableHead>
+              <TableHead className="w-[130px] text-right">Sản lượng đến nay</TableHead>
+              <TableHead className="min-w-[150px]">Ghi chú</TableHead>
+              <TableHead className="w-[85px] text-center">Thao tác</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
+                  <RefreshCw className="mx-auto mb-2 h-5 w-5 animate-spin text-primary" />
+                  <div>Đang tải chỉ số đầu kỳ Tháng {selectedMonth}/{selectedYear}...</div>
+                </TableCell>
+              </TableRow>
+            ) : filteredMeters.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
+                  Không tìm thấy điểm đo nào phù hợp với bộ lọc.
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredMeters.map((meter) => {
+                const isElectric = meter.type === 'ELECTRICITY';
+                const edit = editValues[meter.pointId] || { value: '', currentValue: '', notes: '' };
+                const isSaving = savingId === meter.pointId;
+                const bNum = parseFloat(edit.value);
+                const cNum = parseFloat(edit.currentValue);
+                const baselineChanged = !isNaN(bNum) && bNum !== meter.baselineValue;
+                const currentChanged = !isNaN(cNum) && cNum !== meter.lastReadingValue;
+                const isChanged = baselineChanged || currentChanged;
+                const diffUnits = calculateMeterConsumption(edit, meter.multiplier);
+
+                return (
+                  <TableRow
+                    key={meter.pointId}
+                    className={cn(isChanged && 'bg-amber-500/10 hover:bg-amber-500/15')}
+                  >
+                    <TableCell className="font-bold text-foreground">
+                      <div className="font-mono">{meter.code}</div>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {meter.isSupplyMeter && (
+                          <Badge variant="outline" className="border-violet-500/40 bg-violet-500/10 px-1.5 py-0 text-[10px] font-bold text-violet-700 dark:text-violet-400">
+                            ⭐ TỔNG CẤP
+                          </Badge>
+                        )}
+                        {meter.isExcludedFromTotal && (
+                          <Badge
+                            variant="outline"
+                            className="border-amber-500/40 bg-amber-500/10 px-1.5 py-0 text-[10px] font-bold text-amber-700 dark:text-amber-400"
+                            title="Đồng hồ đo đối chứng - Không tính vào Tổng cấp & Không tính vào Tổng dùng"
+                          >
+                            ⚖️ ĐỐI CHỨNG
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+
+                    <TableCell>
+                      <div className="font-semibold text-foreground">{meter.name}</div>
+                      <div className="text-[11px] text-muted-foreground">📍 {meter.location}</div>
+                    </TableCell>
+
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          'gap-1 text-[11px] font-semibold',
+                          isElectric
+                            ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                            : 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-400',
+                        )}
+                      >
+                        {isElectric ? <Zap className="h-3 w-3" /> : <Droplets className="h-3 w-3" />}
+                        {isElectric ? 'Điện' : 'Nước'} ({meter.unit})
+                      </Badge>
+                    </TableCell>
+
+                    <TableCell className="text-[11.5px]">
+                      <div className={cn('font-semibold', isElectric ? 'text-amber-700 dark:text-amber-400' : 'text-sky-700 dark:text-sky-400')}>
+                        {meter.startDayLabel}
+                      </div>
+                      <div className="text-[10.5px] text-muted-foreground">{meter.cycleDescription}</div>
+                    </TableCell>
+
+                    <TableCell>
+                      <Input
+                        type="number"
+                        inputMode="decimal"
+                        step="any"
+                        value={edit.value}
+                        onChange={(e) => handleValueChange(meter.pointId, e.target.value)}
+                        className={cn(
+                          'h-8 text-[13px] font-bold',
+                          baselineChanged ? 'border-amber-500 bg-background' : 'bg-muted/30',
+                        )}
+                      />
+                    </TableCell>
+
+                    <TableCell>
+                      <Input
+                        type="number"
+                        inputMode="decimal"
+                        step="any"
+                        value={edit.currentValue}
+                        onChange={(e) => handleCurrentValueChange(meter.pointId, e.target.value)}
+                        className={cn(
+                          'h-8 text-[13px] font-bold text-emerald-700 dark:text-emerald-400',
+                          currentChanged ? 'border-emerald-500' : 'border-emerald-500/40',
+                        )}
+                      />
+                    </TableCell>
+
+                    <TableCell className="text-right font-bold text-emerald-600 dark:text-emerald-400">
+                      +{formatVN(diffUnits)} {meter.unit}
+                    </TableCell>
+
+                    <TableCell>
+                      <Input
+                        type="text"
+                        value={edit.notes}
+                        placeholder="Ghi chú mốc..."
+                        onChange={(e) => handleNotesChange(meter.pointId, e.target.value)}
+                        className="h-8 text-xs"
+                      />
+                    </TableCell>
+
+                    <TableCell className="text-center">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={isChanged ? 'default' : 'secondary'}
+                        onClick={() => handleSaveSingle(meter)}
+                        disabled={isSaving || batchSaving || !edit.value}
+                        title="Lưu chỉ số đầu kỳ & hiện tại"
+                        className="h-7 gap-1 px-2.5 text-[11.5px]"
+                      >
+                        {isSaving ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+                        Lưu
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </Card>
+  </div>
 );

@@ -1,6 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Droplets, RefreshCw, Save, Zap } from 'lucide-react';
+import { Button } from '../ui/button';
+import { Card } from '../ui/card';
 
 interface UtilityCycleSummary {
   cycleDescription?: string;
@@ -21,6 +23,9 @@ interface UtilitySettingsControlsProps {
   onSaveAll: () => void;
 }
 
+const SELECT_CLASS =
+  'h-9 rounded-md border border-input bg-background px-2.5 text-[13px] font-semibold text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
+
 export const UtilitySettingsControls: React.FC<UtilitySettingsControlsProps> = ({
   selectedMonth,
   selectedYear,
@@ -38,87 +43,71 @@ export const UtilitySettingsControls: React.FC<UtilitySettingsControlsProps> = (
   const disabled = loading || batchSaving;
 
   return (
-    <>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '16px',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+          <h3 className="m-0 text-lg font-extrabold text-foreground">
             Chỉ Số Chốt Đầu Kỳ (Điện & Nước)
           </h3>
-          <p style={{ fontSize: '13px', color: 'var(--text-secondary, #64748b)', margin: 0 }}>
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Khởi tạo mặt số ban đầu cho từng chu kỳ tính toán điện & nước theo đúng logic kỳ đối soát nhà máy.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
             type="button"
-            className="btn btn-secondary"
+            variant="outline"
+            size="sm"
             onClick={() => navigate('/utilities?tab=cumulative&month=' + selectedMonth + '&year=' + selectedYear)}
-            style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px', color: '#2563eb' }}
+            className="gap-1 text-primary"
           >
-            <span>Xem Báo Cáo Kỳ {selectedMonth}/{selectedYear}</span>
-            <ArrowUpRight size={15} />
-          </button>
-          <button
+            <span>Báo cáo {selectedMonth}/{selectedYear}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Button>
+          <Button
             type="button"
-            className="btn btn-secondary"
+            variant="outline"
+            size="sm"
             onClick={onAutoFill}
             disabled={disabled}
             title="Tự động điền mốc đầu kỳ cho các đồng hồ chưa có số chốt"
-            style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px', color: '#047857' }}
+            className="gap-1.5 text-emerald-700 dark:text-emerald-400"
           >
-            <Zap size={14} color="#059669" />
+            <Zap className="h-3.5 w-3.5" />
             <span>Lấy từ lịch sử</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="btn btn-secondary"
+            variant="outline"
+            size="sm"
             onClick={onReload}
             disabled={disabled}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
+            className="gap-1.5"
           >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Tải lại
-          </button>
-          <button
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Tải lại
+          </Button>
+          <Button
             type="button"
-            className="btn btn-primary"
+            size="sm"
             onClick={onSaveAll}
             disabled={disabled}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', backgroundColor: '#2563eb' }}
+            className="gap-1.5"
           >
-            {batchSaving ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
+            {batchSaving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
             Lưu chỉ số
-          </button>
+          </Button>
         </div>
       </div>
 
-      <div
-        style={{
-          backgroundColor: 'var(--bg-secondary)',
-          border: '1.5px solid #e2e8f0',
-          borderRadius: '10px',
-          padding: '16px 20px',
-          marginBottom: '20px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#1e293b' }}>
-              Chọn Kỳ Tính Toán:
-            </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+      <Card className="mb-5 bg-muted/40 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-[13px] font-bold text-foreground">Chọn Kỳ Tính Toán:</span>
+            <div className="flex items-center gap-1.5">
               <select
-                className="form-input"
-                style={{ width: '130px', height: '36px', fontSize: '13px', fontWeight: 600 }}
+                className={`${SELECT_CLASS} w-[124px]`}
                 value={selectedMonth}
                 onChange={(event) => onMonthChange(parseInt(event.target.value, 10))}
               >
@@ -129,8 +118,7 @@ export const UtilitySettingsControls: React.FC<UtilitySettingsControlsProps> = (
                 ))}
               </select>
               <select
-                className="form-input"
-                style={{ width: '100px', height: '36px', fontSize: '13px', fontWeight: 600 }}
+                className={`${SELECT_CLASS} w-[96px]`}
                 value={selectedYear}
                 onChange={(event) => onYearChange(parseInt(event.target.value, 10))}
               >
@@ -141,22 +129,22 @@ export const UtilitySettingsControls: React.FC<UtilitySettingsControlsProps> = (
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-            <div style={{ backgroundColor: '#fefce8', border: '1px solid #fde047', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px', color: '#854d0e' }}>
-              <Zap size={15} color="#ca8a04" />
+          <div className="flex flex-wrap gap-2.5">
+            <div className="flex items-center gap-1.5 rounded-md border border-amber-300/70 bg-amber-50/80 px-3 py-1.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-200">
+              <Zap className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
-                <strong>Logic Kỳ Điện:</strong> {elecCycle?.cycleDescription || 'Từ 01 đến ngày cuối tháng'} (Bắt đầu: <strong>{elecCycle?.startDayLabel}</strong>)
+                <strong>Kỳ Điện:</strong> {elecCycle?.cycleDescription || '01 ➔ cuối tháng'} (Bắt đầu: <strong>{elecCycle?.startDayLabel}</strong>)
               </span>
             </div>
-            <div style={{ backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px', color: '#0369a1' }}>
-              <Droplets size={15} color="#0284c7" />
+            <div className="flex items-center gap-1.5 rounded-md border border-sky-300/70 bg-sky-50/80 px-3 py-1.5 text-xs text-sky-900 dark:border-sky-700/50 dark:bg-sky-950/30 dark:text-sky-200">
+              <Droplets className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
               <span>
-                <strong>Logic Kỳ Nước:</strong> {waterCycle?.cycleDescription || 'Từ 21 tháng trước đến 20 tháng này'} (Bắt đầu: <strong>{waterCycle?.startDayLabel}</strong>)
+                <strong>Kỳ Nước:</strong> {waterCycle?.cycleDescription || '21 tháng trước ➔ 20 tháng này'} (Bắt đầu: <strong>{waterCycle?.startDayLabel}</strong>)
               </span>
             </div>
           </div>
         </div>
-      </div>
-    </>
+      </Card>
+    </div>
   );
 };

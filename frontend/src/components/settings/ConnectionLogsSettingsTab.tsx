@@ -2,10 +2,12 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../../services/api';
 import { useToast, useConfirmDialog } from '../common/Toast';
 import { usePermissions } from '../../hooks/usePermissions';
-import { 
-  Activity, Clock, PowerOff, RefreshCw, Search, 
-  Wifi, ShieldAlert, Monitor, Smartphone, Globe, Filter, X
-} from 'lucide-react';
+import { Activity, Clock, PowerOff, RefreshCw, Search, X } from 'lucide-react';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 interface ConnectionLog {
   id: string;
@@ -30,6 +32,9 @@ interface ConnectionStats {
   disconnected: number;
 }
 
+const selectClassName =
+  'flex h-9 w-[180px] rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
+
 function formatDateTime(dateStr?: string | Date | null): string {
   if (!dateStr) return '—';
   const d = new Date(dateStr);
@@ -49,7 +54,7 @@ function formatDuration(startStr: string | Date, endStr?: string | Date | null):
   const start = new Date(startStr).getTime();
   const end = endStr ? new Date(endStr).getTime() : Date.now();
   const diffSec = Math.max(0, Math.floor((end - start) / 1000));
-  
+
   if (diffSec < 60) return `${diffSec} giây`;
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin} phút`;
@@ -61,24 +66,6 @@ function formatDuration(startStr: string | Date, endStr?: string | Date | null):
   const diffDays = Math.floor(diffHr / 24);
   const remHr = diffHr % 24;
   return remHr > 0 ? `${diffDays} ngày ${remHr} giờ` : `${diffDays} ngày`;
-}
-
-function getDeviceInfo(ua?: string | null) {
-  if (!ua) return { os: 'Không rõ', browser: 'Không rõ', isMobile: false };
-  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-  let os = 'Windows';
-  if (/Macintosh|Mac OS X/i.test(ua)) os = 'macOS';
-  else if (/Android/i.test(ua)) os = 'Android';
-  else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
-  else if (/Linux/i.test(ua)) os = 'Linux';
-
-  let browser = 'Chrome';
-  if (/Edg/i.test(ua)) browser = 'Edge';
-  else if (/Firefox/i.test(ua)) browser = 'Firefox';
-  else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
-  else if (/OPR|Opera/i.test(ua)) browser = 'Opera';
-
-  return { os, browser, isMobile };
 }
 
 export const ConnectionLogsSettingsTab: React.FC = () => {
@@ -128,12 +115,10 @@ export const ConnectionLogsSettingsTab: React.FC = () => {
     }
   }, [statusFilter, searchTerm, page, toast]);
 
-  // Initial and param change fetch
   useEffect(() => {
     fetchLogs(false);
   }, [fetchLogs]);
 
-  // Periodic polling for real-time monitoring
   useEffect(() => {
     if (autoRefresh) {
       timerRef.current = setInterval(() => {
@@ -176,161 +161,115 @@ export const ConnectionLogsSettingsTab: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div className="flex flex-col gap-5">
       {/* Tab Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 style={{ fontSize: '18px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+          <h2 className="m-0 text-lg font-bold text-foreground">
             Lịch sử kết nối
           </h2>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer', color: 'var(--text-secondary)' }}>
-            <input 
-              type="checkbox" 
-              checked={autoRefresh} 
-              onChange={(e) => setAutoRefresh(e.target.checked)} 
-              style={{ accentColor: 'var(--accent-blue, #2563eb)' }}
+        <div className="flex items-center gap-3">
+          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={autoRefresh}
+              onChange={(e) => setAutoRefresh(e.target.checked)}
+              className="h-4 w-4 accent-primary"
             />
             Tự động làm mới (10s)
           </label>
 
-          <button
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={() => fetchLogs(false)}
             disabled={loading}
-            className="btn btn-secondary"
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', padding: '6px 14px' }}
+            className="gap-1.5"
             title="Làm mới dữ liệu"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             Làm mới
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Metric Cards Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {/* Card 1: Connected */}
-        <div 
+        <Card
           onClick={() => handleStatusCardClick('CONNECTED')}
-          style={{
-            cursor: 'pointer',
-            padding: '16px 20px',
-            backgroundColor: statusFilter === 'CONNECTED' || statusFilter === 'ALL' ? '#f0fdfa' : 'var(--bg-primary, #ffffff)',
-            borderRadius: '10px',
-            border: statusFilter === 'CONNECTED' || statusFilter === 'ALL' ? '1.5px solid #38bdf8' : '1px solid var(--border-color, #e2e8f0)',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            transition: 'all 0.2s ease',
-          }}
+          className={`flex cursor-pointer items-start justify-between p-4 transition-all ${
+            statusFilter === 'CONNECTED' || statusFilter === 'ALL'
+              ? 'border-primary/60 bg-primary/5 ring-1 ring-primary/20'
+              : 'hover:border-primary/30'
+          }`}
         >
           <div>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary, #64748b)', marginBottom: '8px', fontWeight: 500 }}>
+            <div className="mb-2 text-xs font-medium text-muted-foreground">
               Đang kết nối
             </div>
-            <div style={{ fontSize: '28px', fontWeight: 700, color: 'var(--text-primary, #1e293b)', lineHeight: 1 }}>
+            <div className="text-2xl font-bold leading-none text-foreground">
               {stats.connected.toLocaleString('vi-VN')}
             </div>
           </div>
-          <div style={{
-            width: '38px',
-            height: '38px',
-            borderRadius: '50%',
-            backgroundColor: '#e6f9f0',
-            color: '#10b981',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <Activity size={20} />
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+            <Activity size={19} />
           </div>
-        </div>
+        </Card>
 
         {/* Card 2: Reconnecting */}
-        <div 
+        <Card
           onClick={() => handleStatusCardClick('RECONNECTING')}
-          style={{
-            cursor: 'pointer',
-            padding: '16px 20px',
-            backgroundColor: statusFilter === 'RECONNECTING' ? '#fffbeb' : 'var(--bg-primary, #ffffff)',
-            borderRadius: '10px',
-            border: statusFilter === 'RECONNECTING' ? '1.5px solid #f59e0b' : '1px solid var(--border-color, #e2e8f0)',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            transition: 'all 0.2s ease',
-          }}
+          className={`flex cursor-pointer items-start justify-between p-4 transition-all ${
+            statusFilter === 'RECONNECTING'
+              ? 'border-amber-500/60 bg-amber-500/10 ring-1 ring-amber-500/20'
+              : 'hover:border-amber-500/30'
+          }`}
         >
           <div>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary, #64748b)', marginBottom: '8px', fontWeight: 500 }}>
+            <div className="mb-2 text-xs font-medium text-muted-foreground">
               Chờ kết nối lại
             </div>
-            <div style={{ fontSize: '28px', fontWeight: 700, color: 'var(--text-primary, #1e293b)', lineHeight: 1 }}>
+            <div className="text-2xl font-bold leading-none text-foreground">
               {stats.reconnecting.toLocaleString('vi-VN')}
             </div>
           </div>
-          <div style={{
-            width: '38px',
-            height: '38px',
-            borderRadius: '50%',
-            backgroundColor: '#fef9c3',
-            color: '#ca8a04',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <Clock size={20} />
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <Clock size={19} />
           </div>
-        </div>
+        </Card>
 
         {/* Card 3: Disconnected */}
-        <div 
+        <Card
           onClick={() => handleStatusCardClick('DISCONNECTED')}
-          style={{
-            cursor: 'pointer',
-            padding: '16px 20px',
-            backgroundColor: statusFilter === 'DISCONNECTED' ? '#f8fafc' : 'var(--bg-primary, #ffffff)',
-            borderRadius: '10px',
-            border: statusFilter === 'DISCONNECTED' ? '1.5px solid #64748b' : '1px solid var(--border-color, #e2e8f0)',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            transition: 'all 0.2s ease',
-          }}
+          className={`flex cursor-pointer items-start justify-between p-4 transition-all ${
+            statusFilter === 'DISCONNECTED'
+              ? 'border-muted-foreground/50 bg-muted/50 ring-1 ring-muted-foreground/20'
+              : 'hover:border-muted-foreground/30'
+          }`}
         >
           <div>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary, #64748b)', marginBottom: '8px', fontWeight: 500 }}>
+            <div className="mb-2 text-xs font-medium text-muted-foreground">
               Đã kết thúc
             </div>
-            <div style={{ fontSize: '28px', fontWeight: 700, color: 'var(--text-primary, #1e293b)', lineHeight: 1 }}>
+            <div className="text-2xl font-bold leading-none text-foreground">
               {stats.disconnected.toLocaleString('vi-VN')}
             </div>
           </div>
-          <div style={{
-            width: '38px',
-            height: '38px',
-            borderRadius: '50%',
-            backgroundColor: 'var(--bg-hover)',
-            color: '#64748b',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <PowerOff size={18} />
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* Filter and Search Bar */}
-      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: '260px' }}>
-          <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted, #94a3b8)' }} />
-          <input
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[240px] flex-1">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
             type="text"
             placeholder="Tìm kiếm..."
             value={searchTerm}
@@ -338,13 +277,13 @@ export const ConnectionLogsSettingsTab: React.FC = () => {
               setSearchTerm(e.target.value);
               setPage(1);
             }}
-            className="input-field"
-            style={{ width: '100%', paddingLeft: '36px', height: '38px', fontSize: '13.5px' }}
+            className="pl-9 pr-8"
           />
           {searchTerm && (
             <button
+              type="button"
               onClick={() => { setSearchTerm(''); setPage(1); }}
-              style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 border-0 bg-transparent p-0.5 text-muted-foreground hover:text-foreground"
             >
               <X size={14} />
             </button>
@@ -357,8 +296,7 @@ export const ConnectionLogsSettingsTab: React.FC = () => {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
-          className="input-field"
-          style={{ width: '180px', height: '38px', fontSize: '13px' }}
+          className={selectClassName}
         >
           <option value="ALL">Tất cả trạng thái</option>
           <option value="CONNECTED">Đang kết nối</option>
@@ -368,220 +306,164 @@ export const ConnectionLogsSettingsTab: React.FC = () => {
       </div>
 
       {/* Main Table */}
-      <div style={{ overflowX: 'auto', border: '1px solid var(--border-color, #e2e8f0)', borderRadius: '8px', backgroundColor: 'var(--bg-primary, #ffffff)' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-          <thead>
-            <tr style={{ backgroundColor: 'var(--bg-table-header, #f8fafc)', borderBottom: '1px solid var(--border-color, #e2e8f0)' }}>
-              <th style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-secondary)' }}>Phiên / Người dùng</th>
-              <th style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-secondary)' }}>Mở EBR lúc</th>
-              <th style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-secondary)' }}>Lần cuối kết nối</th>
-              <th style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-secondary)' }}>Ngắt / Kết thúc lúc</th>
-              <th style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-secondary)' }}>Thời lượng phiên</th>
-              <th style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-secondary)' }}>Trạng thái</th>
-              <th style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-secondary)', textAlign: 'center' }}>Số lần kết nối</th>
-              <th style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-secondary)' }}>Địa chỉ IP</th>
-              <th style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-secondary)' }}>Thiết bị / Trình duyệt</th>
-              <th style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-secondary)', textAlign: 'center' }}>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && logs.length === 0 ? (
-              <tr>
-                <td colSpan={10} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                  <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 10px auto' }} />
-                  <div>Đang tải dữ liệu phiên làm việc...</div>
-                </td>
-              </tr>
-            ) : logs.length === 0 ? (
-              <tr>
-                <td colSpan={10} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                  Không có dữ liệu phiên kết nối.
-                </td>
-              </tr>
-            ) : (
-              logs.map((log) => {
-                const deviceInfo = getDeviceInfo(log.userAgent);
-                const shortId = log.id.length > 8 ? log.id.slice(-6) : log.id;
-                const isOnline = log.status === 'CONNECTED';
-                const isReconnecting = log.status === 'RECONNECTING';
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead>Phiên / Người dùng</TableHead>
+                <TableHead>Mở EBR lúc</TableHead>
+                <TableHead>Lần cuối kết nối</TableHead>
+                <TableHead>Ngắt / Kết thúc lúc</TableHead>
+                <TableHead>Thời lượng phiên</TableHead>
+                <TableHead>Trạng thái</TableHead>
+                <TableHead className="text-center">Số lần kết nối</TableHead>
+                <TableHead>Địa chỉ IP</TableHead>
+                <TableHead>Thiết bị / Trình duyệt</TableHead>
+                <TableHead className="text-center">Thao tác</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading && logs.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={10} className="py-10 text-center text-muted-foreground">
+                    <RefreshCw size={22} className="mx-auto mb-2 animate-spin" />
+                    <div>Đang tải dữ liệu phiên làm việc...</div>
+                  </TableCell>
+                </TableRow>
+              ) : logs.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={10} className="py-10 text-center text-muted-foreground">
+                    Không có dữ liệu phiên kết nối.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                logs.map((log) => {
+                  const shortId = log.id.length > 8 ? log.id.slice(-6) : log.id;
+                  const isOnline = log.status === 'CONNECTED';
+                  const isReconnecting = log.status === 'RECONNECTING';
 
-                return (
-                  <tr 
-                    key={log.id} 
-                    style={{ 
-                      borderBottom: '1px solid var(--border-color, #f1f5f9)',
-                      backgroundColor: isOnline ? 'rgba(16, 185, 129, 0.015)' : 'transparent',
-                    }}
-                  >
-                    {/* Phiên / Người dùng */}
-                    <td style={{ padding: '12px 14px', verticalAlign: 'middle' }}>
-                      <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '13.5px' }}>
-                        {log.userName || 'Chưa định danh'}
-                      </div>
-                      <div style={{ fontSize: '11.5px', color: 'var(--text-muted, #94a3b8)', marginTop: '2px' }}>
-                        #{shortId} - {log.hrmId || 'Không có mã'}
-                      </div>
-                    </td>
+                  return (
+                    <TableRow
+                      key={log.id}
+                      className={isOnline ? 'bg-emerald-500/[0.03]' : undefined}
+                    >
+                      <TableCell>
+                        <div className="text-sm font-semibold text-foreground">
+                          {log.userName || 'Chưa định danh'}
+                        </div>
+                        <div className="mt-0.5 text-[11.5px] text-muted-foreground">
+                          #{shortId} - {log.hrmId || 'Không có mã'}
+                        </div>
+                      </TableCell>
 
-                    {/* Mở phiên lúc */}
-                    <td style={{ padding: '12px 14px', verticalAlign: 'middle', whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>
-                      {formatDateTime(log.connectedAt)}
-                    </td>
+                      <TableCell className="whitespace-nowrap text-xs">
+                        {formatDateTime(log.connectedAt)}
+                      </TableCell>
 
-                    {/* Lần cuối kết nối */}
-                    <td style={{ padding: '12px 14px', verticalAlign: 'middle', whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>
-                      {formatDateTime(log.lastSeenAt)}
-                    </td>
+                      <TableCell className="whitespace-nowrap text-xs">
+                        {formatDateTime(log.lastSeenAt)}
+                      </TableCell>
 
-                    {/* Ngắt / Kết thúc lúc */}
-                    <td style={{ padding: '12px 14px', verticalAlign: 'middle', whiteSpace: 'nowrap', color: log.disconnectedAt ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                      {log.disconnectedAt ? formatDateTime(log.disconnectedAt) : '—'}
-                    </td>
+                      <TableCell className={`whitespace-nowrap text-xs ${log.disconnectedAt ? 'text-foreground' : 'text-muted-foreground'}`}>
+                        {log.disconnectedAt ? formatDateTime(log.disconnectedAt) : '—'}
+                      </TableCell>
 
-                    {/* Thời lượng phiên */}
-                    <td style={{ padding: '12px 14px', verticalAlign: 'middle', whiteSpace: 'nowrap', fontWeight: 500, color: 'var(--text-primary)' }}>
-                      {formatDuration(log.connectedAt, log.disconnectedAt)}
-                    </td>
+                      <TableCell className="whitespace-nowrap text-xs font-medium">
+                        {formatDuration(log.connectedAt, log.disconnectedAt)}
+                      </TableCell>
 
-                    {/* Trạng thái */}
-                    <td style={{ padding: '12px 14px', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
-                      {isOnline ? (
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '4px 10px',
-                          borderRadius: '20px',
-                          fontSize: '12.5px',
-                          fontWeight: 500,
-                          backgroundColor: '#e6f9f0',
-                          color: '#059669',
-                        }}>
-                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10b981' }}></span>
-                          Đang kết nối
-                        </span>
-                      ) : isReconnecting ? (
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '4px 10px',
-                          borderRadius: '20px',
-                          fontSize: '12.5px',
-                          fontWeight: 500,
-                          backgroundColor: '#fef3c7',
-                          color: '#d97706',
-                        }}>
-                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#f59e0b' }}></span>
-                          Chờ kết nối lại
-                        </span>
-                      ) : (
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '4px 10px',
-                          borderRadius: '20px',
-                          fontSize: '12.5px',
-                          fontWeight: 500,
-                          backgroundColor: 'var(--bg-hover)',
-                          color: '#64748b',
-                        }}>
-                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#94a3b8' }}></span>
-                          Đã kết thúc
-                        </span>
-                      )}
-                    </td>
+                      <TableCell className="whitespace-nowrap">
+                        {isOnline ? (
+                          <Badge variant="outline" className="gap-1.5 border-emerald-300 bg-emerald-500/10 text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            Đang kết nối
+                          </Badge>
+                        ) : isReconnecting ? (
+                          <Badge variant="outline" className="gap-1.5 border-amber-300 bg-amber-500/10 text-amber-700 dark:border-amber-800 dark:text-amber-400">
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                            Chờ kết nối lại
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary" className="gap-1.5 text-muted-foreground">
+                            <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
+                            Đã kết thúc
+                          </Badge>
+                        )}
+                      </TableCell>
 
-                    {/* Số lần kết nối */}
-                    <td style={{ padding: '12px 14px', verticalAlign: 'middle', textAlign: 'center', color: 'var(--text-primary)' }}>
-                      {log.reconnectCount || 1}
-                    </td>
+                      <TableCell className="text-center text-xs">
+                        {log.reconnectCount || 1}
+                      </TableCell>
 
-                    {/* Địa chỉ IP */}
-                    <td style={{ padding: '12px 14px', verticalAlign: 'middle', whiteSpace: 'nowrap', fontSize: '13px', color: 'var(--text-primary)' }}>
-                      {log.ipAddress || '—'}
-                    </td>
+                      <TableCell className="whitespace-nowrap text-xs">
+                        {log.ipAddress || '—'}
+                      </TableCell>
 
-                    {/* Thiết bị / Trình duyệt */}
-                    <td style={{ padding: '12px 14px', verticalAlign: 'middle', maxWidth: '300px' }}>
-                      <div 
-                        title={log.userAgent || 'Không có thông tin'}
-                        style={{
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          fontSize: '12.5px',
-                          color: 'var(--text-secondary)',
-                          cursor: 'default',
-                        }}
-                      >
-                        {log.userAgent || '—'}
-                      </div>
-                    </td>
-
-                    {/* Thao tác */}
-                    <td style={{ padding: '12px 14px', verticalAlign: 'middle', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                      {isOnline && can('settings:users') ? (
-                        <button
-                          onClick={() => handleForceDisconnect(log)}
-                          disabled={disconnectingId === log.id}
-                          className="btn btn-sm btn-outline-danger"
-                          style={{
-                            padding: '4px 8px',
-                            fontSize: '11.5px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            color: '#dc2626',
-                            border: '1px solid rgba(220, 38, 38, 0.3)',
-                            borderRadius: '6px',
-                            background: 'transparent',
-                            cursor: 'pointer',
-                          }}
-                          title="Buộc ngắt kết nối phiên này"
+                      <TableCell className="max-w-[280px]">
+                        <div
+                          title={log.userAgent || 'Không có thông tin'}
+                          className="truncate text-xs text-muted-foreground"
                         >
-                          <PowerOff size={12} />
-                          Ngắt kết nối
-                        </button>
-                      ) : (
-                        <span style={{ color: 'var(--text-muted)' }}>—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                          {log.userAgent || '—'}
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="whitespace-nowrap text-center">
+                        {isOnline && can('settings:users') ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleForceDisconnect(log)}
+                            disabled={disconnectingId === log.id}
+                            className="h-7 gap-1 border-destructive/40 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            title="Buộc ngắt kết nối phiên này"
+                          >
+                            <PowerOff size={12} />
+                            Ngắt kết nối
+                          </Button>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
 
       {/* Pagination Footer */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: 'var(--text-secondary)' }}>
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
         <div>
-          Tổng: <strong>{totalCount.toLocaleString('vi-VN')}</strong> phiên
+          Tổng: <strong className="text-foreground">{totalCount.toLocaleString('vi-VN')}</strong> phiên
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1 || loading}
-            className="btn btn-secondary"
-            style={{ padding: '4px 12px', fontSize: '12.5px' }}
           >
             &lt; Trước
-          </button>
+          </Button>
           <span>
-            Trang <strong>{page}</strong> / {totalPages || 1}
+            Trang <strong className="text-foreground">{page}</strong> / {totalPages || 1}
           </span>
-          <button
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages || loading}
-            className="btn btn-secondary"
-            style={{ padding: '4px 12px', fontSize: '12.5px' }}
           >
             Sau &gt;
-          </button>
+          </Button>
         </div>
       </div>
     </div>
