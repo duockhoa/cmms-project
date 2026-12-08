@@ -121,7 +121,7 @@ export const UtilityOverviewTab: React.FC<UtilityTabProps> = ({ model }) => {
                       type="button"
                       size="sm"
                       onClick={() => handleQuickToggleStatus(sys, 'RUNNING')}
-                      className="h-7 w-full gap-1.5 bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"
+                      className="h-7 w-full gap-1.5 text-xs font-bold"
                       title="Bật máy"
                     >
                       <Play size={10} fill="currentColor" /> BẬT MÁY
@@ -130,8 +130,9 @@ export const UtilityOverviewTab: React.FC<UtilityTabProps> = ({ model }) => {
                     <Button
                       type="button"
                       size="sm"
+                      variant="outline"
                       onClick={() => handleQuickToggleStatus(sys, 'OFF')}
-                      className="h-7 w-full gap-1.5 bg-primary text-xs font-bold text-primary-foreground hover:bg-primary/90"
+                      className="h-7 w-full gap-1.5 border-destructive/40 bg-destructive/10 text-xs font-bold text-destructive hover:bg-destructive hover:text-destructive-foreground"
                       title="Tắt máy"
                     >
                       <Square size={9} fill="currentColor" /> TẮT MÁY
