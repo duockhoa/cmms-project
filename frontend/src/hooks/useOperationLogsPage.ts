@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { useRealtimeSync } from './useRealtimeSync';
+import { useToast } from '../components/common/Toast';
 
 export function useOperationLogsPage() {
   const [equipmentList, setEquipmentList] = useState<any[]>([]);
@@ -16,6 +17,7 @@ export function useOperationLogsPage() {
   const [selectedLocation, setSelectedLocation] = useState('ALL');
 
   const navigate = useNavigate();
+  const toast = useToast();
 
   const selectedEquipment = useMemo(
     () => equipmentList.find((eq) => eq.id === selectedEqId),
@@ -128,11 +130,14 @@ export function useOperationLogsPage() {
                 state: { verifiedByQr: true, scannedAt: new Date().toISOString() },
               });
             } else {
-              alert(`Không tìm thấy thiết bị với mã QR: "${rawText}". Vui lòng kiểm tra lại tem QR trên máy.`);
+              toast.error(
+                'Không tìm thấy thiết bị',
+                `Không tìm thấy thiết bị với mã QR: "${rawText}". Vui lòng kiểm tra lại tem QR trên máy.`,
+              );
             }
           } catch (err: any) {
             console.error('Lỗi xử lý QR:', err);
-            alert('Lỗi khi xử lý mã QR.');
+            toast.error('Lỗi quét QR', 'Lỗi khi xử lý mã QR.');
           }
         },
         () => {}

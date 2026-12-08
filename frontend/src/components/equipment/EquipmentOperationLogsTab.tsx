@@ -3,6 +3,7 @@ import { api } from '../../services/api';
 import { RefreshCw, Clock, CheckCircle2, AlertTriangle, Search, Camera, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from '../common/Modal';
+import { useToast } from '../common/Toast';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -39,6 +40,7 @@ interface GroupedLogSession {
 }
 
 export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps> = ({ equipmentId }) => {
+  const toast = useToast();
   const [logs, setLogs] = useState<any[]>([]);
   const [parameters, setParameters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,7 +74,7 @@ export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps>
     e.preventDefault();
     if (!voidTargetSession) return;
     if (!voidReason.trim() || voidReason.trim().length < 3) {
-      alert('Vui lòng nhập lý do hủy kết quả sai (tối thiểu 3 ký tự).');
+      toast.warning('Thiếu lý do', 'Vui lòng nhập lý do hủy kết quả sai (tối thiểu 3 ký tự).');
       return;
     }
 
@@ -84,10 +86,11 @@ export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps>
         reason: voidReason.trim(),
       });
       await fetchData();
+      toast.success('Đã đánh dấu hủy', 'Đã hủy phiên ghi nhận sổ vận hành.');
       setVoidTargetSession(null);
       setVoidReason('');
     } catch (error: any) {
-      alert(error.message || 'Lỗi khi đánh dấu hủy kết quả.');
+      toast.error('Lỗi', error.message || 'Lỗi khi đánh dấu hủy kết quả.');
     } finally {
       setVoidSubmitting(false);
     }
