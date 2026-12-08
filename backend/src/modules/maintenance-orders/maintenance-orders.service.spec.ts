@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { MaintenanceOrdersService } from './maintenance-orders.service';
 
 describe('MaintenanceOrdersService', () => {
@@ -52,6 +52,12 @@ describe('MaintenanceOrdersService', () => {
         }),
       },
       workflowHistory: { findMany: jest.fn().mockResolvedValue([]) },
+      maintenanceWorkSession: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      maintenanceExecutionLog: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       $transaction: jest.fn().mockImplementation((fn: any) => fn(mockTx)),
     };
 
@@ -128,5 +134,30 @@ describe('MaintenanceOrdersService', () => {
       }),
     );
     expect(equipmentStatusService.calculateAndSetStatus).toHaveBeenCalledWith('eq-1');
+  });
+
+  it('blocks submitHandover() when there is no completed work session or work log', async () => {
+    const { service } = createMockService();
+
+    await expect(
+      service.submitHandover(
+        'mo-1',
+        { expectedVersion: 1, workDone: 'Bàn giao khi chưa làm' },
+        { id: 'tech-1', role: 'TECHNICIAN' },
+      ),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('blocks submitHandover() when an active IN_PROGRESS session is not closed', async () => {
+    const { service, prisma } = createMockService();
+    prisma.maintenanceWorkSession.findFirst.mockResolvedValueOnce({ id: 'sess-open' });
+
+    await expect(
+      service.submitHandover(
+        'mo-1',
+        { expectedVersion: 1, workDone: 'Bàn giao khi đang mở ca' },
+        { id: 'tech-1', role: 'TECHNICIAN' },
+      ),
+    ).rejects.toThrow(BadRequestException);
   });
 });
