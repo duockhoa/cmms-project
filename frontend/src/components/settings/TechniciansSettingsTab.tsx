@@ -151,7 +151,9 @@ export const TechniciansSettingsTab: React.FC = () => {
 
       {/* Filter bar */}
       <FilterBar className="mb-4" onReset={() => { setSearch(''); setStatusFilter('ALL'); setActiveFilter('ALL'); }}>
-        <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên, email, chuyên môn..." width="100%" />
+        <div className="w-full sm:w-[260px]">
+          <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên, email, chuyên môn..." />
+        </div>
 
         <select
           className="form-select"

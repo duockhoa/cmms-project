@@ -60,8 +60,8 @@ export const SearchInput: React.FC<SearchInputProps> = ({
 
   return (
     <div
-      className={cn('search-input-wrapper relative inline-flex items-center min-w-[200px]', className)}
-      style={{ width: width || '280px' }}
+      className={cn('search-input-wrapper relative flex w-full max-w-full min-w-0 items-center', className)}
+      style={width ? { width } : undefined}
     >
       <Search size={15} className="pointer-events-none absolute left-3 text-muted-foreground" />
       <Input
