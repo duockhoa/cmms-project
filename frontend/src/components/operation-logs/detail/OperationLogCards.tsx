@@ -1,270 +1,205 @@
 import React from 'react';
 import { Camera, CheckCircle2, FileText, User, XCircle } from 'lucide-react';
+import { Button } from '../../ui/button';
+import { Badge } from '../../ui/badge';
+import { cn } from '@/lib/utils';
 
 export const OperationLogCards: React.FC<any> = ({
   displayParameters, equipmentId, expandedSessions, filteredSessions, navigate,
   setVoidReason, setVoidTargetSession, toggleSessionExpand,
 }) => (
-          <div className="op-mobile-feed">
-            {filteredSessions.map((session, idx) => {
-              const hasOutlier = session.outlierCount > 0;
-              const dateObj = new Date(session.recordedAt);
-              const timeFormatted = dateObj.toLocaleTimeString('vi-VN', {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-              });
-              const dayFormatted = dateObj.toLocaleDateString('vi-VN');
+  <div className="op-mobile-feed">
+    {filteredSessions.map((session: any, idx: number) => {
+      const hasOutlier = session.outlierCount > 0;
+      const dateObj = new Date(session.recordedAt);
+      const timeFormatted = dateObj.toLocaleTimeString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      const dayFormatted = dateObj.toLocaleDateString('vi-VN');
 
-              // For multi-parameter cards: Prioritize outliers first, then normal params
-              const availableParams = displayParameters.filter((p) => session.paramValues[p.id]);
-              const outlierList = availableParams.filter((p) => session.paramValues[p.id]?.isOutlier);
-              const normalList = availableParams.filter((p) => !session.paramValues[p.id]?.isOutlier);
-              const sortedParams = [...outlierList, ...normalList];
+      // Prioritize outliers first, then normal params
+      const availableParams = displayParameters.filter((p: any) => session.paramValues[p.id]);
+      const outlierList = availableParams.filter((p: any) => session.paramValues[p.id]?.isOutlier);
+      const normalList = availableParams.filter((p: any) => !session.paramValues[p.id]?.isOutlier);
+      const sortedParams = [...outlierList, ...normalList];
 
-              const isExpanded = expandedSessions[session.key];
-              const displayList = (isExpanded || sortedParams.length <= 6)
-                ? sortedParams
-                : sortedParams.slice(0, 6);
+      const isExpanded = expandedSessions[session.key];
+      const displayList = (isExpanded || sortedParams.length <= 6)
+        ? sortedParams
+        : sortedParams.slice(0, 6);
 
+      return (
+        <div
+          key={session.key}
+          className={cn(
+            'op-session-card',
+            session.isVoided ? 'is-voided' : hasOutlier ? 'has-outlier' : '',
+          )}
+        >
+          <div className="op-session-card-header">
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-muted-foreground">#{idx + 1}</span>
+                <span
+                  className={cn(
+                    'text-[13px] font-extrabold',
+                    session.isVoided ? 'text-muted-foreground' : 'text-foreground',
+                  )}
+                >
+                  {timeFormatted}
+                </span>
+                <span className="text-[11.5px] text-muted-foreground">{dayFormatted}</span>
+              </div>
+              <div className="mt-0.5 flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                <User className="h-[11px] w-[11px]" /> {session.recordedByName}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {session.isVoided ? (
+                <Badge variant="secondary" className="text-[11px] font-bold">
+                  🚫 Đã hủy (Sai số liệu)
+                </Badge>
+              ) : hasOutlier ? (
+                <Badge variant="destructive" className="text-[11px] font-bold">
+                  ⚠️ {session.outlierCount} lệch chuẩn
+                </Badge>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400"
+                >
+                  <CheckCircle2 className="h-[11px] w-[11px]" /> Đạt chuẩn
+                </Badge>
+              )}
+
+              {session.isVoided ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate(`/equipment/${equipmentId}/operation-log-form`)}
+                  className="h-6 gap-1 border-primary/40 bg-primary/5 px-2 text-[11px] font-semibold text-primary hover:bg-primary/10"
+                  title="Quét QR tại máy để ghi nhận lại số liệu chuẩn xác thay thế"
+                >
+                  <Camera className="h-3 w-3" /> + Nhập lại đúng
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setVoidTargetSession(session);
+                    setVoidReason('');
+                  }}
+                  className="h-6 gap-1 border-rose-500/40 bg-rose-500/5 px-2 text-[11px] font-semibold text-rose-600 hover:bg-rose-500/10 hover:text-rose-600 dark:text-rose-400"
+                  title="Đánh dấu hủy kết quả sai (dữ liệu được giữ nguyên và lưu vết lý do trong nhật ký kiểm toán)"
+                >
+                  <XCircle className="h-3 w-3" /> Báo sai / Hủy
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Parameter Values Grid */}
+          <div className="op-session-param-grid">
+            {displayList.map((p: any) => {
+              const valObj = session.paramValues[p.id];
+              if (!valObj) return null;
+              const isItemVoided = session.isVoided || valObj.isVoided;
               return (
                 <div
-                  key={session.key}
-                  className={`op-session-card ${session.isVoided ? 'is-voided' : hasOutlier ? 'has-outlier' : ''}`}
+                  key={p.id}
+                  className={cn(
+                    'op-param-box',
+                    isItemVoided ? 'voided' : valObj.isOutlier ? 'outlier' : '',
+                  )}
                 >
-                  <div className="op-session-card-header">
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 700 }}>#{idx + 1}</span>
-                        <span style={{ fontWeight: 800, fontSize: '13px', color: session.isVoided ? '#64748b' : '#0f172a' }}>
-                          {timeFormatted}
-                        </span>
-                        <span style={{ fontSize: '11.5px', color: '#64748b' }}>
-                          {dayFormatted}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '11.5px', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
-                        <User size={11} /> {session.recordedByName}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                      {session.isVoided ? (
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                            padding: '3px 8px',
-                            borderRadius: '10px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            backgroundColor: '#f1f5f9',
-                            color: '#64748b',
-                            border: '1px solid #cbd5e1',
-                          }}
-                        >
-                          🚫 Đã hủy (Sai số liệu)
-                        </span>
-                      ) : hasOutlier ? (
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                            padding: '3px 8px',
-                            borderRadius: '10px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            backgroundColor: '#fee2e2',
-                            color: '#dc2626',
-                            border: '1px solid #fca5a5',
-                          }}
-                        >
-                          ⚠️ {session.outlierCount} lệch chuẩn
-                        </span>
-                      ) : (
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                            padding: '3px 8px',
-                            borderRadius: '10px',
-                            fontSize: '11px',
-                            fontWeight: 600,
-                            backgroundColor: '#dcfce7',
-                            color: '#16a34a',
-                            border: '1px solid #86efac',
-                          }}
-                        >
-                          <CheckCircle2 size={11} /> Đạt chuẩn
-                        </span>
-                      )}
-
-                      {/* Action buttons: Báo sai / Hủy or Nhập lại */}
-                      {session.isVoided ? (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => navigate(`/equipment/${equipmentId}/operation-log-form`)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '3px 8px',
-                            fontSize: '11px',
-                            borderRadius: '6px',
-                            backgroundColor: '#eff6ff',
-                            color: '#2563eb',
-                            border: '1px solid #bfdbfe',
-                            cursor: 'pointer',
-                            fontWeight: 600,
-                          }}
-                          title="Quét QR tại máy để ghi nhận lại số liệu chuẩn xác thay thế"
-                        >
-                          <Camera size={12} /> + Nhập lại đúng
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => {
-                            setVoidTargetSession(session);
-                            setVoidReason('');
-                          }}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '3px 8px',
-                            fontSize: '11px',
-                            borderRadius: '6px',
-                            backgroundColor: '#fff1f2',
-                            color: '#e11d48',
-                            border: '1px solid #fecdd3',
-                            cursor: 'pointer',
-                            fontWeight: 600,
-                          }}
-                          title="Đánh dấu hủy kết quả sai (dữ liệu được giữ nguyên và lưu vết lý do trong nhật ký kiểm toán)"
-                        >
-                          <XCircle size={12} /> Báo sai / Hủy
-                        </button>
-                      )}
-                    </div>
+                  <div className="truncate text-[11px] font-semibold text-muted-foreground">
+                    {p.name}
                   </div>
-
-                  {/* Parameter Values Grid */}
-                  <div className="op-session-param-grid">
-                    {displayList.map((p) => {
-                      const valObj = session.paramValues[p.id];
-                      if (!valObj) return null;
-                      const isItemVoided = session.isVoided || valObj.isVoided;
-                      return (
-                        <div
-                          key={p.id}
-                          className={`op-param-box ${isItemVoided ? 'voided' : valObj.isOutlier ? 'outlier' : ''}`}
-                        >
-                          <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {p.name}
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', marginTop: '2px' }}>
-                            <span
-                              style={{
-                                fontSize: '15px',
-                                fontWeight: 800,
-                                textDecoration: isItemVoided ? 'line-through' : 'none',
-                                color: isItemVoided
-                                  ? '#94a3b8'
-                                  : valObj.isOutlier
-                                  ? '#dc2626'
-                                  : '#0f172a',
-                              }}
-                            >
-                              {valObj.value}
-                            </span>
-                            <span style={{ fontSize: '11px', color: '#64748b' }}>
-                              {p.unit || ''}
-                            </span>
-                          </div>
-                          <div style={{ fontSize: '10px', color: isItemVoided ? '#94a3b8' : valObj.isOutlier ? '#b91c1c' : '#64748b', marginTop: '1px' }}>
-                            {p.minSpec !== null && p.maxSpec !== null
-                              ? `[${p.minSpec}~${p.maxSpec}]`
-                              : p.minSpec !== null
-                              ? `[≥${p.minSpec}]`
-                              : p.maxSpec !== null
-                              ? `[≤${p.maxSpec}]`
-                              : 'Chuẩn'}
-                          </div>
-                        </div>
-                      );
-                    })}
+                  <div className="mt-0.5 flex items-baseline gap-1">
+                    <span
+                      className={cn(
+                        'text-[15px] font-extrabold',
+                        isItemVoided
+                          ? 'text-muted-foreground line-through'
+                          : valObj.isOutlier
+                          ? 'text-destructive'
+                          : 'text-foreground',
+                      )}
+                    >
+                      {valObj.value}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">{p.unit || ''}</span>
                   </div>
-
-                  {/* Audit Trail Banner for Voided Session */}
-                  {session.isVoided && (
-                    <div
-                      style={{
-                        padding: '8px 10px',
-                        borderRadius: '6px',
-                        backgroundColor: '#fff1f2',
-                        border: '1px solid #fecdd3',
-                        fontSize: '11.5px',
-                        color: '#9f1239',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '2px',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 700 }}>
-                        <XCircle size={13} />
-                        <span>Kết quả đã đánh dấu hủy:</span>
-                      </div>
-                      <div style={{ marginTop: '2px' }}>
-                        <strong>Lý do ghi sai:</strong> {session.voidReason || 'Kỹ thuật viên báo sai số liệu'}
-                      </div>
-                      <div style={{ fontSize: '11px', color: '#be123c', marginTop: '1px' }}>
-                        Hủy bởi: <strong>{session.voidedByName || 'Kỹ thuật viên'}</strong> • Lúc: {session.voidedAt ? new Date(session.voidedAt).toLocaleString('vi-VN') : 'Mới đây'}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Expand/Collapse Button for sessions with > 6 parameters */}
-                  {sortedParams.length > 6 && (
-                    <button
-                      type="button"
-                      onClick={() => toggleSessionExpand(session.key)}
-                      style={{
-                        padding: '5px 8px',
-                        fontSize: '11px',
-                        color: '#2563eb',
-                        backgroundColor: '#eff6ff',
-                        border: '1px dashed #bfdbfe',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '4px',
-                        fontWeight: 600,
-                        marginTop: '2px',
-                      }}
-                    >
-                      {isExpanded
-                        ? '▲ Thu gọn thông số'
-                        : `▼ Xem thêm ${sortedParams.length - 6} thông số khác (tổng ${sortedParams.length})`}
-                    </button>
-                  )}
-
-                  {/* Notes if any */}
-                  {session.notes && (
-                    <div style={{ fontSize: '11.5px', color: '#475569', backgroundColor: '#f8fafc', padding: '6px 8px', borderRadius: '4px', display: 'flex', alignItems: 'flex-start', gap: '4px' }}>
-                      <FileText size={12} style={{ marginTop: '2px', flexShrink: 0, color: '#64748b' }} />
-                      <span>{session.notes}</span>
-                    </div>
-                  )}
+                  <div
+                    className={cn(
+                      'mt-0.5 text-[10px]',
+                      isItemVoided
+                        ? 'text-muted-foreground'
+                        : valObj.isOutlier
+                        ? 'text-destructive'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {p.minSpec !== null && p.maxSpec !== null
+                      ? `[${p.minSpec}~${p.maxSpec}]`
+                      : p.minSpec !== null
+                      ? `[≥${p.minSpec}]`
+                      : p.maxSpec !== null
+                      ? `[≤${p.maxSpec}]`
+                      : 'Chuẩn'}
+                  </div>
                 </div>
               );
             })}
           </div>
+
+          {/* Audit Trail Banner for Voided Session */}
+          {session.isVoided && (
+            <div className="flex flex-col gap-0.5 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-[11.5px] text-rose-700 dark:text-rose-300">
+              <div className="flex items-center gap-1.5 font-bold">
+                <XCircle className="h-[13px] w-[13px]" />
+                <span>Kết quả đã đánh dấu hủy:</span>
+              </div>
+              <div className="mt-0.5">
+                <strong>Lý do ghi sai:</strong> {session.voidReason || 'Kỹ thuật viên báo sai số liệu'}
+              </div>
+              <div className="text-[11px] opacity-90">
+                Hủy bởi: <strong>{session.voidedByName || 'Kỹ thuật viên'}</strong> • Lúc:{' '}
+                {session.voidedAt ? new Date(session.voidedAt).toLocaleString('vi-VN') : 'Mới đây'}
+              </div>
+            </div>
+          )}
+
+          {/* Expand/Collapse Button for sessions with > 6 parameters */}
+          {sortedParams.length > 6 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => toggleSessionExpand(session.key)}
+              className="mt-0.5 h-7 w-full border-dashed border-primary/40 bg-primary/5 text-[11px] font-semibold text-primary hover:bg-primary/10"
+            >
+              {isExpanded
+                ? '▲ Thu gọn thông số'
+                : `▼ Xem thêm ${sortedParams.length - 6} thông số khác (tổng ${sortedParams.length})`}
+            </Button>
+          )}
+
+          {/* Notes if any */}
+          {session.notes && (
+            <div className="flex items-start gap-1.5 rounded bg-muted/50 px-2 py-1.5 text-[11.5px] text-muted-foreground">
+              <FileText className="mt-0.5 h-3 w-3 shrink-0" />
+              <span>{session.notes}</span>
+            </div>
+          )}
+        </div>
+      );
+    })}
+  </div>
 );

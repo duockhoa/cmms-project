@@ -3,9 +3,12 @@ import { Modal } from '../common/Modal';
 import { StatusBadge } from '../common/Badge';
 import { api } from '../../services/api';
 import { useToast, useConfirmDialog } from '../common/Toast';
-import { 
-  CheckCircle2, Clock, User, Phone, Building, Calendar, 
-  FileText, MessageSquare, AlertCircle, Upload, X, Loader2, Save, Trash2 
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
+import {
+  User, Phone, Building, Upload, X, Loader2, Save, Trash2,
 } from 'lucide-react';
 
 interface FeedbackDetailModalProps {
@@ -14,6 +17,9 @@ interface FeedbackDetailModalProps {
   onClose: () => void;
   onUpdated: () => void;
 }
+
+const SELECT_CLASS =
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 export const FeedbackDetailModal: React.FC<FeedbackDetailModalProps> = ({
   feedback,
@@ -145,65 +151,64 @@ export const FeedbackDetailModal: React.FC<FeedbackDetailModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Chi tiết Yêu cầu / Báo lỗi [${feedback.code}]`} maxWidth="760px">
-      <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        
+      <form onSubmit={handleSave} className="flex flex-col gap-5">
         {/* Section 1: Overview Info */}
-        <div style={{ backgroundColor: 'var(--bg-secondary)', padding: '16px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+        <div className="rounded-lg border border-border bg-muted/40 p-4">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                <span style={{ fontWeight: 800, fontSize: '15px', color: 'var(--primary)' }}>{feedback.code}</span>
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <span className="text-[15px] font-extrabold text-primary">{feedback.code}</span>
                 <StatusBadge status={feedback.type || 'BUG'} />
                 <StatusBadge status={feedback.status} />
               </div>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>{feedback.title}</h3>
+              <h3 className="m-0 text-base font-bold text-foreground">{feedback.title}</h3>
             </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'right' }}>
+            <div className="text-right text-xs text-muted-foreground">
               <div>Ngày gửi:</div>
-              <strong>{new Date(feedback.createdAt).toLocaleString('vi-VN')}</strong>
+              <strong className="text-foreground">{new Date(feedback.createdAt).toLocaleString('vi-VN')}</strong>
             </div>
           </div>
 
           {/* Description */}
-          <div style={{ backgroundColor: 'var(--bg-card)', padding: '12px', borderRadius: '6px', border: '1px solid var(--border-color)', marginBottom: '12px' }}>
-            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+          <div className="mb-3 rounded-md border border-border bg-card p-3">
+            <div className="mb-1 text-xs font-semibold text-muted-foreground">
               Mô tả chi tiết yêu cầu / Lỗi:
             </div>
-            <div style={{ fontSize: '13.5px', whiteSpace: 'pre-wrap', color: 'var(--text-primary)' }}>
+            <div className="whitespace-pre-wrap text-[13.5px] text-foreground">
               {feedback.description}
             </div>
           </div>
 
           {/* Requester Details */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', fontSize: '12.5px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <User size={14} color="var(--text-muted)" />
-              <span>Người yêu cầu: <strong>{feedback.requesterName}</strong></span>
+          <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-3">
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <User className="h-3.5 w-3.5 shrink-0" />
+              <span>Người yêu cầu: <strong className="text-foreground">{feedback.requesterName}</strong></span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Building size={14} color="var(--text-muted)" />
-              <span>Bộ phận: <strong>{feedback.department || '---'}</strong></span>
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <Building className="h-3.5 w-3.5 shrink-0" />
+              <span>Bộ phận: <strong className="text-foreground">{feedback.department || '---'}</strong></span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Phone size={14} color="var(--text-muted)" />
-              <span>SĐT: <strong>{feedback.phone || '---'}</strong></span>
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <Phone className="h-3.5 w-3.5 shrink-0" />
+              <span>SĐT: <strong className="text-foreground">{feedback.phone || '---'}</strong></span>
             </div>
           </div>
 
           {/* Attachments */}
           {parsedAttachments.length > 0 && (
-            <div style={{ marginTop: '12px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
+            <div className="mt-3">
+              <div className="mb-1.5 text-xs font-semibold text-muted-foreground">
                 Hình ảnh / File lúc báo lỗi:
               </div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <div className="flex flex-wrap gap-2">
                 {parsedAttachments.map((url, idx) => (
                   <img
                     key={idx}
                     src={url}
                     alt={`attachment-${idx}`}
                     onClick={() => setPreviewImage(url)}
-                    style={{ width: '60px', height: '60px', objectFit: 'cover', borderRadius: '6px', border: '1px solid var(--border-color)', cursor: 'pointer' }}
+                    className="h-[60px] w-[60px] cursor-pointer rounded-md border border-border object-cover transition-opacity hover:opacity-85"
                   />
                 ))}
               </div>
@@ -212,19 +217,17 @@ export const FeedbackDetailModal: React.FC<FeedbackDetailModalProps> = ({
         </div>
 
         {/* Section 2: Resolution & Response form */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <h4 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--text-primary)', borderBottom: '1px solid var(--border-color)', paddingBottom: '6px' }}>
+        <div className="flex flex-col gap-3.5">
+          <h4 className="m-0 border-b border-border pb-1.5 text-sm font-bold text-foreground">
             Cập nhật Phản hồi & Tiến độ xử lý
           </h4>
 
           {/* Row 1: Status, Assignee, Expected Date, Actual Date */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-                Trạng thái
-              </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Trạng thái</Label>
               <select
-                className="form-input"
+                className={SELECT_CLASS}
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
               >
@@ -236,51 +239,42 @@ export const FeedbackDetailModal: React.FC<FeedbackDetailModalProps> = ({
               </select>
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-                Người xử lý
-              </label>
-              <input
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Người xử lý</Label>
+              <Input
                 type="text"
-                className="form-input"
                 placeholder="VD: Lê Hoàng Cương"
                 value={handlerName}
                 onChange={(e) => setHandlerName(e.target.value)}
+                className="h-9"
               />
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-                Ngày dự kiến hoàn thành
-              </label>
-              <input
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Ngày dự kiến hoàn thành</Label>
+              <Input
                 type="date"
-                className="form-input"
                 value={expectedCompletionDate}
                 onChange={(e) => setExpectedCompletionDate(e.target.value)}
+                className="h-9"
               />
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-                Ngày thực tế hoàn thành
-              </label>
-              <input
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Ngày thực tế hoàn thành</Label>
+              <Input
                 type="date"
-                className="form-input"
                 value={actualCompletionDate}
                 onChange={(e) => setActualCompletionDate(e.target.value)}
+                className="h-9"
               />
             </div>
           </div>
 
           {/* Row 2: Response */}
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-              Phản hồi lại người yêu cầu
-            </label>
-            <textarea
-              className="form-input"
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Phản hồi lại người yêu cầu</Label>
+            <Textarea
               rows={3}
               placeholder="Nhập nội dung phản hồi, hướng dẫn khắc phục hoặc kế hoạch cập nhật..."
               value={response}
@@ -288,13 +282,10 @@ export const FeedbackDetailModal: React.FC<FeedbackDetailModalProps> = ({
             />
           </div>
 
-          {/* Row 3: Root Cause (if Bug) */}
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-              Nguyên nhân (nếu là lỗi hệ thống)
-            </label>
-            <textarea
-              className="form-input"
+          {/* Row 3: Root Cause */}
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Nguyên nhân (nếu là lỗi hệ thống)</Label>
+            <Textarea
               rows={2}
               placeholder="VD: Xung đột dữ liệu token, lỗi logic frontend, thiếu index DB..."
               value={rootCause}
@@ -303,38 +294,39 @@ export const FeedbackDetailModal: React.FC<FeedbackDetailModalProps> = ({
           </div>
 
           {/* Row 4: Completion Images */}
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
-              Hình ảnh kết quả / Hoàn thành
-            </label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">Hình ảnh kết quả / Hoàn thành</Label>
+            <div className="flex flex-wrap items-center gap-2">
               {completionImages.map((url, idx) => (
-                <div key={idx} style={{ position: 'relative', width: '64px', height: '64px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
-                  <img src={url} alt={`complete-${idx}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div key={idx} className="relative h-16 w-16 overflow-hidden rounded-md border border-border">
+                  <img
+                    src={url}
+                    alt={`complete-${idx}`}
+                    onClick={() => setPreviewImage(url)}
+                    className="h-full w-full cursor-pointer object-cover"
+                  />
                   <button
                     type="button"
                     onClick={() => handleRemoveCompletionImage(idx)}
-                    style={{
-                      position: 'absolute', top: 2, right: 2, background: 'rgba(0,0,0,0.6)', color: '#fff',
-                      border: 'none', borderRadius: '50%', width: '18px', height: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0
-                    }}
+                    className="absolute right-0.5 top-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+                    aria-label="Xóa ảnh"
                   >
-                    <X size={12} />
+                    <X className="h-3 w-3" />
                   </button>
                 </div>
               ))}
 
-              <label style={{
-                width: '64px', height: '64px', borderRadius: '6px', border: '1.5px dashed var(--border-color)',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                cursor: uploading ? 'not-allowed' : 'pointer', backgroundColor: 'var(--bg-secondary)', color: 'var(--text-secondary)'
-              }}>
+              <label
+                className={`flex h-16 w-16 flex-col items-center justify-center rounded-md border border-dashed border-border bg-muted/40 text-muted-foreground transition-colors hover:bg-muted ${
+                  uploading ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                }`}
+              >
                 {uploading ? (
-                  <Loader2 size={16} className="animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <>
-                    <Upload size={16} />
-                    <span style={{ fontSize: '9px', marginTop: '2px' }}>Tải ảnh</span>
+                    <Upload className="h-4 w-4" />
+                    <span className="mt-0.5 text-[9px]">Tải ảnh</span>
                   </>
                 )}
                 <input
@@ -342,45 +334,43 @@ export const FeedbackDetailModal: React.FC<FeedbackDetailModalProps> = ({
                   accept="image/*"
                   onChange={handleFileUpload}
                   disabled={uploading}
-                  style={{ display: 'none' }}
+                  className="hidden"
                 />
               </label>
             </div>
           </div>
 
           {/* Row 5: Notes */}
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-              Ghi chú nội bộ
-            </label>
-            <input
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Ghi chú nội bộ</Label>
+            <Input
               type="text"
-              className="form-input"
               placeholder="Ghi chú thêm về quy trình xử lý..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
+              className="h-9"
             />
           </div>
         </div>
 
         {/* Modal Actions */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
-          <button
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <Button
             type="button"
-            className="btn btn-secondary"
+            variant="outline"
             onClick={handleDelete}
-            style={{ color: 'var(--danger)', display: 'flex', alignItems: 'center', gap: '6px' }}
+            className="gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
-            <Trash2 size={14} /> Xóa
-          </button>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>
+            <Trash2 className="h-3.5 w-3.5" /> Xóa
+          </Button>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
               Đóng
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={loading} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              {loading ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+            </Button>
+            <Button type="submit" disabled={loading} className="gap-1.5">
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               Lưu cập nhật
-            </button>
+            </Button>
           </div>
         </div>
       </form>
@@ -389,12 +379,13 @@ export const FeedbackDetailModal: React.FC<FeedbackDetailModalProps> = ({
       {previewImage && (
         <div
           onClick={() => setPreviewImage(null)}
-          style={{
-            position: 'fixed', inset: 0, zIndex: 99999,
-            backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px'
-          }}
+          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 p-5"
         >
-          <img src={previewImage} alt="Preview" style={{ maxWidth: '90vw', maxHeight: '90vh', borderRadius: '8px', objectFit: 'contain' }} />
+          <img
+            src={previewImage}
+            alt="Preview"
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain"
+          />
         </div>
       )}
     </Modal>

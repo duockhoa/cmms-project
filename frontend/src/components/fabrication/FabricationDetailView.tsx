@@ -1295,16 +1295,17 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                   Phiếu gia công đã được <strong>Phân xưởng</strong> nghiệm thu và bàn giao hoàn tất. Thao tác đã khóa.
                 </span>
                 {isAdmin && (
-                  <button
+                  <Button
                     type="button"
-                    className="btn btn-secondary btn-sm"
+                    variant="outline"
+                    size="sm"
                     onClick={handleReopenJob}
                     disabled={saving || deleting}
-                    style={{ marginLeft: '12px', fontSize: '11.5px', color: '#64748b' }}
+                    className="ml-3 h-7 gap-1 text-[11.5px] text-muted-foreground"
                     title="Mở lại phiếu nếu có phát sinh"
                   >
-                    <RotateCcw size={12} style={{ marginRight: '4px' }} /> Mở lại
-                  </button>
+                    <RotateCcw className="h-3 w-3" /> Mở lại
+                  </Button>
                 )}
               </div>
             )}
@@ -1409,20 +1410,9 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                         {allTechNames.map((name, idx) => (
                           <span
                             key={idx}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '3px 9px',
-                              borderRadius: '6px',
-                              backgroundColor: '#f1f5f9',
-                              color: '#1e293b',
-                              border: '1px solid #cbd5e1',
-                              fontSize: '13px',
-                              fontWeight: 600,
-                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2.5 py-0.5 text-[13px] font-semibold text-foreground"
                           >
-                            <User size={13} style={{ color: '#64748b' }} /> {name}
+                            <User className="h-[13px] w-[13px] text-muted-foreground" /> {name}
                           </span>
                         ))}
                       </div>
@@ -1509,19 +1499,20 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               <Package size={18} color="#2563eb" /> Vật tư phôi thô sử dụng thực tế
             </h3>
             {status !== 'CLOSED' && (
-              <button
+              <Button
                 type="button"
-                className="btn btn-secondary btn-sm"
+                variant="outline"
+                size="sm"
                 onClick={handleAddMaterial}
-                style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12.5px' }}
+                className="gap-1 text-xs"
               >
-                <Plus size={14} /> Thêm vật tư
-              </button>
+                <Plus className="h-3.5 w-3.5" /> Thêm vật tư
+              </Button>
             )}
           </div>
 
           {materials.length === 0 ? (
-            <div style={{ padding: '24px', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '8px', color: '#64748b', fontSize: '13px' }}>
+            <div className="rounded-lg bg-muted/50 p-6 text-center text-[13px] text-muted-foreground">
               Chưa ghi nhận vật tư phôi thô sử dụng. Bấm "Thêm vật tư" để kê khai.
             </div>
           ) : (
@@ -1635,25 +1626,26 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               <Camera size={18} color="#2563eb" /> Hình ảnh minh chứng sản phẩm & nghiệm thu ({resultImages.length})
             </h3>
             {status !== 'CLOSED' && (
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
+              <div className="flex items-center gap-2">
+                <Button
                   type="button"
-                  className="btn btn-primary btn-sm"
+                  size="sm"
                   onClick={() => setIsFabProductCameraOpen(true)}
                   disabled={uploadingImage}
-                  style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12.5px' }}
+                  className="gap-1 text-xs"
                 >
-                  <Camera size={14} /> Chụp ảnh trực tiếp
-                </button>
-                <button
+                  <Camera className="h-3.5 w-3.5" /> Chụp ảnh trực tiếp
+                </Button>
+                <Button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  variant="outline"
+                  size="sm"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingImage}
-                  style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12.5px' }}
+                  className="gap-1 text-xs"
                 >
-                  <Upload size={14} /> Tải ảnh lên
-                </button>
+                  <Upload className="h-3.5 w-3.5" /> Tải ảnh lên
+                </Button>
               </div>
             )}
           </div>
@@ -1667,7 +1659,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           />
 
           {resultImages.length === 0 ? (
-            <div style={{ padding: '24px', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '8px', color: '#64748b', fontSize: '13px' }}>
+            <div className="rounded-lg bg-muted/50 p-6 text-center text-[13px] text-muted-foreground">
               Chưa có hình ảnh minh chứng sản phẩm. Dùng nút "Chụp ảnh" hoặc "Tải ảnh lên" để cập nhật.
             </div>
           ) : (
@@ -1752,44 +1744,38 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
             <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <History size={18} color="#2563eb" /> Lịch sử thao tác & Nhật ký tiến trình (Audit Trail)
             </h3>
-            <button
+            <Button
               type="button"
-              className="btn btn-secondary btn-sm"
+              variant="outline"
+              size="icon"
               onClick={() => loadHistory(job.id)}
               disabled={loadingHistory}
               title="Làm mới lịch sử"
+              className="h-8 w-8"
             >
-              <RefreshCw size={13} className={loadingHistory ? 'animate-spin' : ''} />
-            </button>
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingHistory ? 'animate-spin' : ''}`} />
+            </Button>
           </div>
 
           {loadingHistory ? (
-            <div style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>
-              <div style={{ display: 'inline-block', width: '20px', height: '20px', border: '2px solid #e2e8f0', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+            <div className="py-5 text-center text-muted-foreground">
+              <Loader2 className="mx-auto h-5 w-5 animate-spin text-primary" />
             </div>
           ) : history.length === 0 ? (
-            <div style={{ padding: '20px', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '8px', color: '#64748b', fontSize: '13px' }}>
+            <div className="rounded-lg bg-muted/50 p-5 text-center text-[13px] text-muted-foreground">
               Chưa có bản ghi lịch sử thao tác nào.
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="flex flex-col gap-3">
               {history.map((hItem) => {
                 const bStyle = getAuditActionBadge(hItem.action);
                 return (
                   <div
                     key={hItem.id}
-                    style={{
-                      padding: '12px 16px',
-                      borderRadius: '8px',
-                      border: '1px solid #e2e8f0',
-                      backgroundColor: '#ffffff',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '6px',
-                    }}
+                    className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-4 py-3"
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-2">
                         <span
                           style={{
                             fontSize: '11px',
@@ -1803,11 +1789,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                         >
                           {bStyle.text}
                         </span>
-                        <strong style={{ fontSize: '13px', color: '#1e293b' }}>
+                        <strong className="text-[13px] text-foreground">
                           {hItem.actedBy?.name || hItem.performedBy?.name || 'Hệ thống'}
                         </strong>
                       </div>
-                      <span style={{ fontSize: '11.5px', color: '#64748b' }}>
+                      <span className="text-[11.5px] text-muted-foreground">
                         {formatDateTimeDisplay(hItem.createdAt)}
                       </span>
                     </div>
@@ -1902,41 +1888,27 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                 }}
               />
 
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
                   type="button"
-                  className="btn btn-outline"
+                  variant="outline"
                   onClick={() => setIsProgressCameraOpen(true)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    borderColor: '#2563eb',
-                    color: '#2563eb',
-                    fontWeight: 600,
-                    backgroundColor: '#eff6ff',
-                    padding: '8px 16px',
-                  }}
+                  className="gap-2 border-primary/50 bg-primary/5 font-semibold text-primary hover:bg-primary/10"
                 >
-                  <Camera size={17} /> Chụp ảnh trực tiếp
-                </button>
+                  <Camera className="h-4 w-4" /> Chụp ảnh trực tiếp
+                </Button>
 
-                <button
+                <Button
                   type="button"
-                  className="btn btn-secondary"
+                  variant="outline"
                   onClick={() => modalFileInputRef.current?.click()}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '8px 16px',
-                  }}
+                  className="gap-2"
                 >
-                  <Upload size={16} /> Chọn ảnh từ máy
-                </button>
+                  <Upload className="h-4 w-4" /> Chọn ảnh từ máy
+                </Button>
 
                 {progressPhotos.length > 0 && (
-                  <span style={{ fontSize: '12.5px', color: '#10b981', fontWeight: 600 }}>
+                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                     Đã có {progressPhotos.length} ảnh đính kèm
                   </span>
                 )}
@@ -1995,11 +1967,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               )}
             </div>
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsLogProgressModalOpen(false)}>Hủy</button>
-              <button type="submit" className="btn btn-primary" disabled={saving || !progressContent.trim()}>
-                {saving ? <Loader2 className="animate-spin" size={14} /> : mySession ? 'Lưu & Chốt ca' : 'Lưu'}
-              </button>
+            <div className="mt-1 flex justify-end gap-2 border-t border-border pt-3.5">
+              <Button type="button" variant="outline" onClick={() => setIsLogProgressModalOpen(false)}>Hủy</Button>
+              <Button type="submit" disabled={saving || !progressContent.trim()}>
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : mySession ? 'Lưu & Chốt ca' : 'Lưu'}
+              </Button>
             </div>
           </form>
         </Modal>
@@ -2043,18 +2015,13 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             </div>
 
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', width: '100%' }}>
-              <button type="button" className="btn btn-secondary" onClick={closeWebcam}>
+            <div className="flex w-full justify-center gap-3">
+              <Button type="button" variant="outline" onClick={closeWebcam}>
                 Đóng
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleCaptureWebcam}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 24px', fontWeight: 700 }}
-              >
-                <Camera size={18} /> Chụp ngay
-              </button>
+              </Button>
+              <Button type="button" onClick={handleCaptureWebcam} className="gap-2 px-6 font-bold">
+                <Camera className="h-4 w-4" /> Chụp ngay
+              </Button>
             </div>
           </div>
         </Modal>
@@ -2099,11 +2066,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               </div>
             )}
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsPauseModalOpen(false)}>Hủy</button>
-              <button type="submit" className="btn btn-warning" disabled={saving}>
-                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
-              </button>
+            <div className="mt-1 flex justify-end gap-2 border-t border-border pt-3.5">
+              <Button type="button" variant="outline" onClick={() => setIsPauseModalOpen(false)}>Hủy</Button>
+              <Button type="submit" disabled={saving} className="bg-amber-600 text-white hover:bg-amber-700">
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </form>
         </Modal>
@@ -2125,35 +2092,24 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   {([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length > 0 && (
-                    <button
+                    <Button
                       type="button"
-                      className="btn btn-secondary btn-sm"
-                      style={{ padding: '2px 8px', fontSize: '11px' }}
+                      variant="outline"
+                      size="sm"
+                      className="h-6 px-2 text-[11px]"
                       onClick={() => {
                         setNewPrimaryTechId('');
                         setNewSupporterIds([]);
                       }}
                     >
                       Bỏ chọn ({([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length})
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
 
               {/* Selected Badges */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '6px',
-                  minHeight: '36px',
-                  padding: '6px 8px',
-                  backgroundColor: '#ffffff',
-                  borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
-                  marginBottom: '10px',
-                }}
-              >
+              <div className="mb-2.5 flex min-h-[36px] flex-wrap gap-1.5 rounded-md border border-border bg-card px-2 py-1.5">
                 {([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length === 0 ? (
                   <span style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic', alignSelf: 'center' }}>
                     Chưa chọn nhân sự
@@ -2213,19 +2169,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               </div>
 
               {/* Staff check-tags list */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '6px',
-                  maxHeight: '160px',
-                  overflowY: 'auto',
-                  padding: '6px',
-                  backgroundColor: '#f8fafc',
-                  borderRadius: '6px',
-                  border: '1px solid #e2e8f0',
-                }}
-              >
+              <div className="flex max-h-[160px] flex-wrap gap-1.5 overflow-y-auto rounded-md border border-border bg-muted/40 p-1.5">
                 {staffList.map((s) => {
                   const staffId = String(s.id);
                   const isPrimary = staffId === String(newPrimaryTechId);
@@ -2292,15 +2236,14 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             </div>
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsReassignModalOpen(false)}>Hủy</button>
-              <button
+            <div className="mt-1 flex justify-end gap-2 border-t border-border pt-3.5">
+              <Button type="button" variant="outline" onClick={() => setIsReassignModalOpen(false)}>Hủy</Button>
+              <Button
                 type="submit"
-                className="btn btn-primary"
                 disabled={saving || (!newPrimaryTechId && newSupporterIds.length === 0)}
               >
-                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
-              </button>
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </form>
         </Modal>
@@ -2379,23 +2322,23 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             </div>
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsAcceptanceModalOpen(false)}>
+            <div className="mt-1 flex justify-end gap-2 border-t border-border pt-3.5">
+              <Button type="button" variant="outline" onClick={() => setIsAcceptanceModalOpen(false)}>
                 Hủy
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn btn-danger"
+                variant="destructive"
                 onClick={() => {
                   setIsAcceptanceModalOpen(false);
                   setIsRejectModalOpen(true);
                 }}
               >
                 Làm lại
-              </button>
-              <button type="submit" className="btn btn-success" disabled={saving}>
-                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
-              </button>
+              </Button>
+              <Button type="submit" disabled={saving} className="bg-emerald-600 text-white hover:bg-emerald-700">
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </form>
         </Modal>
@@ -2422,11 +2365,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             </div>
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsRejectModalOpen(false)}>Hủy</button>
-              <button type="submit" className="btn btn-danger" disabled={saving || !reworkReason.trim()}>
-                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
-              </button>
+            <div className="mt-1 flex justify-end gap-2 border-t border-border pt-3.5">
+              <Button type="button" variant="outline" onClick={() => setIsRejectModalOpen(false)}>Hủy</Button>
+              <Button type="submit" variant="destructive" disabled={saving || !reworkReason.trim()}>
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </form>
         </Modal>
