@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Camera, Upload, X, Loader2, CheckCircle2, VideoOff } from 'lucide-react';
+import { Camera, Upload, X, Loader2, VideoOff } from 'lucide-react';
 import { Modal } from '../../common/Modal';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 interface StopWorkOrderSessionModalProps {
   isOpen: boolean;
@@ -27,14 +30,12 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
   const [photos, setPhotos] = useState<string[]>([]);
   const [elapsedText, setElapsedText] = useState('');
 
-  // Web Camera Live Stream States
   const [isWebcamActive, setIsWebcamActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Stop camera tracks helper
   const stopWebcamTracks = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -49,10 +50,10 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
 
   useEffect(() => {
     if (isOpen && activeSession?.startedAt) {
-      // Bỏ text mặc định, để trống trường nhập liệu để hiển thị gợi ý chìm (placeholder)
-      const initialTask = (activeSession.taskContent && activeSession.taskContent !== 'Bắt đầu phiên thực hiện bảo trì / sửa chữa')
-        ? activeSession.taskContent
-        : '';
+      const initialTask =
+        activeSession.taskContent && activeSession.taskContent !== 'Bắt đầu phiên thực hiện bảo trì / sửa chữa'
+          ? activeSession.taskContent
+          : '';
       setTaskContent(initialTask);
       setResultNotes('');
       setPhotos([]);
@@ -63,7 +64,7 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
       const now = Date.now();
       const diffMinutes = Math.max(1, Math.round((now - start) / (1000 * 60)));
       const diffHours = (diffMinutes / 60).toFixed(2);
-      setElapsedText(`${diffMinutes} phút (~${diffHours} giờ)`);
+      setElapsedText(`${diffMinutes} phút (~${diffHours}h)`);
     } else {
       stopWebcamTracks();
     }
@@ -73,7 +74,6 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
     };
   }, [isOpen, activeSession]);
 
-  // Khởi động Camera trực tiếp (Webcam)
   const handleStartCamera = async () => {
     setCameraError(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -89,7 +89,6 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
       streamRef.current = stream;
       setIsWebcamActive(true);
 
-      // Timeout nhẹ để đảm bảo thẻ video đã được mount
       setTimeout(() => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -97,7 +96,6 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
         }
       }, 50);
     } catch (err: any) {
-      console.error('Camera access error:', err);
       let errMsg = 'Không thể mở camera. Vui lòng kiểm tra quyền truy cập.';
       if (err.name === 'NotAllowedError') {
         errMsg = 'Bạn đã từ chối cấp quyền camera trên trình duyệt.';
@@ -109,7 +107,6 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
     }
   };
 
-  // Chụp khung hình từ webcam stream
   const handleCaptureFrame = () => {
     if (!videoRef.current) return;
     const video = videoRef.current;
@@ -124,7 +121,6 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
     setPhotos((prev) => [...prev, dataUrl]);
   };
 
-  // Tải file từ máy tính
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -167,13 +163,12 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
       title={`Chốt phiên #${activeSession?.sessionIndex || 1} (${elapsedText})`}
       maxWidth="520px"
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <div className="form-group">
-          <label className="form-label" style={{ fontWeight: 600 }}>Nội dung công việc đã làm *</label>
-          <textarea
-            className="form-input"
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <Label>Nội dung công việc đã làm <span className="text-destructive">*</span></Label>
+          <Textarea
             rows={3}
-            placeholder="Nhập nội dung công việc bạn đã thực hiện trong phiên này..."
+            placeholder="Nhập nội dung công việc đã thực hiện trong phiên này..."
             value={taskContent}
             onChange={(e) => setTaskContent(e.target.value)}
             required
@@ -181,10 +176,9 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
           />
         </div>
 
-        <div className="form-group">
-          <label className="form-label" style={{ fontWeight: 600 }}>Kết quả / Tình trạng máy</label>
-          <textarea
-            className="form-input"
+        <div className="space-y-1.5">
+          <Label>Kết quả / Tình trạng máy</Label>
+          <Textarea
             rows={2}
             placeholder="Kết quả sau xử lý (tùy chọn)..."
             value={resultNotes}
@@ -192,121 +186,87 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
           />
         </div>
 
-        {/* Chụp ảnh / Tải ảnh */}
-        <div className="form-group">
-          <label className="form-label" style={{ fontWeight: 600 }}>Ảnh hiện trường (Tùy chọn)</label>
-
+        <div className="space-y-2">
+          <Label>Ảnh hiện trường (tùy chọn)</Label>
           <input
             type="file"
             accept="image/*"
             multiple
             ref={fileInputRef}
-            style={{ display: 'none' }}
+            className="hidden"
             onChange={handleFileUpload}
           />
 
-          {/* Thanh công cụ mở camera / chọn file */}
           {!isWebcamActive && (
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ flex: 1 }}
-                onClick={handleStartCamera}
-              >
-                <Camera size={15} /> Chụp ảnh
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ flex: 1 }}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload size={15} /> Tải ảnh
-              </button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" variant="outline" className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10" onClick={handleStartCamera}>
+                <Camera className="h-4 w-4" /> Chụp ảnh
+              </Button>
+              <Button type="button" variant="outline" className="gap-1.5" onClick={() => fileInputRef.current?.click()}>
+                <Upload className="h-4 w-4" /> Tải ảnh
+              </Button>
             </div>
           )}
 
           {cameraError && (
-            <div style={{ fontSize: '12px', color: '#b91c1c', backgroundColor: '#fef2f2', padding: '6px 10px', borderRadius: '6px', marginBottom: '8px' }}>
+            <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
               {cameraError}
             </div>
           )}
 
-          {/* Khung ngắm Camera trực tiếp (Live Viewfinder) */}
           {isWebcamActive && (
-            <div style={{ border: '2px solid #2563eb', borderRadius: '8px', padding: '10px', backgroundColor: '#0f172a', marginBottom: '10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', color: '#fff', fontSize: '12px' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
-                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#ef4444', animation: 'pulse 1s infinite' }}></span>
+            <div className="rounded-lg border-2 border-primary bg-slate-950 p-2.5 space-y-2.5">
+              <div className="flex items-center justify-between text-xs text-white">
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
                   Camera trực tiếp
                 </span>
                 <button
                   type="button"
                   onClick={stopWebcamTracks}
-                  style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                  className="inline-flex items-center gap-1 text-slate-400 hover:text-white"
                 >
-                  <VideoOff size={14} /> Tắt camera
+                  <VideoOff className="h-3.5 w-3.5" /> Tắt camera
                 </button>
               </div>
 
-              <div style={{ position: 'relative', width: '100%', height: '220px', borderRadius: '6px', overflow: 'hidden', backgroundColor: '#000' }}>
+              <div className="relative h-52 w-full overflow-hidden rounded-md bg-black">
                 <video
                   ref={videoRef}
                   autoPlay
                   playsInline
                   muted
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  className="h-full w-full object-cover"
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginTop: '10px' }}>
-                <button
+              <div className="flex justify-center gap-2">
+                <Button
                   type="button"
-                  className="btn btn-success btn-sm"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700, padding: '7px 18px', fontSize: '13px' }}
+                  size="sm"
+                  className="bg-emerald-600 text-white hover:bg-emerald-700 gap-1.5"
                   onClick={handleCaptureFrame}
                 >
-                  <Camera size={16} /> Bấm chụp ảnh ({photos.length} đã chụp)
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={stopWebcamTracks}
-                >
+                  <Camera className="h-4 w-4" /> Chụp ({photos.length})
+                </Button>
+                <Button type="button" size="sm" variant="secondary" onClick={stopWebcamTracks}>
                   Xong
-                </button>
+                </Button>
               </div>
             </div>
           )}
 
-          {/* Danh sách ảnh đã chụp/chọn */}
           {photos.length > 0 && (
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
+            <div className="flex flex-wrap gap-2 pt-1">
               {photos.map((p, idx) => (
-                <div key={idx} style={{ position: 'relative', width: '64px', height: '64px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
-                  <img src={p} alt={`Photo ${idx}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div key={idx} className="relative h-16 w-16 overflow-hidden rounded-md border border-border">
+                  <img src={p} alt={`Photo ${idx}`} className="h-full w-full object-cover" />
                   <button
                     type="button"
                     onClick={() => handleRemovePhoto(idx)}
-                    style={{
-                      position: 'absolute',
-                      top: '2px',
-                      right: '2px',
-                      width: '18px',
-                      height: '18px',
-                      borderRadius: '50%',
-                      backgroundColor: 'rgba(0,0,0,0.65)',
-                      color: '#fff',
-                      border: 'none',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      padding: 0
-                    }}
+                    className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/70 text-white"
                   >
-                    <X size={12} />
+                    <X className="h-3 w-3" />
                   </button>
                 </div>
               ))}
@@ -314,13 +274,13 @@ export const StopWorkOrderSessionModal: React.FC<StopWorkOrderSessionModalProps>
           )}
         </div>
 
-        <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-          <button type="button" className="btn btn-secondary" onClick={handleModalClose} disabled={loading}>
+        <div className="modal-footer pt-2">
+          <Button type="button" variant="outline" onClick={handleModalClose} disabled={loading}>
             Hủy
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={loading || !taskContent.trim()}>
-            {loading ? <Loader2 className="animate-spin" size={15} /> : 'Xác nhận'}
-          </button>
+          </Button>
+          <Button type="submit" disabled={loading || !taskContent.trim()}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Xác nhận'}
+          </Button>
         </div>
       </form>
     </Modal>

@@ -1,31 +1,36 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { api } from '../../services/api';
 
 export default function TasksScreen() {
   const [activeTab, setActiveTab] = useState<'REPAIR' | 'MAINTENANCE'>('REPAIR');
-  const [tasks, setTasks] = useState<any[]>([]);
+  const [result, setResult] = useState<{ tab: 'REPAIR' | 'MAINTENANCE'; tasks: any[]; failed?: boolean }>();
   const [loading, setLoading] = useState(true);
+  const requestId = useRef(0);
   const router = useRouter();
 
-  const fetchTasks = async (tab = activeTab) => {
+  const fetchTasks = useCallback(async () => {
+    const request = ++requestId.current;
     try {
       setLoading(true);
-      const res = tab === 'MAINTENANCE'
+      const res = activeTab === 'MAINTENANCE'
         ? await api.getMaintenanceOrders()
         : await api.getWorkOrders();
-      setTasks(Array.isArray(res) ? res : (res?.data || []));
-    } catch (err) {
-      console.error(err);
+      if (request === requestId.current) {
+        setResult({ tab: activeTab, tasks: Array.isArray(res) ? res : (res?.data || []) });
+      }
+    } catch {
+      if (request === requestId.current) setResult({ tab: activeTab, tasks: [], failed: true });
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchTasks(activeTab);
   }, [activeTab]);
+
+  useFocusEffect(useCallback(() => {
+    void fetchTasks();
+    return () => { requestId.current++; };
+  }, [fetchTasks]));
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -41,7 +46,9 @@ export default function TasksScreen() {
     return (
       <TouchableOpacity 
         style={styles.card}
-        onPress={() => router.push(`/work-order/${item.id}`)}
+        onPress={() => router.push(activeTab === 'MAINTENANCE'
+          ? { pathname: '/maintenance-order/[id]', params: { id: item.id } }
+          : { pathname: '/work-order/[id]', params: { id: item.id } })}
       >
         <View style={styles.cardHeader}>
           <Text style={styles.title}>{item.title}</Text>
@@ -73,21 +80,22 @@ export default function TasksScreen() {
           <Text style={{ fontWeight: '600', color: activeTab === 'MAINTENANCE' ? '#fff' : '#475569' }}>Phiếu bảo trì</Text>
         </TouchableOpacity>
       </View>
-      {loading ? (
+      {result?.tab !== activeTab ? (
         <ActivityIndicator style={{ marginTop: 20 }} size="large" color="#2563eb" />
       ) : (
         <FlatList 
-          data={tasks}
+          data={result.tasks}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           contentContainerStyle={{ padding: 16 }}
           ListEmptyComponent={
             <Text style={styles.emptyText}>
-              {activeTab === 'MAINTENANCE' ? 'Không có phiếu bảo trì nào được giao.' : 'Không có phiếu sửa chữa nào được giao.'}
+              {result.failed ? 'Không tải được danh sách. Kéo xuống để thử lại.'
+                : activeTab === 'MAINTENANCE' ? 'Không có phiếu bảo trì nào được giao.' : 'Không có phiếu sửa chữa nào được giao.'}
             </Text>
           }
           refreshing={loading}
-          onRefresh={() => fetchTasks(activeTab)}
+          onRefresh={fetchTasks}
         />
       )}
     </View>

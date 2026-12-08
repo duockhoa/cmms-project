@@ -1,160 +1,135 @@
 import React from 'react';
 import type { UtilitiesPageViewModel } from '../../hooks/useUtilitiesPage';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 interface UtilityTabProps {
   model: UtilitiesPageViewModel;
 }
 
+const getStatusBadgeClass = (status: string) => {
+  if (status === 'RUNNING') return 'border-emerald-300 bg-emerald-500/10 text-emerald-700 dark:border-emerald-800 dark:text-emerald-400';
+  if (status === 'OFF') return 'border-border bg-muted text-muted-foreground';
+  if (status === 'STANDBY') return 'border-orange-300 bg-orange-500/10 text-orange-700 dark:border-orange-800 dark:text-orange-400';
+  return 'border-destructive/40 bg-destructive/10 text-destructive';
+};
+
 export const UtilityStatusLogsTab: React.FC<UtilityTabProps> = ({ model }) => {
-  const {
-    statusLogs,
-  } = model;
+  const { statusLogs } = model;
 
   return (
-        <div className="util-tab-content">
-          {/* Desktop Table View */}
-          <div className="desktop-view-container card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div className="table-responsive">
-              <table className="custom-table">
-                <thead>
-                  <tr>
-                    <th>Thời gian</th>
-                    <th>Hệ thống</th>
-                    <th>Vị trí</th>
-                    <th>Trạng thái mới</th>
-                    <th>Đồng hồ giờ chạy</th>
-                    <th>Giờ tăng thêm (Δ)</th>
-                    <th>Lý do / Mô tả</th>
-                    <th>Kỹ thuật viên</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {statusLogs.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: '40px', color: '#94a3b8' }}>
-                        Chưa có lịch sử chuyển đổi trạng thái nào.
-                      </td>
-                    </tr>
-                  ) : (
-                    statusLogs.map((log) => {
-                      const color =
-                        log.status === 'RUNNING' ? '#16a34a' : log.status === 'OFF' ? '#64748b' : log.status === 'STANDBY' ? '#ea580c' : '#dc2626';
-                      const bg =
-                        log.status === 'RUNNING' ? '#f0fdf4' : log.status === 'OFF' ? '#f8fafc' : log.status === 'STANDBY' ? '#fff7ed' : '#fef2f2';
-
-                      return (
-                        <tr key={log.id}>
-                          <td style={{ fontSize: '12.5px', whiteSpace: 'nowrap' }}>
-                            {new Date(log.recordedAt).toLocaleString('vi-VN')}
-                          </td>
-                          <td>
-                            <div style={{ fontWeight: 700, fontSize: '13px' }}>{log.point?.name}</div>
-                            <span style={{ fontSize: '11px', color: '#64748b' }}>{log.point?.code}</span>
-                          </td>
-                          <td style={{ fontSize: '12px', color: '#475569' }}>{log.point?.location}</td>
-                          <td>
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '4px 8px',
-                                borderRadius: '4px',
-                                fontSize: '11.5px',
-                                fontWeight: 700,
-                                backgroundColor: bg,
-                                color: color,
-                                border: `1px solid ${color}`,
-                              }}
-                            >
-                              {log.status}
-                            </span>
-                          </td>
-                          <td style={{ fontSize: '13px', fontWeight: 600 }}>
-                            {log.runningHours ? `${log.runningHours.toLocaleString()} h` : '---'}
-                          </td>
-                          <td>
-                            {log.runningDelta ? (
-                              <span style={{ fontWeight: 700, color: '#16a34a', fontSize: '12.5px' }}>
-                                +{log.runningDelta.toLocaleString()} h
-                              </span>
-                            ) : (
-                              '---'
-                            )}
-                          </td>
-                          <td style={{ fontSize: '12.5px', color: '#475569', maxWidth: '240px' }}>
-                            {log.reason || '---'}
-                          </td>
-                          <td style={{ fontSize: '12.5px' }}>{log.recordedByName || log.recordedByUser?.name || log.recordedBy?.name || '---'}</td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Mobile Feed View */}
-          <div className="mobile-cards-feed">
-            {statusLogs.length === 0 ? (
-              <div className="card" style={{ textAlign: 'center', padding: '30px', color: '#94a3b8' }}>
-                Chưa có lịch sử bật/tắt nào.
-              </div>
-            ) : (
-              statusLogs.map((log) => {
-                const color =
-                  log.status === 'RUNNING' ? '#16a34a' : log.status === 'OFF' ? '#64748b' : log.status === 'STANDBY' ? '#ea580c' : '#dc2626';
-                const bg =
-                  log.status === 'RUNNING' ? '#f0fdf4' : log.status === 'OFF' ? '#f8fafc' : log.status === 'STANDBY' ? '#fff7ed' : '#fef2f2';
-
-                return (
-                  <div key={log.id} className="card mobile-log-card">
-                    <div className="mobile-log-header">
-                      <span className="mobile-log-point-name">{log.point?.name}</span>
-                      <span
-                        style={{
-                          padding: '3px 8px',
-                          borderRadius: '4px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          backgroundColor: bg,
-                          color: color,
-                          border: `1px solid ${color}`,
-                        }}
-                      >
+    <div className="util-tab-content">
+      {/* Desktop Table View */}
+      <Card className="desktop-view-container overflow-hidden">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead>Thời gian</TableHead>
+                <TableHead>Hệ thống</TableHead>
+                <TableHead>Vị trí</TableHead>
+                <TableHead>Trạng thái mới</TableHead>
+                <TableHead>Đồng hồ giờ chạy</TableHead>
+                <TableHead>Giờ tăng thêm (Δ)</TableHead>
+                <TableHead>Lý do / Mô tả</TableHead>
+                <TableHead>Kỹ thuật viên</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {statusLogs.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
+                    Chưa có lịch sử chuyển đổi trạng thái nào.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                statusLogs.map((log) => (
+                  <TableRow key={log.id}>
+                    <TableCell className="whitespace-nowrap text-xs">
+                      {new Date(log.recordedAt).toLocaleString('vi-VN')}
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-xs font-bold text-foreground">{log.point?.name}</div>
+                      <span className="text-[11px] text-muted-foreground">{log.point?.code}</span>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{log.point?.location}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={`text-[11px] font-bold ${getStatusBadgeClass(log.status)}`}>
                         {log.status}
-                      </span>
-                    </div>
-
-                    <div className="mobile-log-meta">
-                      <span>{log.point?.code} • {log.point?.location}</span>
-                      <span>{new Date(log.recordedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</span>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', backgroundColor: '#f8fafc', borderRadius: '6px', margin: '8px 0' }}>
-                      <span style={{ fontSize: '12px', color: '#64748b' }}>Đồng hồ: <strong>{log.runningHours ? `${log.runningHours.toLocaleString()} h` : '---'}</strong></span>
-                      {log.runningDelta && (
-                        <span style={{ fontSize: '12px', fontWeight: 700, color: '#16a34a' }}>
-                          Tăng: +{log.runningDelta} h
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-xs font-semibold">
+                      {log.runningHours ? `${log.runningHours.toLocaleString()} h` : '---'}
+                    </TableCell>
+                    <TableCell>
+                      {log.runningDelta ? (
+                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                          +{log.runningDelta.toLocaleString()} h
                         </span>
+                      ) : (
+                        <span className="text-muted-foreground">---</span>
                       )}
-                    </div>
-
-                    {log.reason && (
-                      <div style={{ fontSize: '12px', color: '#334155', marginTop: '4px' }}>
-                        Lý do: <em>"{log.reason}"</em>
-                      </div>
-                    )}
-
-                    <div className="mobile-log-footer" style={{ marginTop: '8px' }}>
-                      <span>KTV: <strong>{log.recordedByName || log.recordedByUser?.name || log.recordedBy?.name || '---'}</strong></span>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+                    </TableCell>
+                    <TableCell className="max-w-[240px] text-xs text-muted-foreground">
+                      {log.reason || '---'}
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      {log.recordedByName || log.recordedByUser?.name || log.recordedBy?.name || '---'}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </div>
+      </Card>
+
+      {/* Mobile Feed View */}
+      <div className="mobile-cards-feed space-y-3">
+        {statusLogs.length === 0 ? (
+          <Card className="p-7 text-center text-sm text-muted-foreground">
+            Chưa có lịch sử bật/tắt nào.
+          </Card>
+        ) : (
+          statusLogs.map((log) => (
+            <Card key={log.id} className="p-3.5">
+              <div className="mobile-log-header">
+                <span className="mobile-log-point-name">{log.point?.name}</span>
+                <Badge variant="outline" className={`text-[10.5px] font-bold ${getStatusBadgeClass(log.status)}`}>
+                  {log.status}
+                </Badge>
+              </div>
+
+              <div className="mobile-log-meta">
+                <span>{log.point?.code} • {log.point?.location}</span>
+                <span>{new Date(log.recordedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</span>
+              </div>
+
+              <div className="my-2 flex items-center justify-between rounded-md bg-muted/50 px-2.5 py-2 text-xs">
+                <span className="text-muted-foreground">
+                  Đồng hồ: <strong className="text-foreground">{log.runningHours ? `${log.runningHours.toLocaleString()} h` : '---'}</strong>
+                </span>
+                {log.runningDelta && (
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                    Tăng: +{log.runningDelta} h
+                  </span>
+                )}
+              </div>
+
+              {log.reason && (
+                <div className="mt-1 text-xs text-muted-foreground">
+                  Lý do: <em>&quot;{log.reason}&quot;</em>
+                </div>
+              )}
+
+              <div className="mobile-log-footer mt-2">
+                <span>KTV: <strong>{log.recordedByName || log.recordedByUser?.name || log.recordedBy?.name || '---'}</strong></span>
+              </div>
+            </Card>
+          ))
+        )}
+      </div>
+    </div>
   );
 };

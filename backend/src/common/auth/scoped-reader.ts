@@ -1,12 +1,12 @@
 import { ForbiddenException } from '@nestjs/common';
 import { hasPermission, isGlobalAdmin } from '../utils/rbac.helper';
 import { equipmentScope, fabricationScope, scheduleScope } from './resource-scope';
-import { buildRequestScopeWhere, buildWorkOrderScopeWhere } from '../utils/data-scope.helper';
+import { buildMaintenanceOrderScopeWhere, buildRequestScopeWhere, buildWorkOrderScopeWhere } from '../utils/data-scope.helper';
 
 /** Read-only, principal-bound DB adapter used by MCP tools. Actor is reloaded for each message. */
 export function scopedReader(prisma: any, actor: any): any {
   const permissions: Record<string, string> = {
-    equipment: 'equipment:view', maintenanceRequest: 'requests:view', workOrder: 'work_orders:view',
+    equipment: 'equipment:view', maintenanceRequest: 'requests:view', workOrder: 'work_orders:view', maintenanceOrder: 'maintenance_orders:view',
     maintenanceSchedule: 'schedules:view', inventoryItem: 'inventory:view', inventoryTransaction: 'inventory:view',
     checklistExecution: 'checklists:view', fabricationOrder: 'fabrication:view',
   };
@@ -15,9 +15,15 @@ export function scopedReader(prisma: any, actor: any): any {
     if (model === 'equipment') return equipmentScope(actor);
     if (model === 'maintenanceRequest') return buildRequestScopeWhere(actor);
     if (model === 'workOrder') return buildWorkOrderScopeWhere(actor);
+    if (model === 'maintenanceOrder') return buildMaintenanceOrderScopeWhere(actor);
     if (model === 'maintenanceSchedule') return scheduleScope(actor);
     if (model === 'fabricationOrder') return fabricationScope(actor);
-    if (model === 'checklistExecution') return { workOrder: buildWorkOrderScopeWhere(actor) };
+    if (model === 'checklistExecution') return {
+      OR: [
+        { workOrder: { is: buildWorkOrderScopeWhere(actor) } },
+        { maintenanceOrder: { is: buildMaintenanceOrderScopeWhere(actor) } },
+      ],
+    };
     return {};
   };
   return new Proxy({}, { get(_target, model: string) {
@@ -36,7 +42,7 @@ export function scopedReader(prisma: any, actor: any): any {
         if (query.include || query.select) {
           const field = query.include ? 'include' : 'select';
           query[field] = { ...query[field] };
-          for (const [relation, relatedModel] of Object.entries({ requests: 'maintenanceRequest', workOrders: 'workOrder', schedules: 'maintenanceSchedule' })) {
+          for (const [relation, relatedModel] of Object.entries({ requests: 'maintenanceRequest', workOrders: 'workOrder', maintenanceOrders: 'maintenanceOrder', schedules: 'maintenanceSchedule' })) {
             if (!query[field][relation]) continue;
             query[field][relation] = hasPermission(actor, permissions[relatedModel])
               ? { ...(typeof query[field][relation] === 'object' ? query[field][relation] : {}), where: { AND: [query[field][relation]?.where || {}, scope(relatedModel)] } }

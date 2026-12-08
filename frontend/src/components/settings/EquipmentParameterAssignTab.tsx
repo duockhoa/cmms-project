@@ -5,6 +5,10 @@ import { useConfirmDialog } from '../common/Toast';
 import { EquipmentSelectorPanel } from './equipment-parameters/EquipmentSelectorPanel';
 import { OperatingParamsMatrix } from './equipment-parameters/OperatingParamsMatrix';
 import { TechnicalSpecsMatrix } from './equipment-parameters/TechnicalSpecsMatrix';
+import { Button } from '../ui/button';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { cn } from '@/lib/utils';
 
 export const EquipmentParameterAssignTab: React.FC = () => {
   const assignment = useEquipmentParameterAssignment();
@@ -15,215 +19,120 @@ export const EquipmentParameterAssignTab: React.FC = () => {
   } = assignment;
 
   return (
-    <div>
+    <div className="space-y-4">
       {/* Page Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '20px',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Sliders size={20} style={{ color: 'var(--accent-blue, #2563eb)' }} />
+          <h3 className="m-0 flex items-center gap-2 text-base font-bold text-foreground">
+            <Sliders className="h-5 w-5 text-primary" />
             Thiết lập Thông số Kỹ thuật & Tham số Vận hành theo máy
           </h3>
-          <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '4px', margin: 0 }}>
+          <p className="mt-1 text-xs text-muted-foreground">
             Tích chọn trực tiếp để gắn thông số vào máy, bỏ tích để hủy liên kết. Nhập giá trị trực tiếp ngay trên bảng.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <button
-            className="btn btn-secondary"
-            onClick={loadInitial}
-            disabled={loading}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
-          >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới
-          </button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={loadInitial} disabled={loading} className="gap-1.5">
+            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+            Làm mới
+          </Button>
 
           {selectedEquipment && (
-            <button
+            <Button
               type="button"
-              className="btn btn-primary"
+              size="sm"
               onClick={handleSaveAll}
               disabled={saving}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '8px 20px',
-                fontSize: '13.5px',
-                boxShadow: hasChanges ? '0 0 0 3px rgba(37, 99, 235, 0.25)' : 'none',
-              }}
+              className={cn('gap-1.5', hasChanges && 'ring-2 ring-primary/30')}
             >
-              {saving ? <RefreshCw size={15} className="animate-spin" /> : <Save size={15} />}
-              Lưu thiết lập máy
-            </button>
+              {saving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              Lưu thiết lập
+            </Button>
           )}
         </div>
       </div>
 
-      {/* Main Split View: Left Equipment List + Right Interactive Matrix */}
-      <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
+      {/* Main Split View */}
+      <div className="flex flex-col items-start gap-5 lg:flex-row">
         <EquipmentSelectorPanel model={assignment} confirm={confirm} />
 
         {/* Right: Interactive Matrix for Selected Equipment */}
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="w-full min-w-0 flex-1">
           {selectedEquipment ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="flex flex-col gap-4">
               {/* Top Banner Info */}
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '14px 18px',
-                  backgroundColor: 'var(--bg-primary, #f8fafc)',
-                  border: '1px solid var(--border-color, #e2e8f0)',
-                  borderRadius: '8px',
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span
-                      style={{
-                        padding: '2px 8px',
-                        borderRadius: '4px',
-                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
-                        color: '#2563eb',
-                        fontWeight: 700,
-                        fontSize: '12px',
-                      }}
-                    >
-                      {selectedEquipment.code}
-                    </span>
-                    <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                      {selectedEquipment.name}
-                    </h4>
-                  </div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                    Xưởng: <strong>{selectedEquipment.location}</strong> &bull; Phân loại: <strong>{selectedEquipment.category}</strong>
-                  </div>
+              <Card className="bg-muted/40 px-4 py-3.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className="border-primary/30 bg-primary/10 font-mono text-xs font-bold text-primary">
+                    {selectedEquipment.code}
+                  </Badge>
+                  <h4 className="m-0 text-[15px] font-bold text-foreground">
+                    {selectedEquipment.name}
+                  </h4>
                 </div>
-              </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  Xưởng: <strong className="text-foreground">{selectedEquipment.location}</strong> &bull; Phân loại:{' '}
+                  <strong className="text-foreground">{selectedEquipment.category}</strong>
+                </div>
+              </Card>
 
               {/* 2 Main Sub-Tabs */}
-              <div style={{ display: 'flex', borderBottom: '2px solid var(--border-color, #e2e8f0)', gap: '4px' }}>
+              <div className="flex flex-wrap gap-1 border-b border-border">
                 <button
                   type="button"
                   onClick={() => setActiveSubTab('TECHNICAL_SPECS')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '10px 18px',
-                    fontSize: '13.5px',
-                    fontWeight: 700,
-                    border: 'none',
-                    background: 'none',
-                    cursor: 'pointer',
-                    color: activeSubTab === 'TECHNICAL_SPECS' ? 'var(--accent-blue, #2563eb)' : 'var(--text-secondary, #64748b)',
-                    borderBottom: activeSubTab === 'TECHNICAL_SPECS' ? '2px solid var(--accent-blue, #2563eb)' : '2px solid transparent',
-                    marginBottom: '-2px',
-                    transition: 'all 0.15s ease',
-                  }}
+                  className={cn(
+                    '-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-bold transition-colors',
+                    activeSubTab === 'TECHNICAL_SPECS'
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-muted-foreground hover:text-foreground',
+                  )}
                 >
-                  <BookOpen size={16} />
-                  1. Thông số Kỹ thuật (Hồ sơ NSX)
-                  <span
-                    style={{
-                      padding: '1px 8px',
-                      borderRadius: '10px',
-                      fontSize: '11px',
-                      backgroundColor: activeSubTab === 'TECHNICAL_SPECS' ? 'rgba(37, 99, 235, 0.1)' : 'var(--bg-hover, #f1f5f9)',
-                      color: activeSubTab === 'TECHNICAL_SPECS' ? '#2563eb' : 'var(--text-secondary)',
-                      fontWeight: 700,
-                    }}
-                  >
-                    Đã tích {selectedTechCount} / {techSpecRows.length}
-                  </span>
+                  <BookOpen className="h-4 w-4" />
+                  <span>1. Thông số Kỹ thuật</span>
+                  <Badge variant={activeSubTab === 'TECHNICAL_SPECS' ? 'default' : 'secondary'} className="text-[11px]">
+                    {selectedTechCount} / {techSpecRows.length}
+                  </Badge>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveSubTab('OPERATING_PARAMS')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '10px 18px',
-                    fontSize: '13.5px',
-                    fontWeight: 700,
-                    border: 'none',
-                    background: 'none',
-                    cursor: 'pointer',
-                    color: activeSubTab === 'OPERATING_PARAMS' ? 'var(--accent-blue, #2563eb)' : 'var(--text-secondary, #64748b)',
-                    borderBottom: activeSubTab === 'OPERATING_PARAMS' ? '2px solid var(--accent-blue, #2563eb)' : '2px solid transparent',
-                    marginBottom: '-2px',
-                    transition: 'all 0.15s ease',
-                  }}
+                  className={cn(
+                    '-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-bold transition-colors',
+                    activeSubTab === 'OPERATING_PARAMS'
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-muted-foreground hover:text-foreground',
+                  )}
                 >
-                  <Gauge size={16} />
-                  2. Tham số Vận hành (Sổ vận hành / Quét QR)
-                  <span
-                    style={{
-                      padding: '1px 8px',
-                      borderRadius: '10px',
-                      fontSize: '11px',
-                      backgroundColor: activeSubTab === 'OPERATING_PARAMS' ? 'rgba(37, 99, 235, 0.1)' : 'var(--bg-hover, #f1f5f9)',
-                      color: activeSubTab === 'OPERATING_PARAMS' ? '#2563eb' : 'var(--text-secondary)',
-                      fontWeight: 700,
-                    }}
-                  >
-                    Đã tích {selectedOpCount} / {opParamRows.length}
-                  </span>
+                  <Gauge className="h-4 w-4" />
+                  <span>2. Tham số Vận hành</span>
+                  <Badge variant={activeSubTab === 'OPERATING_PARAMS' ? 'default' : 'secondary'} className="text-[11px]">
+                    {selectedOpCount} / {opParamRows.length}
+                  </Badge>
                 </button>
               </div>
 
               {/* Unsaved Changes Alert */}
               {hasChanges && (
-                <div
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: '6px',
-                    backgroundColor: '#fffbeb',
-                    border: '1px solid #fde68a',
-                    color: '#b45309',
-                    fontSize: '12.5px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
-                >
-                  <span>⚠️ Có thay đổi chưa lưu! Bấm <strong>"Lưu thiết lập máy"</strong> để lưu lại các thông số đã tích/bỏ tích.</span>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={handleSaveAll}
-                    disabled={saving}
-                    style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                  >
-                    <Save size={13} /> Lưu ngay
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300/70 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-200">
+                  <span>
+                    ⚠️ Có thay đổi chưa lưu! Bấm <strong>"Lưu thiết lập"</strong> để lưu lại các thông số đã chọn.
+                  </span>
+                  <Button type="button" size="sm" onClick={handleSaveAll} disabled={saving} className="h-7 gap-1 px-2.5 text-xs">
+                    <Save className="h-3.5 w-3.5" /> Lưu ngay
+                  </Button>
                 </div>
               )}
 
               <TechnicalSpecsMatrix model={assignment} />
-
               <OperatingParamsMatrix model={assignment} />
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-muted)' }}>
+            <Card className="p-14 text-center text-sm text-muted-foreground">
               Vui lòng chọn một thiết bị ở danh sách bên trái.
-            </div>
+            </Card>
           )}
         </div>
       </div>

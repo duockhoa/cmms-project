@@ -1,7 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { api } from '../../services/api';
-import { RefreshCw, Clock, CheckCircle2, AlertTriangle, QrCode, Search, Camera, XCircle } from 'lucide-react';
+import { RefreshCw, Clock, CheckCircle2, AlertTriangle, Search, Camera, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Modal } from '../common/Modal';
+import { useToast } from '../common/Toast';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 interface EquipmentOperationLogsTabProps {
   equipmentId: string;
@@ -31,6 +40,7 @@ interface GroupedLogSession {
 }
 
 export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps> = ({ equipmentId }) => {
+  const toast = useToast();
   const [logs, setLogs] = useState<any[]>([]);
   const [parameters, setParameters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,7 +74,7 @@ export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps>
     e.preventDefault();
     if (!voidTargetSession) return;
     if (!voidReason.trim() || voidReason.trim().length < 3) {
-      alert('Vui lòng nhập lý do hủy kết quả sai (tối thiểu 3 ký tự).');
+      toast.warning('Thiếu lý do', 'Vui lòng nhập lý do hủy kết quả sai (tối thiểu 3 ký tự).');
       return;
     }
 
@@ -76,10 +86,11 @@ export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps>
         reason: voidReason.trim(),
       });
       await fetchData();
+      toast.success('Đã đánh dấu hủy', 'Đã hủy phiên ghi nhận sổ vận hành.');
       setVoidTargetSession(null);
       setVoidReason('');
     } catch (error: any) {
-      alert(error.message || 'Lỗi khi đánh dấu hủy kết quả.');
+      toast.error('Lỗi', error.message || 'Lỗi khi đánh dấu hủy kết quả.');
     } finally {
       setVoidSubmitting(false);
     }
@@ -158,351 +169,290 @@ export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps>
   }, [groupedSessions, search]);
 
   return (
-    <div style={{ padding: '16px 0' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+    <div className="py-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 4px 0', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Clock size={18} style={{ color: 'var(--accent-blue, #2563eb)' }} />
-            Sổ Vận Hành & Nhật Ký Giám Sát Theo Giờ
+          <h3 className="m-0 flex items-center gap-2 text-base font-bold text-foreground">
+            <Clock size={18} className="text-primary" />
+            Sổ Vận Hành &amp; Nhật Ký Giám Sát Theo Giờ
           </h3>
-          <p style={{ fontSize: '12.5px', margin: 0, color: 'var(--text-secondary)' }}>
+          <p className="mb-0 mt-1 text-xs text-muted-foreground">
             Xem lại toàn bộ bảng số liệu đo theo từng phiên ghi nhận / ca làm việc của thiết bị.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <div style={{ position: 'relative', width: '220px' }}>
-            <input
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-56">
+            <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
               type="text"
-              className="form-input"
               placeholder="Tìm giờ, người ghi, lý do..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ paddingLeft: '30px', height: '32px', fontSize: '12px' }}
+              className="h-8 pl-8 text-xs"
             />
-            <Search size={13} style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
           </div>
 
-          <button className="btn btn-secondary btn-sm" onClick={fetchData} disabled={loading} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
+          <Button type="button" variant="outline" size="sm" onClick={fetchData} disabled={loading} className="h-8 gap-1.5 text-xs">
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Làm mới
-          </button>
+          </Button>
 
-          <button
-            className="btn btn-primary btn-sm"
+          <Button
+            type="button"
+            size="sm"
             onClick={() => navigate(`/equipment/${equipmentId}/operation-log-form`)}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}
+            className="h-8 gap-1.5 text-xs"
             title="Bắt buộc quét mã QR tại máy để ghi ca"
           >
-            <Camera size={13} /> Quét QR ghi ca
-          </button>
+            <Camera size={13} /> Quét QR
+          </Button>
         </div>
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
-          <RefreshCw size={22} className="animate-spin" style={{ margin: '0 auto 8px auto' }} />
+        <div className="py-10 text-center text-sm text-muted-foreground">
+          <RefreshCw size={22} className="mx-auto mb-2 animate-spin" />
           Đang tải nhật ký sổ vận hành...
         </div>
       ) : filteredSessions.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)', backgroundColor: 'var(--bg-secondary, #ffffff)', borderRadius: '8px', border: '1px solid var(--border-color, #e2e8f0)' }}>
+        <Card className="p-10 text-center text-sm text-muted-foreground">
           Chưa có dữ liệu vận hành nào được ghi nhận cho thiết bị này.
-        </div>
+        </Card>
       ) : (
-        <div style={{ overflowX: 'auto', backgroundColor: 'var(--bg-secondary, #ffffff)', borderRadius: '8px', border: '1px solid var(--border-color, #e2e8f0)' }}>
-          <table className="custom-table" style={{ width: '100%', whiteSpace: 'nowrap' }}>
-            <thead>
-              <tr>
-                <th style={{ width: '50px', textAlign: 'center' }}>STT</th>
-                <th style={{ width: '160px' }}>Thời gian ghi</th>
-                <th style={{ width: '150px' }}>Người ghi</th>
-                {parameters.map((p) => (
-                  <th key={p.id} style={{ textAlign: 'center', minWidth: '110px' }}>
-                    <div>{p.name}</div>
-                    <div style={{ fontSize: '11px', fontWeight: 500, color: 'var(--text-secondary)' }}>
-                      {p.unit ? `(${p.unit})` : ''}{' '}
-                      {p.minSpec !== null && p.maxSpec !== null
-                        ? `[${p.minSpec}~${p.maxSpec}]`
-                        : p.minSpec !== null
-                        ? `[≥${p.minSpec}]`
-                        : p.maxSpec !== null
-                        ? `[≤${p.maxSpec}]`
-                        : ''}
-                    </div>
-                  </th>
-                ))}
-                <th style={{ width: '120px', textAlign: 'center' }}>Đánh giá</th>
-                <th style={{ minWidth: '150px' }}>Ghi chú / Lý do hủy</th>
-                <th style={{ width: '110px', textAlign: 'center' }}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredSessions.map((session, idx) => {
-                const hasOutlier = session.outlierCount > 0;
-                const dateObj = new Date(session.recordedAt);
-                const timeStr = dateObj.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                const dateStr = dateObj.toLocaleDateString('vi-VN');
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table className="whitespace-nowrap">
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead className="w-[50px] text-center">STT</TableHead>
+                  <TableHead className="w-[155px]">Thời gian ghi</TableHead>
+                  <TableHead className="w-[145px]">Người ghi</TableHead>
+                  {parameters.map((p) => (
+                    <TableHead key={p.id} className="min-w-[110px] text-center">
+                      <div>{p.name}</div>
+                      <div className="text-[11px] font-medium text-muted-foreground">
+                        {p.unit ? `(${p.unit})` : ''}{' '}
+                        {p.minSpec !== null && p.maxSpec !== null
+                          ? `[${p.minSpec}~${p.maxSpec}]`
+                          : p.minSpec !== null
+                          ? `[≥${p.minSpec}]`
+                          : p.maxSpec !== null
+                          ? `[≤${p.maxSpec}]`
+                          : ''}
+                      </div>
+                    </TableHead>
+                  ))}
+                  <TableHead className="w-[125px] text-center">Đánh giá</TableHead>
+                  <TableHead className="min-w-[150px]">Ghi chú / Lý do hủy</TableHead>
+                  <TableHead className="w-[110px] text-center">Thao tác</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredSessions.map((session, idx) => {
+                  const hasOutlier = session.outlierCount > 0;
+                  const dateObj = new Date(session.recordedAt);
+                  const timeStr = dateObj.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                  const dateStr = dateObj.toLocaleDateString('vi-VN');
 
-                return (
-                  <tr
-                    key={session.key}
-                    style={{
-                      backgroundColor: session.isVoided
-                        ? '#f8fafc'
-                        : hasOutlier
-                        ? 'rgba(239, 68, 68, 0.03)'
-                        : 'transparent',
-                      opacity: session.isVoided ? 0.8 : 1,
-                    }}
-                  >
-                    <td style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>{idx + 1}</td>
-                    <td>
-                      <div style={{ fontWeight: 700, fontSize: '13px', color: session.isVoided ? '#64748b' : 'var(--text-primary)' }}>{timeStr}</div>
-                      <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>{dateStr}</div>
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--text-primary)' }}>{session.recordedByName}</div>
-                    </td>
-
-                    {parameters.map((p) => {
-                      const valObj = session.paramValues[p.id];
-                      if (!valObj) {
-                        return <td key={p.id} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>—</td>;
+                  return (
+                    <TableRow
+                      key={session.key}
+                      className={
+                        session.isVoided
+                          ? 'bg-muted/40 opacity-80'
+                          : hasOutlier
+                          ? 'bg-destructive/[0.04]'
+                          : undefined
                       }
+                    >
+                      <TableCell className="text-center text-xs text-muted-foreground">{idx + 1}</TableCell>
+                      <TableCell>
+                        <div className={`text-xs font-bold ${session.isVoided ? 'text-muted-foreground' : 'text-foreground'}`}>{timeStr}</div>
+                        <div className="text-[11.5px] text-muted-foreground">{dateStr}</div>
+                      </TableCell>
+                      <TableCell className="text-xs font-semibold text-foreground">{session.recordedByName}</TableCell>
 
-                      const isItemVoided = session.isVoided || valObj.isVoided;
-                      return (
-                        <td key={p.id} style={{ textAlign: 'center' }}>
-                          {isItemVoided ? (
-                            <span style={{ fontSize: '12.5px', color: '#94a3b8', textDecoration: 'line-through' }} title="Giá trị đã đánh dấu hủy">
-                              {valObj.value}
-                            </span>
-                          ) : valObj.isOutlier ? (
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '3px 8px',
-                                borderRadius: '6px',
-                                backgroundColor: '#fee2e2',
-                                color: '#dc2626',
-                                fontWeight: 700,
-                                fontSize: '12.5px',
-                                border: '1px solid #fca5a5',
-                              }}
-                            >
-                              ⚠️ {valObj.value}
-                            </span>
-                          ) : (
-                            <span style={{ fontWeight: 600, fontSize: '13px', color: '#16a34a' }}>
-                              {valObj.value}
-                            </span>
-                          )}
-                        </td>
-                      );
-                    })}
+                      {parameters.map((p) => {
+                        const valObj = session.paramValues[p.id];
+                        if (!valObj) {
+                          return <TableCell key={p.id} className="text-center text-muted-foreground">—</TableCell>;
+                        }
 
-                    <td style={{ textAlign: 'center' }}>
-                      {session.isVoided ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 700, backgroundColor: '#f1f5f9', color: '#64748b', border: '1px solid #cbd5e1' }}>
-                          🚫 Đã hủy
-                        </span>
-                      ) : hasOutlier ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 700, backgroundColor: '#fee2e2', color: '#dc2626' }}>
-                          <AlertTriangle size={12} /> {session.outlierCount} vượt ngưỡng
-                        </span>
-                      ) : (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 600, backgroundColor: '#dcfce7', color: '#16a34a' }}>
-                          <CheckCircle2 size={12} /> Đạt chuẩn
-                        </span>
-                      )}
-                    </td>
+                        const isItemVoided = session.isVoided || valObj.isVoided;
+                        return (
+                          <TableCell key={p.id} className="text-center">
+                            {isItemVoided ? (
+                              <span className="text-xs text-muted-foreground line-through" title="Giá trị đã đánh dấu hủy">
+                                {valObj.value}
+                              </span>
+                            ) : valObj.isOutlier ? (
+                              <Badge variant="outline" className="border-destructive/40 bg-destructive/10 px-2 py-0.5 text-xs font-bold text-destructive">
+                                ⚠️ {valObj.value}
+                              </Badge>
+                            ) : (
+                              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                {valObj.value}
+                              </span>
+                            )}
+                          </TableCell>
+                        );
+                      })}
 
-                    <td style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                      {session.notes && <div>{session.notes}</div>}
-                      {session.isVoided && (
-                        <div style={{ color: '#be123c', fontSize: '11px', marginTop: '2px', fontWeight: 600 }}>
-                          🚫 Hủy bởi {session.voidedByName}: {session.voidReason}
-                        </div>
-                      )}
-                      {!session.notes && !session.isVoided && '—'}
-                    </td>
+                      <TableCell className="text-center">
+                        {session.isVoided ? (
+                          <Badge variant="secondary" className="text-[11px] font-bold">
+                            🚫 Đã hủy
+                          </Badge>
+                        ) : hasOutlier ? (
+                          <Badge variant="outline" className="gap-1 border-destructive/40 bg-destructive/10 text-[11px] font-bold text-destructive">
+                            <AlertTriangle size={12} /> {session.outlierCount} vượt ngưỡng
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="gap-1 border-emerald-300 bg-emerald-500/10 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
+                            <CheckCircle2 size={12} /> Đạt chuẩn
+                          </Badge>
+                        )}
+                      </TableCell>
 
-                    <td style={{ textAlign: 'center' }}>
-                      {session.isVoided ? (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => navigate(`/equipment/${equipmentId}/operation-log-form`)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                            padding: '2px 6px',
-                            fontSize: '11px',
-                            borderRadius: '4px',
-                            backgroundColor: '#eff6ff',
-                            color: '#2563eb',
-                            border: '1px solid #bfdbfe',
-                            cursor: 'pointer',
-                            fontWeight: 600,
-                          }}
-                          title="Quét QR tại máy để ghi nhận lại số liệu đúng"
-                        >
-                          <Camera size={11} /> Nhập lại
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => {
-                            setVoidTargetSession(session);
-                            setVoidReason('');
-                          }}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                            padding: '2px 6px',
-                            fontSize: '11px',
-                            borderRadius: '4px',
-                            backgroundColor: '#fff1f2',
-                            color: '#e11d48',
-                            border: '1px solid #fecdd3',
-                            cursor: 'pointer',
-                            fontWeight: 600,
-                          }}
-                          title="Đánh dấu hủy kết quả sai (kết quả vẫn được lưu vết kiểm toán)"
-                        >
-                          <XCircle size={11} /> Báo sai
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      <TableCell className="whitespace-normal text-xs text-muted-foreground">
+                        {session.notes && <div>{session.notes}</div>}
+                        {session.isVoided && (
+                          <div className="mt-0.5 text-[11px] font-semibold text-destructive">
+                            🚫 Hủy bởi {session.voidedByName}: {session.voidReason}
+                          </div>
+                        )}
+                        {!session.notes && !session.isVoided && '—'}
+                      </TableCell>
+
+                      <TableCell className="text-center">
+                        {session.isVoided ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate(`/equipment/${equipmentId}/operation-log-form`)}
+                            className="h-7 gap-1 px-2 text-[11px] text-primary"
+                            title="Quét QR tại máy để ghi nhận lại số liệu đúng"
+                          >
+                            <Camera size={11} /> Nhập lại
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setVoidTargetSession(session);
+                              setVoidReason('');
+                            }}
+                            className="h-7 gap-1 border-destructive/40 px-2 text-[11px] text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            title="Đánh dấu hủy kết quả sai (kết quả vẫn được lưu vết kiểm toán)"
+                          >
+                            <XCircle size={11} /> Báo sai
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
       )}
 
       {/* Modal: Xác nhận đánh dấu hủy kết quả sai (GxP Data Integrity Compliant) */}
-      {voidTargetSession && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1100,
-            padding: '16px',
-          }}
-          onClick={() => !voidSubmitting && setVoidTargetSession(null)}
-        >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '12px',
-              maxWidth: '480px',
-              width: '100%',
-              padding: '22px 24px',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-              <div style={{ padding: '8px', borderRadius: '50%', backgroundColor: '#ffe4e6', color: '#e11d48' }}>
-                <XCircle size={24} />
+      <Modal
+        isOpen={Boolean(voidTargetSession)}
+        onClose={() => !voidSubmitting && setVoidTargetSession(null)}
+        title="Đánh dấu Hủy kết quả sai"
+        maxWidth="480px"
+      >
+        {voidTargetSession && (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-rose-600 dark:text-rose-400">
+                <XCircle className="h-5 w-5" />
               </div>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
-                  Đánh dấu Hủy kết quả sai
-                </h3>
-                <div style={{ fontSize: '12px', color: '#64748b' }}>
-                  Phiên ghi lúc: {new Date(voidTargetSession.recordedAt).toLocaleString('vi-VN')} ({voidTargetSession.recordedByName})
-                </div>
+              <div className="text-xs text-muted-foreground">
+                Phiên ghi lúc:{' '}
+                <strong className="text-foreground">
+                  {new Date(voidTargetSession.recordedAt).toLocaleString('vi-VN')}
+                </strong>{' '}
+                ({voidTargetSession.recordedByName})
               </div>
             </div>
 
-            <form onSubmit={handleVoidSubmit}>
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '6px' }}>
-                  Lý do hủy kết quả sai <span style={{ color: '#dc2626' }}>*</span>
-                </label>
-                <textarea
-                  className="form-input"
+            <form onSubmit={handleVoidSubmit} className="flex flex-col gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-[13px] font-semibold">
+                  Lý do hủy kết quả sai <span className="text-destructive">*</span>
+                </Label>
+                <Textarea
                   rows={3}
                   required
                   placeholder="Ví dụ: Nhập nhầm thang đo áp suất, đọc nhầm đồng hồ, thao tác nhầm thiết bị..."
                   value={voidReason}
                   onChange={(e) => setVoidReason(e.target.value)}
-                  style={{ width: '100%', fontSize: '13px', resize: 'vertical' }}
                 />
               </div>
 
               {/* Quick Reason Suggestion Chips */}
-              <div style={{ marginBottom: '18px' }}>
-                <div style={{ fontSize: '11.5px', color: '#64748b', marginBottom: '6px' }}>Gợi ý nhanh:</div>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <div className="space-y-1.5">
+                <div className="text-[11.5px] text-muted-foreground">Gợi ý nhanh:</div>
+                <div className="flex flex-wrap gap-1.5">
                   {[
                     'Nhập nhầm số liệu',
                     'Đọc nhầm thang đo',
                     'Thiết bị vừa bảo trì chưa reset',
                     'Thao tác nhầm phiên ghi',
                   ].map((preset) => (
-                    <button
+                    <Button
                       key={preset}
                       type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2 text-[11px]"
                       onClick={() => setVoidReason(preset)}
-                      style={{
-                        padding: '4px 8px',
-                        borderRadius: '4px',
-                        fontSize: '11px',
-                        backgroundColor: '#f1f5f9',
-                        border: '1px solid #cbd5e1',
-                        color: '#334155',
-                        cursor: 'pointer',
-                      }}
                     >
                       + {preset}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button
+              <div className="flex justify-end gap-2 border-t border-border pt-3">
+                <Button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  variant="outline"
+                  size="sm"
                   disabled={voidSubmitting}
                   onClick={() => setVoidTargetSession(null)}
                 >
                   Đóng
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  className="btn btn-danger btn-sm"
+                  variant="destructive"
+                  size="sm"
                   disabled={voidSubmitting || !voidReason.trim()}
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: '#e11d48', borderColor: '#e11d48', color: '#ffffff' }}
+                  className="gap-1.5"
                 >
                   {voidSubmitting ? (
                     <>
-                      <RefreshCw size={13} className="animate-spin" /> Đang đánh dấu...
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Đang đánh dấu...
                     </>
                   ) : (
                     <>
-                      <XCircle size={14} /> Xác nhận Đánh dấu Hủy
+                      <XCircle className="h-3.5 w-3.5" /> Xác nhận Đánh dấu Hủy
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 };

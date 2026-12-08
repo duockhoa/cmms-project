@@ -1,22 +1,32 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { equipmentScope, fabricationScope, scheduleScope } from './resource-scope';
+import { equipmentIdentifierWhere, equipmentScope, fabricationScope, scheduleScope } from './resource-scope';
 import { buildMaintenanceOrderScopeWhere, buildRequestScopeWhere, buildWorkOrderScopeWhere } from '../utils/data-scope.helper';
-import { hasPermission } from '../utils/rbac.helper';
+import { getUserDepartments, hasPermission, resolveExplicitDataScope } from '../utils/rbac.helper';
 
 @Injectable()
 export class ResourceAccessService {
   constructor(private prisma: PrismaService) {}
 
-  async assertRequest(controller: string, request: any) {
+  async assertRequest(controller: string, request: any, handler?: string) {
     const actor = request.user;
     const params = request.params || {};
     const body = request.body || {};
     if (controller === 'UsersController' && (body.role !== undefined || body.roleId !== undefined) && !hasPermission(actor, 'settings:roles')) {
       throw new ForbiddenException('Cần quyền quản lý nhóm quyền để thay đổi vai trò.');
     }
+    if (controller === 'EquipmentController' && typeof body.department === 'string' && body.department.trim()) {
+      const scope = resolveExplicitDataScope(actor);
+      if ((scope === 'DEPARTMENT' || scope === 'OWN') && !getUserDepartments(actor).includes(body.department.trim())) {
+        throw new ForbiddenException('Bộ phận quản lý thiết bị nằm ngoài phạm vi được phép.');
+      }
+    }
     const equipmentId = (controller === 'RequestsController' || controller === 'FunctionalUnitsController' ? undefined : (params.equipmentId || (controller === 'EquipmentController' ? params.id : undefined) || body.equipmentId));
-    if (equipmentId) await this.assert('equipment', { id: equipmentId }, equipmentScope(actor));
+    if (equipmentId) {
+      const identity = controller === 'EquipmentController' && handler === 'findOne'
+        ? equipmentIdentifierWhere(equipmentId) : { id: equipmentId };
+      await this.assert('equipment', identity, equipmentScope(actor));
+    }
     const sourceId = body.sourceEquipmentId;
     if (sourceId) await this.assert('equipment', { id: sourceId }, equipmentScope(actor));
     if (controller === 'RequestsController' && params.id) await this.assert('maintenanceRequest', { id: params.id }, buildRequestScopeWhere(actor));

@@ -16,13 +16,14 @@ import { EquipmentPartModal } from '../components/equipment/EquipmentPartModal';
 import { DocumentPreviewModal } from '../components/equipment/DocumentPreviewModal';
 import { KpiCard, PageHeader, Tabs } from '../components/common';
 import { useEquipmentDetail } from '../hooks/useEquipmentDetail';
+import { Card, CardContent } from '@/components/ui/card';
 
 interface EquipmentDetailPageProps {
   item: any;
   onBack?: () => void;
 }
 
-export const EquipmentDetailPage: React.FC<EquipmentDetailPageProps> = ({ item, onBack }) => {
+export const EquipmentDetailPage: React.FC<EquipmentDetailPageProps> = ({ item }) => {
   const {
     activeSubTab,
     setActiveSubTab,
@@ -57,21 +58,21 @@ export const EquipmentDetailPage: React.FC<EquipmentDetailPageProps> = ({ item, 
   } = useEquipmentDetail(item?.id);
 
   return (
-    <div>
+    <div className="space-y-4">
       <PageHeader
         title={data.name}
-        subtitle={`Mã: ${data.code}${data.oldCode ? ` | Mã cũ: ${data.oldCode}` : ''}${data.accountingCode ? ` | KT: ${data.accountingCode}` : ''} | Số Serial: ${data.serialNumber || '---'}`}
+        subtitle={`Mã: ${data.code}${data.oldCode ? ` | Mã cũ: ${data.oldCode}` : ''}${data.accountingCode ? ` | KT: ${data.accountingCode}` : ''} | Serial: ${data.serialNumber || '---'}`}
         breadcrumb={[{ label: 'Thiết bị', path: '/equipment' }, { label: data.code }]}
         badge={(
-          <>
-            <span style={{ display: 'inline-flex', color: '#2563eb' }}><Cpu size={22} /></span>
+          <div className="flex items-center gap-2">
+            <Cpu className="h-5 w-5 text-primary" />
             <StatusBadge status={data.status} />
-          </>
+          </div>
         )}
       />
 
       {/* Quick Info Grid */}
-      <div className="kpi-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '12px', marginBottom: '24px' }}>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {[
           { label: 'Bộ phận quản lý', value: data.department || 'Chưa phân công' },
           { label: 'Ngày lắp đặt', value: data.purchaseDate ? new Date(data.purchaseDate).toLocaleDateString('vi-VN') : '---' },
@@ -83,62 +84,54 @@ export const EquipmentDetailPage: React.FC<EquipmentDetailPageProps> = ({ item, 
         ))}
       </div>
 
-      {/* Tabs Row */}
-      <div className="card mb-4" style={{ padding: '0 20px' }}>
-        <Tabs
-          items={subTabs.map((tab) => ({ key: tab, label: tab }))}
-          activeKey={activeSubTab}
-          onChange={setActiveSubTab}
-        />
+      {/* Tabs & Content */}
+      <Card>
+        <CardContent className="p-4 sm:p-5 space-y-2">
+          <Tabs
+            items={subTabs.map((tab) => ({ key: tab, label: tab }))}
+            activeKey={activeSubTab}
+            onChange={setActiveSubTab}
+          />
 
-        {/* Tab content */}
-        {activeSubTab === 'Tổng quan' && (
-          <OverviewTab parsedSpecs={parsedSpecs} openSpecsModal={openSpecsModal} />
-        )}
-        {activeSubTab === 'Cụm chức năng chính' && (
-          <FunctionalUnitsTab 
-            equipmentId={data.id} 
-            equipmentCode={data.code} 
-            equipmentName={data.name} 
-            onUnitsUpdated={fetchDetail}
-          />
-        )}
-        {activeSubTab === 'Lịch sử sửa chữa' && (
-          <RepairHistoryTab
-            workOrdersList={workOrdersList}
-            maintenanceOrdersList={data.maintenanceOrders || []}
-          />
-        )}
-        {activeSubTab === 'Lịch bảo trì' && (
-          <MaintenanceSchedulesTab schedulesList={schedulesList} />
-        )}
-        {activeSubTab === 'Phụ tùng' && (
-          <SparePartsTab sparePartsList={sparePartsList} setShowPartModal={setShowPartModal} />
-        )}
-        {activeSubTab === 'SOP & Tài liệu' && (
-          <DocumentsTab 
-            attachmentsList={attachmentsList} 
-            handleFileUpload={handleFileUpload} 
-            setPreviewFileUrl={setPreviewFileUrl}
-            setPreviewFileName={setPreviewFileName}
-            API_BASE={API_BASE}
-          />
-        )}
-        {activeSubTab === 'Mã QR' && (
-          <QRCodeTab data={data} />
-        )}
-        {activeSubTab === 'Nhật ký' && (
-          <LogsTab logsList={logsList} />
-        )}
-        {activeSubTab === 'Thông số vận hành' && (
-          <OperationParametersTab equipmentId={data.id} />
-        )}
-        {activeSubTab === 'Sổ vận hành' && (
-          <EquipmentOperationLogsTab equipmentId={data.id} />
-        )}
-      </div>
+          {activeSubTab === 'Tổng quan' && (
+            <OverviewTab parsedSpecs={parsedSpecs} openSpecsModal={openSpecsModal} />
+          )}
+          {activeSubTab === 'Cụm chức năng chính' && (
+            <FunctionalUnitsTab
+              equipmentId={data.id}
+              equipmentCode={data.code}
+              equipmentName={data.name}
+              onUnitsUpdated={fetchDetail}
+            />
+          )}
+          {activeSubTab === 'Lịch sử sửa chữa' && (
+            <RepairHistoryTab
+              workOrdersList={workOrdersList}
+              maintenanceOrdersList={data.maintenanceOrders || []}
+            />
+          )}
+          {activeSubTab === 'Lịch bảo trì' && (
+            <MaintenanceSchedulesTab schedulesList={schedulesList} />
+          )}
+          {activeSubTab === 'Phụ tùng' && (
+            <SparePartsTab sparePartsList={sparePartsList} setShowPartModal={setShowPartModal} />
+          )}
+          {activeSubTab === 'SOP & Tài liệu' && (
+            <DocumentsTab
+              attachmentsList={attachmentsList}
+              handleFileUpload={handleFileUpload}
+              setPreviewFileUrl={setPreviewFileUrl}
+              setPreviewFileName={setPreviewFileName}
+              API_BASE={API_BASE}
+            />
+          )}
+          {activeSubTab === 'Mã QR' && <QRCodeTab data={data} />}
+          {activeSubTab === 'Nhật ký' && <LogsTab logsList={logsList} />}
+          {activeSubTab === 'Thông số vận hành' && <OperationParametersTab equipmentId={data.id} />}
+          {activeSubTab === 'Sổ vận hành' && <EquipmentOperationLogsTab equipmentId={data.id} />}
+        </CardContent>
+      </Card>
 
-      {/* Modal - Thêm/Sửa Thông Số Kỹ Thuật Nhiều Dòng */}
       <EquipmentSpecModal
         show={showSpecModal}
         onClose={() => setShowSpecModal(false)}
@@ -147,7 +140,6 @@ export const EquipmentDetailPage: React.FC<EquipmentDetailPageProps> = ({ item, 
         onSubmit={handleAddSpec}
       />
 
-      {/* Modal - Liên kết Phụ tùng */}
       <EquipmentPartModal
         show={showPartModal}
         onClose={() => setShowPartModal(false)}
@@ -158,7 +150,6 @@ export const EquipmentDetailPage: React.FC<EquipmentDetailPageProps> = ({ item, 
         onSubmit={handleLinkPart}
       />
 
-      {/* Modal - Preview Tài liệu SOP */}
       <DocumentPreviewModal
         previewFileUrl={previewFileUrl}
         previewFileName={previewFileName}

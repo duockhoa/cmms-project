@@ -2,12 +2,27 @@ import React from 'react';
 import { FeedbackModal } from '../components/feedback/FeedbackModal';
 import { FeedbackDetailModal } from '../components/feedback/FeedbackDetailModal';
 import { FeedbackTable } from '../components/feedback/FeedbackTable';
-import { 
-  MessageSquarePlus, RefreshCw, Filter,
-  CheckCircle2, Clock 
+import {
+  MessageSquarePlus,
+  RefreshCw,
+  Filter,
+  CheckCircle2,
+  Clock,
+  X,
 } from 'lucide-react';
 import { FilterBar, KpiCard, PageHeader, SearchInput } from '../components/common';
 import { useFeedbacksPage } from '../hooks/useFeedbacksPage';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+const STATUS_TABS = [
+  { id: '', label: 'Tất cả' },
+  { id: 'PENDING', label: 'Chờ xử lý' },
+  { id: 'IN_PROGRESS', label: 'Đang xử lý' },
+  { id: 'RESOLVED', label: 'Đã hoàn thành' },
+  { id: 'REJECTED', label: 'Từ chối' },
+  { id: 'CLOSED', label: 'Đã đóng' },
+];
 
 export const FeedbacksPage: React.FC = () => {
   const {
@@ -31,58 +46,47 @@ export const FeedbacksPage: React.FC = () => {
   } = useFeedbacksPage();
 
   return (
-    <div>
-      {/* Page Header */}
+    <div className="space-y-4">
       <PageHeader
-        title="Yêu cầu Chỉnh sửa & Báo lỗi App"
+        title="Góp ý & Báo lỗi ứng dụng"
         actions={(
-          <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
-            <MessageSquarePlus size={16} /> Gửi Góp ý / Báo lỗi
-          </button>
+          <Button onClick={() => setIsCreateModalOpen(true)} className="gap-1.5">
+            <MessageSquarePlus className="h-4 w-4" /> Gửi góp ý
+          </Button>
         )}
       />
 
-      {/* KPI Cards Row */}
-      <div className="kpi-row kpi-grid-4" style={{ marginBottom: '20px' }}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <KpiCard title="Tổng yêu cầu" value={totalCount} icon={Filter} footer="Tất cả các loại" onClick={() => setStatusFilter('')} />
-        <KpiCard title="Mới tiếp nhận / Chờ xử lý" value={pendingCount} icon={Clock} variant="warning" footer="Chưa được xử lý" onClick={() => setStatusFilter('PENDING')} />
-        <KpiCard title="Đang xử lý" value={inProgressCount} icon={RefreshCw} variant="info" footer="Đang trong tiến trình" onClick={() => setStatusFilter('IN_PROGRESS')} />
-        <KpiCard title="Đã hoàn thành" value={resolvedCount} icon={CheckCircle2} variant="success" footer="Đã khắc phục / phát hành" onClick={() => setStatusFilter('RESOLVED')} />
+        <KpiCard title="Chờ xử lý" value={pendingCount} icon={Clock} variant="warning" footer="Mới tiếp nhận" onClick={() => setStatusFilter('PENDING')} />
+        <KpiCard title="Đang xử lý" value={inProgressCount} icon={RefreshCw} variant="info" footer="Đang khắc phục" onClick={() => setStatusFilter('IN_PROGRESS')} />
+        <KpiCard title="Đã hoàn thành" value={resolvedCount} icon={CheckCircle2} variant="success" footer="Đã phát hành" onClick={() => setStatusFilter('RESOLVED')} />
       </div>
 
-      {/* Filter & Search Bar */}
       <FilterBar
         hasActiveFilters={Boolean(statusFilter || typeFilter || searchTerm)}
         onReset={resetFilters}
       >
-        {/* Status Tabs */}
-        <div style={{ display: 'flex', gap: '6px', overflowX: 'auto' }}>
-          {[
-            { id: '', label: 'Tất cả' },
-            { id: 'PENDING', label: 'Chờ xử lý' },
-            { id: 'IN_PROGRESS', label: 'Đang xử lý' },
-            { id: 'RESOLVED', label: 'Đã hoàn thành' },
-            { id: 'REJECTED', label: 'Từ chối' },
-            { id: 'CLOSED', label: 'Đã đóng' },
-          ].map((tab) => (
-            <button
+        <div className="flex flex-wrap items-center gap-1.5">
+          {STATUS_TABS.map((tab) => (
+            <Button
               key={tab.id}
+              type="button"
+              size="sm"
+              variant={statusFilter === tab.id ? 'default' : 'outline'}
+              className="h-8 px-2.5 text-xs"
               onClick={() => setStatusFilter(tab.id)}
-              className={`btn btn-sm ${statusFilter === tab.id ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ fontSize: '12px', padding: '6px 12px' }}
             >
               {tab.label}
-            </button>
+            </Button>
           ))}
         </div>
 
-        {/* Search and Type filters */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
           <select
-            className="form-input"
+            className="form-select h-8 w-full sm:w-[145px] text-xs"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            style={{ width: '140px', height: '34px', fontSize: '12.5px' }}
           >
             <option value="">Tất cả loại</option>
             <option value="BUG">Báo lỗi (BUG)</option>
@@ -91,20 +95,20 @@ export const FeedbacksPage: React.FC = () => {
             <option value="OTHER">Khác</option>
           </select>
 
-          <SearchInput
-            placeholder="Tìm mã, nội dung, người gửi..."
-            value={searchTerm}
-            onChange={setSearchTerm}
-            width="220px"
-          />
+          <div className="w-full sm:w-[220px]">
+            <SearchInput
+              placeholder="Tìm mã, nội dung, người gửi..."
+              value={searchTerm}
+              onChange={setSearchTerm}
+            />
+          </div>
 
-          <button className="btn btn-secondary btn-sm" onClick={fetchFeedbacks} title="Làm mới">
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          </button>
+          <Button variant="outline" size="icon" className="h-8 w-8" onClick={fetchFeedbacks} title="Làm mới">
+            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+          </Button>
         </div>
       </FilterBar>
 
-      {/* Main Table */}
       <FeedbackTable
         feedbacks={feedbacks}
         loading={loading}
@@ -112,14 +116,12 @@ export const FeedbacksPage: React.FC = () => {
         onPreviewImage={setPreviewImage}
       />
 
-      {/* Modal create */}
       <FeedbackModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onSuccess={fetchFeedbacks}
       />
 
-      {/* Modal detail & update */}
       <FeedbackDetailModal
         feedback={selectedFeedback}
         isOpen={!!selectedFeedback}
@@ -127,16 +129,26 @@ export const FeedbacksPage: React.FC = () => {
         onUpdated={fetchFeedbacks}
       />
 
-      {/* Image Preview Overlay */}
       {previewImage && (
         <div
           onClick={() => setPreviewImage(null)}
-          style={{
-            position: 'fixed', inset: 0, zIndex: 99999,
-            backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px'
-          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
         >
-          <img src={previewImage} alt="Preview" style={{ maxWidth: '90vw', maxHeight: '90vh', borderRadius: '8px', objectFit: 'contain' }} />
+          <div className="relative max-h-[90vh] max-w-[90vw]" onClick={(e) => e.stopPropagation()}>
+            <Button
+              variant="secondary"
+              size="icon"
+              className="absolute -right-3 -top-3 h-8 w-8 rounded-full shadow-md"
+              onClick={() => setPreviewImage(null)}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+            <img
+              src={previewImage}
+              alt="Preview"
+              className="max-h-[85vh] max-w-full rounded-lg object-contain"
+            />
+          </div>
         </div>
       )}
     </div>

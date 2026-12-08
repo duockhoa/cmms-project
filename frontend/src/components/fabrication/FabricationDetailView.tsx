@@ -12,56 +12,21 @@ import { useToast, useConfirmDialog } from '../common/Toast';
 import { StatusBadge, PriorityBadge } from '../common/Badge';
 import { usePermissions } from '../../hooks/usePermissions';
 import { Modal } from '../common/Modal';
+import { TechnicianMultiSelect } from '../common/TechnicianMultiSelect';
 import { CameraCaptureModal } from '../common/CameraCaptureModal';
 import { DetailViewSkeleton } from '../common/Skeleton';
 import { FabricationProgressLogTable } from './FabricationProgressLogTable';
+import { Button } from '../ui/button';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { cn } from '@/lib/utils';
 
-// Reusable Circular Action Button (CMMS Standard)
-const ActionButton = ({ onClick, disabled, icon: Icon, label, color }: any) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    className="action-button-item"
-    style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: '8px',
-      background: 'none',
-      border: 'none',
-      cursor: disabled ? 'not-allowed' : 'pointer',
-      opacity: disabled ? 0.5 : 1,
-    }}
-  >
-    <div
-      className="action-grid-btn"
-      style={{
-        borderRadius: '50%',
-        backgroundColor: color,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: '#fff',
-        boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
-      }}
-    >
-      <Icon size={24} />
-    </div>
-    <span
-      style={{
-        fontSize: '12px',
-        fontWeight: 600,
-        color: 'var(--text-primary)',
-        textAlign: 'center',
-        lineHeight: '1.3',
-        maxWidth: '110px',
-      }}
-    >
-      {label}
-    </span>
-  </button>
-);
+const selectClassName =
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 interface FabricationDetailViewProps {
   jobId: string;
@@ -716,14 +681,8 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           formData.append('file', file);
           formData.append('entityType', 'FabricationOrder');
           formData.append('entityId', job.id);
-          const res = await fetchWithAuth(`${API_BASE}/api/upload`, {
-            method: 'POST',
-            body: formData,
-          });
-
-          if (!res.ok) throw new Error(`Upload failed for ${file.name}`);
-          const data = await res.json();
-          const uploadedUrl = data.url || (data.path ? `${API_BASE}${data.path}` : null);
+          const data = await api.uploadAttachment(formData);
+          const uploadedUrl = data.fileUrl || data.url || (data.path ? `${API_BASE}${data.path}` : null);
           return {
             url: uploadedUrl,
             name: file.name,
@@ -951,16 +910,8 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         formData.append('file', file);
         formData.append('entityType', 'FabricationOrder');
         formData.append('entityId', job.id);
-        const res = await fetchWithAuth(`${API_BASE}/api/upload`, {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!res.ok) {
-          throw new Error(`Upload failed for ${file.name}`);
-        }
-        const data = await res.json();
-        const uploadedUrl = data.url || (data.path ? `${API_BASE}${data.path}` : null);
+        const data = await api.uploadAttachment(formData);
+        const uploadedUrl = data.fileUrl || data.url || (data.path ? `${API_BASE}${data.path}` : null);
         return {
           url: uploadedUrl,
           name: file.name,
@@ -1040,26 +991,26 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
   const getAuditActionBadge = (action: string) => {
     switch (action) {
       case 'CREATE':
-        return { text: 'Khởi tạo phiếu', bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' };
+        return { text: 'Khởi tạo phiếu', className: 'border-primary/30 bg-primary/10 text-primary' };
       case 'START_WORK':
-        return { text: 'Bắt đầu làm việc', bg: '#ecfeff', color: '#0e7490', border: '#a5f3fc' };
+        return { text: 'Bắt đầu làm việc', className: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-400' };
       case 'COMPLETE_WORK':
-        return { text: 'Báo cáo hoàn thành', bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' };
+        return { text: 'Báo cáo hoàn thành', className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' };
       case 'PAUSE_WORK':
-        return { text: 'Tạm dừng công việc', bg: '#fffbeb', color: '#b45309', border: '#fde68a' };
+        return { text: 'Tạm dừng công việc', className: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400' };
       case 'RESUME_WORK':
-        return { text: 'Tiếp tục thực hiện', bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' };
+        return { text: 'Tiếp tục thực hiện', className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' };
       case 'REASSIGN':
-        return { text: 'Điều chuyển phân công', bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe' };
+        return { text: 'Điều chuyển phân công', className: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400' };
       case 'ACCEPT_HANDOVER':
-        return { text: 'Đạt nghiệm thu & Bàn giao', bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' };
+        return { text: 'Đạt nghiệm thu & Bàn giao', className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' };
       case 'REJECT_REWORK':
-        return { text: 'Nghiệm thu không đạt (Sửa lại)', bg: '#fff1f2', color: '#be123c', border: '#fecdd3' };
+        return { text: 'Nghiệm thu không đạt (Sửa lại)', className: 'border-destructive/30 bg-destructive/10 text-destructive' };
       case 'REOPEN':
-        return { text: 'Mở lại phiếu', bg: '#fffbeb', color: '#b45309', border: '#fde68a' };
+        return { text: 'Mở lại phiếu', className: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400' };
       case 'UPDATE':
       default:
-        return { text: 'Cập nhật', bg: '#f8fafc', color: '#475569', border: '#e2e8f0' };
+        return { text: 'Cập nhật', className: 'border-border bg-muted text-muted-foreground' };
     }
   };
 
@@ -1087,31 +1038,21 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
 
   if (loading || !job) {
     return (
-      <div style={{ flex: 1, padding: '20px', overflowY: 'auto' }}>
+      <div className="flex-1 overflow-y-auto p-5">
         <DetailViewSkeleton />
       </div>
     );
   }
 
   return (
-    <div
-      className="work-order-detail-view"
-      style={{
-        flex: 1,
-        backgroundColor: 'var(--bg-primary)',
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        overflow: 'hidden',
-      }}
-    >
+    <div className="work-order-detail-view flex h-full flex-1 flex-col overflow-hidden bg-background">
       {/* Hidden file inputs for Camera and File select */}
       <input
         type="file"
         accept="image/*"
         capture="environment"
         ref={cameraInputRef}
-        style={{ display: 'none' }}
+        className="hidden"
         onChange={(e) => handleImageFiles(e.target.files)}
       />
       <input
@@ -1119,153 +1060,105 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         accept="image/*"
         multiple
         ref={fileInputRef}
-        style={{ display: 'none' }}
+        className="hidden"
         onChange={(e) => handleImageFiles(e.target.files)}
       />
 
-      {/* Title Bar (Synchronized with WorkOrderDetailView) */}
-      <div
-        className="no-print fabrication-detail-header"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '16px 24px',
-          borderBottom: '1px solid var(--border-color)',
-          backgroundColor: 'var(--bg-card)',
-          gap: '12px',
-        }}
-      >
-        <div className="fabrication-detail-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-          {onClose && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onClose}
-              title="Quay lại danh sách phiếu"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '6px 10px',
-                fontWeight: 600,
-                flexShrink: 0,
-              }}
-            >
-              <ArrowLeft size={16} /> <span>Trở về</span>
-            </button>
-          )}
-          <h2 className="fabrication-detail-header-title" style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#1e3a8a' }}>
-            {job.title} <span style={{ color: 'var(--text-muted)' }}>- {job.orderCode}</span>
+      {/* Title Bar (Clean, synchronized with WorkOrderDetailHeader) */}
+      <div className="no-print flex items-start justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-6">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline" className="font-mono text-xs">
+              {job.orderCode}
+            </Badge>
+            <StatusBadge status={job.status} />
+            <PriorityBadge priority={job.priority} />
+          </div>
+          <h2 className="m-0 break-words text-base font-bold leading-snug text-foreground sm:text-lg">
+            {job.title}
           </h2>
         </div>
 
-        <div className="fabrication-detail-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {canDelete && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleDeleteJob}
-              disabled={deleting || saving}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                fontSize: '12px',
-                color: '#ef4444',
-                borderColor: '#fca5a5',
-                backgroundColor: '#fef2f2',
-                fontWeight: 600,
-              }}
-              title="Xóa phiếu gia công này"
-            >
-              <Trash2 size={13} /> {deleting ? 'Đang xóa...' : 'Xóa phiếu'}
-            </button>
-          )}
-
-          <button
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
             type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={handlePrint}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
-          >
-            <Printer size={13} /> In phiếu
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
+            variant="outline"
+            size="sm"
             onClick={() => handleSave()}
             disabled={saving || deleting}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: 600 }}
+            className="h-8 gap-1.5 text-xs"
           >
-            <Save size={13} /> {saving ? 'Đang lưu...' : 'Lưu'}
-          </button>
+            <Save className="h-3.5 w-3.5" /> {saving ? 'Đang lưu...' : 'Lưu'}
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handlePrint}
+            className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            title="In phiếu gia công"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">In</span>
+          </Button>
+
+          {canDelete && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleDeleteJob}
+              disabled={deleting || saving}
+              className="h-8 gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+              title="Xóa phiếu gia công này"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{deleting ? 'Đang xóa...' : 'Xóa'}</span>
+            </Button>
+          )}
 
           {onClose && (
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               onClick={onClose}
-              className="btn-icon"
               title="Đóng chi tiết"
-              style={{
-                marginLeft: '4px',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--text-secondary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '4px',
-              }}
+              aria-label="Đóng"
+              className="h-8 w-8 text-muted-foreground hover:text-foreground"
             >
-              <XOctagon size={20} />
-            </button>
+              <X className="h-4 w-4" />
+            </Button>
           )}
         </div>
       </div>
 
-      {/* Main Scrollable Detail Container */}
-      <div
-        className="work-order-detail-container"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '24px',
-          flex: 1,
-          padding: '24px',
-          overflowY: 'auto',
-        }}
-      >
-        {/* TOP HEADER CARD - ACTION GRID (Identical to WorkOrder Header) */}
-        <div
-          className="card no-print fabrication-action-card"
-          style={{
-            padding: '24px',
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-          }}
-        >
-          <h3 className="fabrication-action-title" style={{ fontSize: '18px', fontWeight: 800, color: '#1e3a8a', textAlign: 'center', marginBottom: '24px' }}>
-            {job.title} - {job.orderCode}
-          </h3>
+      {/* Action Toolbar (Clean, synchronized with WorkOrderDetailHeader) */}
+      <div className="no-print border-b border-border bg-card/60 px-4 py-2.5 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && status === 'ASSIGNED' && (
+            <Button
+              type="button"
+              size="sm"
+              className="gap-1.5"
+              disabled={saving || deleting || sessionBusy}
+              onClick={handleSessionStart}
+            >
+              {sessionBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+              Bắt đầu
+            </Button>
+          )}
 
-          <div className="fabrication-action-grid" style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', justifyContent: 'center', alignItems: 'center' }}>
-            {canEdit && status === 'ASSIGNED' && (
-              <ActionButton
-                onClick={handleSessionStart}
-                disabled={saving || deleting || sessionBusy}
-                icon={Play}
-                label="Bắt đầu chế tạo"
-                color="#3b82f6"
-              />
-            )}
-
-            {canEdit && status === 'IN_PROGRESS' && (
-              <>
-                {mySession ? (
-                  <ActionButton
+          {canEdit && status === 'IN_PROGRESS' && (
+            <>
+              {mySession ? (
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="gap-1.5 bg-amber-600 text-white hover:bg-amber-700"
+                    disabled={saving || deleting || sessionBusy}
                     onClick={() => {
                       setProgressContent('');
                       setProgressText('');
@@ -1273,288 +1166,277 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                       setProgressPhotos([]);
                       setIsLogProgressModalOpen(true);
                     }}
+                  >
+                    <Square className="h-3.5 w-3.5" /> Chốt ca
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={saving || deleting}
+                    onClick={() => setIsPauseModalOpen(true)}
+                    className="gap-1.5"
+                  >
+                    <Pause className="h-3.5 w-3.5" /> Tạm dừng
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="gap-1.5"
                     disabled={saving || deleting || sessionBusy}
-                    icon={Square}
-                    label="Kết thúc ca làm"
-                    color="#ef4444"
-                  />
-                ) : (
-                  <ActionButton
                     onClick={handleSessionStart}
-                    disabled={saving || deleting || sessionBusy}
-                    icon={Play}
-                    label="Bắt đầu (tính giờ của tôi)"
-                    color="#3b82f6"
-                  />
-                )}
-                <ActionButton
-                  onClick={() => setIsPauseModalOpen(true)}
-                  disabled={saving || deleting}
-                  icon={Pause}
-                  label="Tạm dừng"
-                  color="#f59e0b"
-                />
-                <ActionButton
-                  onClick={handleCompleteWork}
-                  disabled={saving || deleting}
-                  icon={CheckCircle2}
-                  label={acceptanceRating === 'REWORK' ? 'Báo cáo hoàn thành lại' : 'Đề nghị bàn giao'}
-                  color="#10b981"
-                />
-              </>
-            )}
+                  >
+                    {sessionBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+                    Bắt đầu
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={saving || deleting}
+                    onClick={handleCompleteWork}
+                    className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10 hover:text-primary"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {acceptanceRating === 'REWORK' ? 'Bàn giao lại' : 'Bàn giao'}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={saving || deleting}
+                    onClick={() => setIsPauseModalOpen(true)}
+                    className="gap-1.5"
+                  >
+                    <Pause className="h-3.5 w-3.5" /> Tạm dừng
+                  </Button>
+                </>
+              )}
+            </>
+          )}
 
-            {canEdit && status === 'ON_HOLD' && (
-              <ActionButton
-                onClick={handleResumeWork}
+          {canEdit && status === 'ON_HOLD' && (
+            <Button
+              type="button"
+              size="sm"
+              className="gap-1.5"
+              disabled={saving || deleting}
+              onClick={handleResumeWork}
+            >
+              <Play className="h-3.5 w-3.5" /> Tiếp tục
+            </Button>
+          )}
+
+          {canAssign && ['ASSIGNED', 'IN_PROGRESS'].includes(status) && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={saving || deleting}
+              onClick={() => {
+                setNewPrimaryTechId(job.assignedTechnicianId || selectedTechIds[0] || '');
+                setNewSupporterIds(selectedTechIds.length > 1 ? selectedTechIds.slice(1) : []);
+                setReassignNote('');
+                setIsReassignModalOpen(true);
+              }}
+              className="gap-1.5"
+            >
+              <ArrowRightLeft className="h-3.5 w-3.5" /> Đổi nhân sự
+            </Button>
+          )}
+
+          {canClose && status === 'COMPLETED' && (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                className="gap-1.5"
                 disabled={saving || deleting}
-                icon={Play}
-                label="Tiếp tục chế tạo"
-                color="#3b82f6"
-              />
-            )}
-
-            {/* Nút Đổi người phụ trách: chỉ hiển thị khi có quyền fabrication:assign */}
-            {canAssign && ['ASSIGNED', 'IN_PROGRESS'].includes(status) && (
-              <ActionButton
                 onClick={() => {
-                  setNewPrimaryTechId(job.assignedTechnicianId || selectedTechIds[0] || '');
-                  setNewSupporterIds(selectedTechIds.length > 1 ? selectedTechIds.slice(1) : []);
-                  setReassignNote('');
-                  setIsReassignModalOpen(true);
-                }}
-                disabled={saving || deleting}
-                icon={ArrowRightLeft}
-                label="Đổi người phụ trách"
-                color="#6366f1"
-              />
-            )}
-
-            {canClose && status === 'COMPLETED' && (
-              <>
-                <ActionButton
-                  onClick={() => {
-                    setAcceptedByName(acceptedByName || user?.name || '');
-                    setIsAcceptanceModalOpen(true);
-                  }}
-                  disabled={saving || deleting}
-                  icon={ShieldCheck}
-                  label="Nghiệm thu bàn giao (Xưởng)"
-                  color="#059669"
-                />
-                <ActionButton
-                  onClick={() => setIsRejectModalOpen(true)}
-                  disabled={saving || deleting}
-                  icon={XOctagon}
-                  label="Yêu cầu sửa lại"
-                  color="#ef4444"
-                />
-              </>
-            )}
-
-            {status === 'CLOSED' && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '12px 20px',
-                  backgroundColor: 'rgba(16, 185, 129, 0.08)',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                  borderRadius: '10px',
-                  color: '#047857',
-                  fontSize: '13.5px',
+                  setAcceptedByName(acceptedByName || user?.name || '');
+                  setIsAcceptanceModalOpen(true);
                 }}
               >
-                <Lock size={20} />
+                <ShieldCheck className="h-3.5 w-3.5" /> Nghiệm thu
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={saving || deleting}
+                onClick={() => setIsRejectModalOpen(true)}
+                className="gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              >
+                <XOctagon className="h-3.5 w-3.5" /> Sửa lại
+              </Button>
+            </>
+          )}
+
+          {status === 'CLOSED' && (
+            <div className="flex flex-1 flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400">
+              <div className="flex items-center gap-2">
+                <Lock className="h-4 w-4 shrink-0" />
                 <span>
                   Phiếu gia công đã được <strong>Phân xưởng</strong> nghiệm thu và bàn giao hoàn tất. Thao tác đã khóa.
                 </span>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={handleReopenJob}
-                    disabled={saving || deleting}
-                    style={{ marginLeft: '12px', fontSize: '11.5px', color: '#64748b' }}
-                    title="Mở lại phiếu nếu có phát sinh"
-                  >
-                    <RotateCcw size={12} style={{ marginRight: '4px' }} /> Mở lại
-                  </button>
+              </div>
+              {isAdmin && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleReopenJob}
+                  disabled={saving || deleting}
+                  className="h-7 gap-1 text-xs"
+                  title="Mở lại phiếu nếu có phát sinh"
+                >
+                  <RotateCcw className="h-3 w-3" /> Mở lại
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Main Scrollable Detail Container */}
+      <div className="work-order-detail-container flex flex-1 flex-col gap-5 overflow-y-auto p-4 sm:gap-6 sm:p-6">
+        {/* METADATA CARD (shadcn/ui) */}
+        <Card className="no-print p-5 sm:p-6">
+          <div className="mb-3 flex items-center gap-2 border-b border-border pb-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Hammer className="h-4 w-4" />
+            </div>
+            <h3 className="m-0 text-base font-bold text-foreground">Thông tin phiếu gia công &amp; chế tạo</h3>
+          </div>
+
+          <dl className="divide-y divide-border text-sm">
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Mã phiếu gia công</dt>
+              <dd className="font-mono font-bold text-primary sm:col-span-3">{job.orderCode}</dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Tên công việc / Sản phẩm</dt>
+              <dd className="font-semibold text-foreground sm:col-span-3">{job.title}</dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Phân loại hình thức</dt>
+              <dd className="font-semibold text-foreground sm:col-span-3">{getCategoryLabel(job.category)}</dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Trạng thái</dt>
+              <dd className="flex flex-wrap items-center gap-2 sm:col-span-3">
+                <StatusBadge status={job.status} />
+                {job.acceptanceRating === 'REWORK' && job.status === 'IN_PROGRESS' && (
+                  <Badge variant="outline" className="border-destructive/40 bg-destructive/10 text-xs font-bold text-destructive">
+                    ⚠️ CẦN SỬA CHỮA LẠI THEO YÊU CẦU NGHIỆM THU
+                  </Badge>
                 )}
+              </dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Mức độ ưu tiên</dt>
+              <dd className="sm:col-span-3">
+                <PriorityBadge priority={job.priority} />
+              </dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Bộ phận yêu cầu / Thụ hưởng</dt>
+              <dd className="font-semibold text-foreground sm:col-span-3">
+                {job.targetDepartment || 'Toàn phân xưởng'} {job.location && `— Vị trí: ${job.location}`}
+              </dd>
+            </div>
+            {job.equipment && (
+              <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+                <dt className="text-muted-foreground">Thiết bị liên quan</dt>
+                <dd className="font-semibold text-foreground sm:col-span-3">
+                  {job.equipment.code} - {job.equipment.name}
+                </dd>
               </div>
             )}
-          </div>
-        </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Người giao việc / Tạo phiếu</dt>
+              <dd className="text-foreground sm:col-span-3">{job.creator?.name || 'Hệ thống'}</dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Người phụ trách</dt>
+              <dd className="sm:col-span-3">
+                {(() => {
+                  const allTechNames: string[] = [];
+                  const primaryName = job.assignedTechnician?.name || (selectedTechIds.length > 0 ? staffList.find(s => String(s.id) === String(selectedTechIds[0]))?.name : null);
+                  if (primaryName) allTechNames.push(primaryName);
 
-        {/* METADATA TABLE CARD (Synchronized with WorkOrderMetadata style) */}
-        <div
-          className="card no-print fabrication-metadata-card"
-          style={{
-            padding: '24px',
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-          }}
-        >
-          <table className="fabrication-metadata-table" style={{ width: '100%', fontSize: '14px', borderCollapse: 'collapse' }}>
-            <tbody>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', width: '25%', color: 'var(--text-secondary)' }}>Mã phiếu gia công</td>
-                <td className="meta-value" style={{ padding: '12px 0', fontWeight: 700, color: '#2563eb' }}>{job.orderCode}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Tên công việc / Sản phẩm</td>
-                <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600 }}>{job.title}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Phân loại hình thức</td>
-                <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600 }}>{getCategoryLabel(job.category)}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Trạng thái</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                    <StatusBadge status={job.status} />
-                    {job.acceptanceRating === 'REWORK' && job.status === 'IN_PROGRESS' && (
-                      <span
-                        style={{
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          backgroundColor: '#fff1f2',
-                          color: '#e11d48',
-                          borderRadius: '4px',
-                          border: '1px solid #fecdd3',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                        }}
-                      >
-                        ⚠️ CẦN SỬA CHỮA LẠI THEO YÊU CẦU NGHIỆM THU
-                      </span>
-                    )}
-                  </div>
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Mức độ ưu tiên</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>
-                  <PriorityBadge priority={job.priority} />
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Bộ phận yêu cầu / Thụ hưởng</td>
-                <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600 }}>
-                  {job.targetDepartment || 'Toàn phân xưởng'} {job.location && `— Vị trí: ${job.location}`}
-                </td>
-              </tr>
-              {job.equipment && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Thiết bị liên quan</td>
-                  <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600 }}>{job.equipment.code} - {job.equipment.name}</td>
-                </tr>
-              )}
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Người giao việc / Tạo phiếu</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>{job.creator?.name || 'Hệ thống'}</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Người phụ trách</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>
-                  {(() => {
-                    const allTechNames: string[] = [];
-                    const primaryName = job.assignedTechnician?.name || (selectedTechIds.length > 0 ? staffList.find(s => String(s.id) === String(selectedTechIds[0]))?.name : null);
-                    if (primaryName) allTechNames.push(primaryName);
+                  if (selectedTechIds.length > 1) {
+                    selectedTechIds.slice(1).forEach(id => {
+                      const sName = staffList.find(s => String(s.id) === String(id))?.name;
+                      if (sName && !allTechNames.includes(sName)) {
+                        allTechNames.push(sName);
+                      }
+                    });
+                  }
 
-                    if (selectedTechIds.length > 1) {
-                      selectedTechIds.slice(1).forEach(id => {
-                        const sName = staffList.find(s => String(s.id) === String(id))?.name;
-                        if (sName && !allTechNames.includes(sName)) {
-                          allTechNames.push(sName);
-                        }
-                      });
-                    }
+                  if (allTechNames.length === 0) {
+                    return <span className="text-muted-foreground">Chưa phân công</span>;
+                  }
 
-                    if (allTechNames.length === 0) {
-                      return <span style={{ color: 'var(--text-muted)' }}>Chưa phân công</span>;
-                    }
-
-                    return (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-                        {allTechNames.map((name, idx) => (
-                          <span
-                            key={idx}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '3px 9px',
-                              borderRadius: '6px',
-                              backgroundColor: '#f1f5f9',
-                              color: '#1e293b',
-                              border: '1px solid #cbd5e1',
-                              fontSize: '13px',
-                              fontWeight: 600,
-                            }}
-                          >
-                            <User size={13} style={{ color: '#64748b' }} /> {name}
-                          </span>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Ngày tạo</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>{formatDateTimeDisplay(job.createdAt)}</td>
-              </tr>
-              {job.plannedEndDate && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Hạn hoàn thành kế hoạch</td>
-                  <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600 }}>{formatDateTimeDisplay(job.plannedEndDate)}</td>
-                </tr>
-              )}
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Thời gian thực hiện thực tế</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
-                    <span>Bắt đầu: <strong>{formatDateTimeDisplay(actualStartDate)}</strong></span>
-                    <span>Hoàn thành: <strong>{formatDateTimeDisplay(actualEndDate)}</strong></span>
-                  </div>
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Giờ công thực tế</td>
-                <td className="meta-value" style={{ padding: '12px 0' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <strong style={{ fontSize: '15px', color: '#2563eb' }}>{actualHours} giờ</strong>
-                    <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>(Dự kiến: {job.estimatedHours || 0}h)</span>
-                  </div>
-                </td>
-              </tr>
-              {job.specifications && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Quy cách kỹ thuật / Bản vẽ</td>
-                  <td className="meta-value" style={{ padding: '12px 0', fontWeight: 600, color: '#334155' }}>{job.specifications}</td>
-                </tr>
-              )}
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Mô tả yêu cầu</td>
-                <td className="meta-value" style={{ padding: '12px 0', lineHeight: '1.5' }}>{job.description}</td>
-              </tr>
-              {cleanResultNotes(resultNotes) && (
-                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td className="meta-label" style={{ padding: '12px 0', color: 'var(--text-secondary)' }}>Ghi chú kết quả & Nghiệm thu</td>
-                  <td className="meta-value" style={{ padding: '12px 0', whiteSpace: 'pre-wrap', lineHeight: '1.5', color: '#1e293b' }}>
-                    {cleanResultNotes(resultNotes)}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                  return (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {allTechNames.map((name, idx) => (
+                        <Badge key={idx} variant="secondary" className="gap-1 font-semibold">
+                          <User className="h-3 w-3 text-muted-foreground" /> {name}
+                        </Badge>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Ngày tạo</dt>
+              <dd className="text-foreground sm:col-span-3">{formatDateTimeDisplay(job.createdAt)}</dd>
+            </div>
+            {job.plannedEndDate && (
+              <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+                <dt className="text-muted-foreground">Hạn hoàn thành kế hoạch</dt>
+                <dd className="font-semibold text-foreground sm:col-span-3">{formatDateTimeDisplay(job.plannedEndDate)}</dd>
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Thời gian thực hiện thực tế</dt>
+              <dd className="flex flex-wrap items-center gap-4 text-foreground sm:col-span-3">
+                <span>Bắt đầu: <strong>{formatDateTimeDisplay(actualStartDate)}</strong></span>
+                <span>Hoàn thành: <strong>{formatDateTimeDisplay(actualEndDate)}</strong></span>
+              </dd>
+            </div>
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Giờ công thực tế</dt>
+              <dd className="flex items-center gap-2.5 sm:col-span-3">
+                <strong className="text-[15px] text-primary">{actualHours} giờ</strong>
+                <span className="text-xs text-muted-foreground">(Dự kiến: {job.estimatedHours || 0}h)</span>
+              </dd>
+            </div>
+            {job.specifications && (
+              <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+                <dt className="text-muted-foreground">Quy cách kỹ thuật / Bản vẽ</dt>
+                <dd className="font-semibold text-foreground sm:col-span-3">{job.specifications}</dd>
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+              <dt className="text-muted-foreground">Mô tả yêu cầu</dt>
+              <dd className="leading-relaxed text-foreground sm:col-span-3">{job.description}</dd>
+            </div>
+            {cleanResultNotes(resultNotes) && (
+              <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-4 sm:gap-4">
+                <dt className="text-muted-foreground">Ghi chú kết quả &amp; Nghiệm thu</dt>
+                <dd className="whitespace-pre-wrap leading-relaxed text-foreground sm:col-span-3">
+                  {cleanResultNotes(resultNotes)}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </Card>
 
         {/* BẢNG NHẬT KÝ TIẾN ĐỘ THỰC HIỆN CỦA TỪNG THÀNH VIÊN */}
         <FabricationProgressLogTable
@@ -1570,166 +1452,159 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         />
 
         {/* SECTION 2: VẬT TƯ & PHÔI THÔ SỬ DỤNG */}
-        <div
-          id="record-materials-section"
-          className="card no-print fabrication-section-card"
-          style={{
-            padding: '24px',
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Package size={18} color="#2563eb" /> Vật tư phôi thô sử dụng thực tế
-            </h3>
+        <Card id="record-materials-section" className="no-print p-5 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Package className="h-4 w-4" />
+              </div>
+              <h3 className="m-0 text-base font-bold text-foreground">
+                Vật tư phôi thô sử dụng thực tế
+              </h3>
+            </div>
             {status !== 'CLOSED' && (
-              <button
+              <Button
                 type="button"
-                className="btn btn-secondary btn-sm"
+                variant="outline"
+                size="sm"
                 onClick={handleAddMaterial}
-                style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12.5px' }}
+                className="gap-1 text-xs"
               >
-                <Plus size={14} /> Thêm vật tư
-              </button>
+                <Plus className="h-3.5 w-3.5" /> Thêm vật tư
+              </Button>
             )}
           </div>
 
           {materials.length === 0 ? (
-            <div style={{ padding: '24px', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '8px', color: '#64748b', fontSize: '13px' }}>
+            <div className="rounded-lg bg-muted/50 p-6 text-center text-[13px] text-muted-foreground">
               Chưa ghi nhận vật tư phôi thô sử dụng. Bấm "Thêm vật tư" để kê khai.
             </div>
           ) : (
-            <div className="table-wrapper">
-              <table className="custom-table" style={{ fontSize: '13px' }}>
-                <thead>
-                  <tr>
-                    <th style={{ width: '40px', textAlign: 'center' }}>STT</th>
-                    <th>Tên vật tư / Phôi thô</th>
-                    <th style={{ width: '90px', textAlign: 'center' }}>SL</th>
-                    <th style={{ width: '80px', textAlign: 'center' }}>ĐVT</th>
-                    <th style={{ width: '130px', textAlign: 'right' }}>Đơn giá (đ)</th>
-                    <th style={{ width: '130px', textAlign: 'right' }}>Thành tiền (đ)</th>
-                    {status !== 'CLOSED' && <th style={{ width: '50px', textAlign: 'center' }}></th>}
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <Table className="text-xs">
+                <TableHeader>
+                  <TableRow className="bg-muted/50">
+                    <TableHead className="w-[40px] text-center">STT</TableHead>
+                    <TableHead>Tên vật tư / Phôi thô</TableHead>
+                    <TableHead className="w-[90px] text-center">SL</TableHead>
+                    <TableHead className="w-[85px] text-center">ĐVT</TableHead>
+                    <TableHead className="w-[130px] text-right">Đơn giá (đ)</TableHead>
+                    <TableHead className="w-[130px] text-right">Thành tiền (đ)</TableHead>
+                    {status !== 'CLOSED' && <TableHead className="w-[50px] text-center" />}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {materials.map((m, idx) => (
-                    <tr key={idx}>
-                      <td style={{ textAlign: 'center' }}>{idx + 1}</td>
-                      <td>
-                        <input
+                    <TableRow key={idx}>
+                      <TableCell className="text-center text-muted-foreground">{idx + 1}</TableCell>
+                      <TableCell>
+                        <Input
                           type="text"
-                          className="form-input"
-                          style={{ height: '32px', fontSize: '12.5px' }}
+                          className="h-8 text-xs"
                           disabled={status === 'CLOSED'}
                           placeholder="VD: Thép tấm Inox 304 dày 3mm..."
                           value={m.materialName}
                           onChange={(e) => handleMaterialChange(idx, 'materialName', e.target.value)}
                         />
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <input
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Input
                           type="number"
                           min="0.01"
                           step="any"
-                          className="form-input"
-                          style={{ height: '32px', fontSize: '12.5px', textAlign: 'center' }}
+                          className="h-8 text-center text-xs"
                           disabled={status === 'CLOSED'}
                           value={m.quantity}
                           onChange={(e) => handleMaterialChange(idx, 'quantity', e.target.value)}
                         />
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <input
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Input
                           type="text"
-                          className="form-input"
-                          style={{ height: '32px', fontSize: '12.5px', textAlign: 'center' }}
+                          className="h-8 text-center text-xs"
                           disabled={status === 'CLOSED'}
                           placeholder="cái, kg..."
                           value={m.unit}
                           onChange={(e) => handleMaterialChange(idx, 'unit', e.target.value)}
                         />
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <input
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Input
                           type="number"
                           min="0"
                           step="1000"
-                          className="form-input"
-                          style={{ height: '32px', fontSize: '12.5px', textAlign: 'right' }}
+                          className="h-8 text-right text-xs"
                           disabled={status === 'CLOSED'}
                           value={m.unitPrice}
                           onChange={(e) => handleMaterialChange(idx, 'unitPrice', e.target.value)}
                         />
-                      </td>
-                      <td style={{ textAlign: 'right', fontWeight: 600 }}>
+                      </TableCell>
+                      <TableCell className="text-right font-semibold">
                         {((Number(m.quantity) || 0) * (Number(m.unitPrice) || 0)).toLocaleString('vi-VN')} đ
-                      </td>
+                      </TableCell>
                       {status !== 'CLOSED' && (
-                        <td style={{ textAlign: 'center' }}>
-                          <button
+                        <TableCell className="text-center">
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
                             onClick={() => handleRemoveMaterial(idx)}
-                            style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}
                             title="Xóa dòng"
                           >
                             <Trash2 size={14} />
-                          </button>
-                        </td>
+                          </Button>
+                        </TableCell>
                       )}
-                    </tr>
+                    </TableRow>
                   ))}
-                  <tr>
-                    <td colSpan={status !== 'CLOSED' ? 5 : 4} style={{ textAlign: 'right', fontWeight: 700, padding: '10px' }}>
+                  <TableRow className="bg-muted/30">
+                    <TableCell colSpan={status !== 'CLOSED' ? 5 : 4} className="p-2.5 text-right font-bold">
                       Tổng chi phí vật tư:
-                    </td>
-                    <td style={{ textAlign: 'right', fontWeight: 700, color: '#0f766e', fontSize: '14px', padding: '10px' }}>
+                    </TableCell>
+                    <TableCell className="p-2.5 text-right text-sm font-bold text-emerald-700 dark:text-emerald-400">
                       {totalMaterialCost.toLocaleString('vi-VN')} đ
-                    </td>
-                    {status !== 'CLOSED' && <td></td>}
-                  </tr>
-                </tbody>
-              </table>
+                    </TableCell>
+                    {status !== 'CLOSED' && <TableCell />}
+                  </TableRow>
+                </TableBody>
+              </Table>
             </div>
           )}
-        </div>
+        </Card>
 
         {/* SECTION 3: HÌNH ẢNH MINH CHỨNG KẾT QUẢ */}
-        <div
-          className="card no-print fabrication-section-card"
-          style={{
-            padding: '24px',
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Camera size={18} color="#2563eb" /> Hình ảnh minh chứng sản phẩm & nghiệm thu ({resultImages.length})
-            </h3>
+        <Card className="no-print p-5 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Camera className="h-4 w-4" />
+              </div>
+              <h3 className="m-0 text-base font-bold text-foreground">
+                Hình ảnh minh chứng sản phẩm &amp; nghiệm thu ({resultImages.length})
+              </h3>
+            </div>
             {status !== 'CLOSED' && (
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
+              <div className="flex items-center gap-2">
+                <Button
                   type="button"
-                  className="btn btn-primary btn-sm"
+                  size="sm"
                   onClick={() => setIsFabProductCameraOpen(true)}
                   disabled={uploadingImage}
-                  style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12.5px' }}
+                  className="gap-1 text-xs"
                 >
-                  <Camera size={14} /> Chụp ảnh trực tiếp
-                </button>
-                <button
+                  <Camera className="h-3.5 w-3.5" /> Chụp ảnh
+                </Button>
+                <Button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  variant="outline"
+                  size="sm"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingImage}
-                  style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12.5px' }}
+                  className="gap-1 text-xs"
                 >
-                  <Upload size={14} /> Tải ảnh lên
-                </button>
+                  <Upload className="h-3.5 w-3.5" /> Tải ảnh lên
+                </Button>
               </div>
             )}
           </div>
@@ -1743,154 +1618,112 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           />
 
           {resultImages.length === 0 ? (
-            <div style={{ padding: '24px', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '8px', color: '#64748b', fontSize: '13px' }}>
-              Chưa có hình ảnh minh chứng sản phẩm. Dùng nút "Chụp ảnh" hoặc "Tải ảnh lên" để cập nhật.
+            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center text-[13px] text-muted-foreground">
+              Chưa có hình ảnh minh chứng sản phẩm. Dùng nút &quot;Chụp ảnh&quot; hoặc &quot;Tải ảnh lên&quot; để cập nhật.
             </div>
           ) : (
-            <div className="fabrication-photos-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '12px' }}>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
               {resultImages.map((img, idx) => (
                 <div
                   key={idx}
-                  style={{
-                    position: 'relative',
-                    borderRadius: '8px',
-                    overflow: 'hidden',
-                    border: '1px solid #e2e8f0',
-                    backgroundColor: '#000',
-                    aspectRatio: '1',
-                  }}
+                  className="group relative aspect-square overflow-hidden rounded-lg border border-border bg-black"
                 >
                   <img
                     src={img.url}
                     alt={img.name || `Ảnh ${idx + 1}`}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }}
+                    className="h-full w-full cursor-pointer object-cover transition-transform group-hover:scale-105"
                     onClick={() => setPreviewImage(img.url)}
                   />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '4px',
-                      right: '4px',
-                      display: 'flex',
-                      gap: '4px',
-                    }}
-                  >
-                    <button
+                  <div className="absolute right-1.5 top-1.5 flex gap-1">
+                    <Button
                       type="button"
+                      size="icon"
+                      variant="secondary"
                       onClick={() => setPreviewImage(img.url)}
-                      style={{
-                        backgroundColor: 'rgba(0,0,0,0.6)',
-                        color: '#fff',
-                        border: 'none',
-                        borderRadius: '4px',
-                        padding: '3px',
-                        cursor: 'pointer',
-                      }}
+                      className="h-6 w-6 bg-black/65 text-white hover:bg-black/80"
                       title="Xem phóng to"
                     >
-                      <ZoomIn size={13} />
-                    </button>
+                      <ZoomIn className="h-3 w-3" />
+                    </Button>
                     {status !== 'CLOSED' && (
-                      <button
+                      <Button
                         type="button"
+                        size="icon"
+                        variant="destructive"
                         onClick={() => handleRemoveImage(idx)}
-                        style={{
-                          backgroundColor: 'rgba(239, 68, 68, 0.85)',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: '4px',
-                          padding: '3px',
-                          cursor: 'pointer',
-                        }}
+                        className="h-6 w-6"
                         title="Xóa ảnh"
                       >
-                        <Trash2 size={13} />
-                      </button>
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
                     )}
                   </div>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </Card>
 
         {/* SECTION 4: AUDIT TRAIL / TIMELINE (CMMS Standard) */}
-        <div
-          className="card no-print fabrication-section-card"
-          style={{
-            padding: '24px',
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <History size={18} color="#2563eb" /> Lịch sử thao tác & Nhật ký tiến trình (Audit Trail)
-            </h3>
-            <button
+        <Card className="no-print p-5 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <History className="h-4 w-4" />
+              </div>
+              <h3 className="m-0 text-base font-bold text-foreground">
+                Lịch sử thao tác &amp; Nhật ký tiến trình (Audit Trail)
+              </h3>
+            </div>
+            <Button
               type="button"
-              className="btn btn-secondary btn-sm"
+              variant="outline"
+              size="icon"
               onClick={() => loadHistory(job.id)}
               disabled={loadingHistory}
               title="Làm mới lịch sử"
+              className="h-8 w-8"
             >
-              <RefreshCw size={13} className={loadingHistory ? 'animate-spin' : ''} />
-            </button>
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingHistory ? 'animate-spin' : ''}`} />
+            </Button>
           </div>
 
           {loadingHistory ? (
-            <div style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>
-              <div style={{ display: 'inline-block', width: '20px', height: '20px', border: '2px solid #e2e8f0', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+            <div className="py-5 text-center text-muted-foreground">
+              <Loader2 className="mx-auto h-5 w-5 animate-spin text-primary" />
             </div>
           ) : history.length === 0 ? (
-            <div style={{ padding: '20px', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '8px', color: '#64748b', fontSize: '13px' }}>
+            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-5 text-center text-[13px] text-muted-foreground">
               Chưa có bản ghi lịch sử thao tác nào.
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="flex flex-col gap-3">
               {history.map((hItem) => {
                 const bStyle = getAuditActionBadge(hItem.action);
                 return (
                   <div
                     key={hItem.id}
-                    style={{
-                      padding: '12px 16px',
-                      borderRadius: '8px',
-                      border: '1px solid #e2e8f0',
-                      backgroundColor: '#ffffff',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '6px',
-                    }}
+                    className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-4 py-3"
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '2px 8px',
-                            borderRadius: '4px',
-                            backgroundColor: bStyle.bg,
-                            color: bStyle.color,
-                            border: `1px solid ${bStyle.border}`,
-                          }}
-                        >
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="outline" className={cn('text-[11px] font-bold', bStyle.className)}>
                           {bStyle.text}
-                        </span>
-                        <strong style={{ fontSize: '13px', color: '#1e293b' }}>
+                        </Badge>
+                        <strong className="text-[13px] text-foreground">
                           {hItem.actedBy?.name || hItem.performedBy?.name || 'Hệ thống'}
                         </strong>
                       </div>
-                      <span style={{ fontSize: '11.5px', color: '#64748b' }}>
+                      <span className="text-[11.5px] text-muted-foreground">
                         {formatDateTimeDisplay(hItem.createdAt)}
                       </span>
                     </div>
                     {(hItem.comment || hItem.reason || hItem.note) && (
-                      <div style={{ fontSize: '12.5px', color: '#475569', lineHeight: '1.4', whiteSpace: 'pre-wrap' }}>
-                        {hItem.comment && <div style={{ fontWeight: 500 }}>{hItem.comment}</div>}
-                        {hItem.reason && <div style={{ color: '#64748b', marginTop: hItem.comment ? '2px' : 0 }}>Lý do: {hItem.reason}</div>}
+                      <div className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
+                        {hItem.comment && <div className="font-medium text-foreground/90">{hItem.comment}</div>}
+                        {hItem.reason && (
+                          <div className={cn(hItem.comment && 'mt-0.5')}>Lý do: {hItem.reason}</div>
+                        )}
                         {!hItem.comment && !hItem.reason && hItem.note && <div>{hItem.note}</div>}
                       </div>
                     )}
@@ -1899,7 +1732,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               })}
             </div>
           )}
-        </div>
+        </Card>
       </div>
 
       {/* ── MODALS (ALIGNED WITH WORKORDER ACCEPTANCE FLOW) ── */}
@@ -1914,11 +1747,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title={mySession ? `Ghi nhận tiến độ & Kết thúc ca làm: ${job.orderCode}` : `Ghi nhận phần việc & tiến độ: ${job.orderCode}`}
           maxWidth="620px"
         >
-          <form onSubmit={handleLogProgressSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Nội dung phần việc bạn đã làm *</label>
-              <textarea
-                className="form-input"
+          <form onSubmit={handleLogProgressSubmit} className="flex flex-col gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Nội dung phần việc bạn đã làm *</Label>
+              <Textarea
                 rows={3}
                 required
                 placeholder="VD: Cắt phôi inox 304 theo bản vẽ, tiện 2 đầu ren trục phi 40, kiểm tra dung sai khớp nối..."
@@ -1927,32 +1759,30 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Ước tính tiến độ đạt được</label>
-              <input
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Ước tính tiến độ đạt được</Label>
+              <Input
                 type="text"
-                className="form-input"
                 placeholder="VD: 70%, Đã xong tiện ren trục, 80%..."
                 value={progressText}
                 onChange={(e) => setProgressText(e.target.value)}
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Lưu ý kỹ thuật hoặc khó khăn (Tùy chọn)</label>
-              <input
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Lưu ý kỹ thuật hoặc khó khăn (Tùy chọn)</Label>
+              <Input
                 type="text"
-                className="form-input"
                 placeholder="Ghi chú về dung sai, thông số đo hoặc lưu ý cho đồng đội..."
                 value={progressNotes}
                 onChange={(e) => setProgressNotes(e.target.value)}
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
-                <Camera size={18} color="#2563eb" /> Đính kèm ảnh minh chứng (Tùy chọn)
-              </label>
+            <div className="space-y-1.5">
+              <Label className="flex items-center gap-2 text-xs font-semibold">
+                <Camera size={16} className="text-primary" /> Đính kèm ảnh minh chứng (Tùy chọn)
+              </Label>
 
               {/* Hidden file inputs for direct camera and file picker */}
               <input
@@ -1960,7 +1790,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                 type="file"
                 accept="image/*"
                 capture="environment"
-                style={{ display: 'none' }}
+                className="hidden"
                 onChange={(e) => {
                   handleAddPhotos(e.target.files);
                   e.target.value = '';
@@ -1971,48 +1801,34 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                 type="file"
                 accept="image/*"
                 multiple
-                style={{ display: 'none' }}
+                className="hidden"
                 onChange={(e) => {
                   handleAddPhotos(e.target.files);
                   e.target.value = '';
                 }}
               />
 
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
                   type="button"
-                  className="btn btn-outline"
+                  variant="outline"
                   onClick={() => setIsProgressCameraOpen(true)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    borderColor: '#2563eb',
-                    color: '#2563eb',
-                    fontWeight: 600,
-                    backgroundColor: '#eff6ff',
-                    padding: '8px 16px',
-                  }}
+                  className="gap-2 border-primary/50 bg-primary/5 font-semibold text-primary hover:bg-primary/10"
                 >
-                  <Camera size={17} /> Chụp ảnh trực tiếp
-                </button>
+                  <Camera className="h-4 w-4" /> Chụp ảnh
+                </Button>
 
-                <button
+                <Button
                   type="button"
-                  className="btn btn-secondary"
+                  variant="outline"
                   onClick={() => modalFileInputRef.current?.click()}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '8px 16px',
-                  }}
+                  className="gap-2"
                 >
-                  <Upload size={16} /> Chọn ảnh từ máy
-                </button>
+                  <Upload className="h-4 w-4" /> Chọn ảnh
+                </Button>
 
                 {progressPhotos.length > 0 && (
-                  <span style={{ fontSize: '12.5px', color: '#10b981', fontWeight: 600 }}>
+                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                     Đã có {progressPhotos.length} ảnh đính kèm
                   </span>
                 )}
@@ -2020,49 +1836,26 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
 
               {/* Danh sách ảnh đã chụp/chọn kèm xem trước và nút xóa */}
               {progressPhotos.length > 0 && (
-                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px' }}>
+                <div className="mt-3 flex flex-wrap gap-2.5">
                   {progressPhotos.map((file, idx) => {
                     const previewUrl = URL.createObjectURL(file);
                     return (
                       <div
                         key={idx}
-                        style={{
-                          position: 'relative',
-                          width: '72px',
-                          height: '72px',
-                          borderRadius: '8px',
-                          overflow: 'hidden',
-                          border: '1px solid #cbd5e1',
-                          boxShadow: '0 2px 4px rgba(0,0,0,0.08)',
-                        }}
+                        className="relative h-[72px] w-[72px] overflow-hidden rounded-lg border border-border shadow-sm"
                       >
                         <img
                           src={previewUrl}
                           alt={`ảnh ${idx + 1}`}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          className="h-full w-full object-cover"
                         />
                         <button
                           type="button"
                           onClick={() => handleRemovePhoto(idx)}
-                          style={{
-                            position: 'absolute',
-                            top: '2px',
-                            right: '2px',
-                            width: '20px',
-                            height: '20px',
-                            borderRadius: '50%',
-                            backgroundColor: 'rgba(0,0,0,0.7)',
-                            color: '#ffffff',
-                            border: 'none',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: 0,
-                          }}
+                          className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black/90"
                           title="Xóa ảnh này"
                         >
-                          <X size={12} />
+                          <X className="h-3 w-3" />
                         </button>
                       </div>
                     );
@@ -2071,11 +1864,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               )}
             </div>
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsLogProgressModalOpen(false)}>Hủy</button>
-              <button type="submit" className="btn btn-primary" disabled={saving || !progressContent.trim()}>
-                {saving ? <Loader2 className="animate-spin" size={14} /> : mySession ? 'Lưu & Chốt ca' : 'Lưu'}
-              </button>
+            <div className="mt-1 flex justify-end gap-2 border-t border-border pt-3.5">
+              <Button type="button" variant="outline" onClick={() => setIsLogProgressModalOpen(false)}>Hủy</Button>
+              <Button type="submit" disabled={saving || !progressContent.trim()}>
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : mySession ? 'Lưu & Chốt ca' : 'Lưu'}
+              </Button>
             </div>
           </form>
         </Modal>
@@ -2089,7 +1882,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         title="Chụp ảnh minh chứng tiến độ công việc"
       />
 
-      {/* 0b-2. Modal Webcam Chụp ảnh trực tiếp */}
+      {/* 0b-2. Modal Webcam Chụp ảnh */}
       {showWebcamModal && (
         <Modal
           isOpen={showWebcamModal}
@@ -2097,40 +1890,24 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title="Máy ảnh trực tiếp"
           maxWidth="560px"
         >
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-            <div
-              style={{
-                width: '100%',
-                maxHeight: '380px',
-                backgroundColor: '#000000',
-                borderRadius: '10px',
-                overflow: 'hidden',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
+          <div className="flex flex-col items-center gap-4">
+            <div className="flex max-h-[380px] w-full items-center justify-center overflow-hidden rounded-lg bg-black">
               <video
                 ref={webcamVideoRef}
                 autoPlay
                 playsInline
                 muted
-                style={{ width: '100%', height: 'auto', maxHeight: '380px', objectFit: 'contain' }}
+                className="h-auto max-h-[380px] w-full object-contain"
               />
             </div>
 
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', width: '100%' }}>
-              <button type="button" className="btn btn-secondary" onClick={closeWebcam}>
+            <div className="flex w-full justify-center gap-3">
+              <Button type="button" variant="outline" onClick={closeWebcam}>
                 Đóng
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleCaptureWebcam}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 24px', fontWeight: 700 }}
-              >
-                <Camera size={18} /> Chụp ngay
-              </button>
+              </Button>
+              <Button type="button" onClick={handleCaptureWebcam} className="gap-2 px-6 font-bold">
+                <Camera className="h-4 w-4" /> Chụp ngay
+              </Button>
             </div>
           </div>
         </Modal>
@@ -2144,11 +1921,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title={`Tạm dừng công việc: ${job.orderCode}`}
           maxWidth="520px"
         >
-          <form onSubmit={handlePauseSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Lý do tạm dừng *</label>
+          <form onSubmit={handlePauseSubmit} className="flex flex-col gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Lý do tạm dừng *</Label>
               <select
-                className="form-select"
+                className={selectClassName}
                 value={pauseReason}
                 onChange={(e) => setPauseReason(e.target.value)}
               >
@@ -2162,11 +1939,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
             </div>
 
             {pauseReason === 'Lý do khác' && (
-              <div className="form-group">
-                <label className="form-label" style={{ fontWeight: 600 }}>Chi tiết lý do khác *</label>
-                <input
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Chi tiết lý do khác *</Label>
+                <Input
                   type="text"
-                  className="form-input"
                   required
                   placeholder="Ghi rõ lý do tạm dừng chi tiết..."
                   value={customPauseReason}
@@ -2175,11 +1951,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               </div>
             )}
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsPauseModalOpen(false)}>Hủy</button>
-              <button type="submit" className="btn btn-warning" disabled={saving}>
-                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
-              </button>
+            <div className="mt-1 flex justify-end gap-2 border-t border-border pt-3.5">
+              <Button type="button" variant="outline" onClick={() => setIsPauseModalOpen(false)}>Hủy</Button>
+              <Button type="submit" disabled={saving} className="bg-amber-600 text-white hover:bg-amber-700">
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </form>
         </Modal>
@@ -2193,174 +1969,21 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title={`Phân công nhân sự: ${job.orderCode}`}
           maxWidth="600px"
         >
-          <form onSubmit={handleReassignSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <label className="form-label" style={{ marginBottom: 0, fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Users size={15} color="#2563eb" /> Nhân sự thực hiện *
-                </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  {([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length > 0 && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      style={{ padding: '2px 8px', fontSize: '11px' }}
-                      onClick={() => {
-                        setNewPrimaryTechId('');
-                        setNewSupporterIds([]);
-                      }}
-                    >
-                      Bỏ chọn ({([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length})
-                    </button>
-                  )}
-                </div>
-              </div>
+          <form onSubmit={handleReassignSubmit} className="flex flex-col gap-4">
+            <TechnicianMultiSelect
+              technicians={staffList.map((s) => ({ ...s, id: String(s.id) }))}
+              selectedIds={[newPrimaryTechId, ...newSupporterIds].filter(Boolean).map(String)}
+              onChange={(nextIds) => {
+                setNewPrimaryTechId(nextIds[0] || '');
+                setNewSupporterIds(nextIds.slice(1));
+              }}
+              label="Nhân sự thực hiện *"
+              emptySelectionText="Chưa chọn nhân sự"
+            />
 
-              {/* Selected Badges */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '6px',
-                  minHeight: '36px',
-                  padding: '6px 8px',
-                  backgroundColor: '#ffffff',
-                  borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
-                  marginBottom: '10px',
-                }}
-              >
-                {([newPrimaryTechId, ...newSupporterIds].filter(Boolean)).length === 0 ? (
-                  <span style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic', alignSelf: 'center' }}>
-                    Chưa chọn nhân sự
-                  </span>
-                ) : (
-                  [newPrimaryTechId, ...newSupporterIds].filter(Boolean).map((tId, idx) => {
-                    const staff = staffList.find((s) => String(s.id) === String(tId));
-                    const isPrimary = idx === 0;
-                    return (
-                      <span
-                        key={tId}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          padding: '3px 8px',
-                          borderRadius: '4px',
-                          fontSize: '12px',
-                          backgroundColor: isPrimary ? '#eff6ff' : '#f8fafc',
-                          color: isPrimary ? '#1d4ed8' : '#334155',
-                          border: isPrimary ? '1px solid #bfdbfe' : '1px solid #cbd5e1',
-                          fontWeight: 600,
-                        }}
-                      >
-                        {staff ? staff.name : tId}
-                        {isPrimary && <span style={{ fontSize: '10px', color: '#2563eb', fontWeight: 700 }}>(Chính)</span>}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isPrimary) {
-                              if (newSupporterIds.length > 0) {
-                                setNewPrimaryTechId(newSupporterIds[0]);
-                                setNewSupporterIds(newSupporterIds.slice(1));
-                              } else {
-                                setNewPrimaryTechId('');
-                              }
-                            } else {
-                              setNewSupporterIds(newSupporterIds.filter((id) => id !== tId));
-                            }
-                          }}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
-                            padding: 0,
-                            display: 'flex',
-                            color: '#64748b',
-                          }}
-                          title="Bỏ chọn"
-                        >
-                          <X size={13} />
-                        </button>
-                      </span>
-                    );
-                  })
-                )}
-              </div>
-
-              {/* Staff check-tags list */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '6px',
-                  maxHeight: '160px',
-                  overflowY: 'auto',
-                  padding: '6px',
-                  backgroundColor: '#f8fafc',
-                  borderRadius: '6px',
-                  border: '1px solid #e2e8f0',
-                }}
-              >
-                {staffList.map((s) => {
-                  const staffId = String(s.id);
-                  const isPrimary = staffId === String(newPrimaryTechId);
-                  const isSupporter = newSupporterIds.map(String).includes(staffId);
-                  const isSelected = isPrimary || isSupporter;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => {
-                        if (isPrimary) {
-                          if (newSupporterIds.length > 0) {
-                            setNewPrimaryTechId(newSupporterIds[0]);
-                            setNewSupporterIds(newSupporterIds.slice(1));
-                          } else {
-                            setNewPrimaryTechId('');
-                          }
-                        } else if (isSupporter) {
-                          setNewSupporterIds(newSupporterIds.filter((id) => String(id) !== staffId));
-                        } else {
-                          if (!newPrimaryTechId) {
-                            setNewPrimaryTechId(staffId);
-                          } else {
-                            setNewSupporterIds([...newSupporterIds, staffId]);
-                          }
-                        }
-                      }}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        padding: '5px 10px',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        border: isSelected ? '1px solid #3b82f6' : '1px solid #cbd5e1',
-                        backgroundColor: isSelected ? '#eff6ff' : '#ffffff',
-                        color: isSelected ? '#1d4ed8' : '#334155',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      {isSelected ? <Check size={12} color="#2563eb" /> : <Plus size={12} color="#94a3b8" />}
-                      <span>{s.name}</span>
-                      {s.specialty && (
-                        <span style={{ fontSize: '10.5px', opacity: 0.75 }}>
-                          ({s.specialty})
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 600 }}>Ghi chú / Lý do điều chỉnh nhân sự</label>
-              <textarea
-                className="form-input"
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Ghi chú / Lý do điều chỉnh nhân sự</Label>
+              <Textarea
                 rows={2}
                 placeholder="Ghi chú thêm về phân công công việc (nếu có)..."
                 value={reassignNote}
@@ -2368,15 +1991,14 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             </div>
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsReassignModalOpen(false)}>Hủy</button>
-              <button
+            <div className="mt-1 flex justify-end gap-2 border-t border-border pt-3.5">
+              <Button type="button" variant="outline" onClick={() => setIsReassignModalOpen(false)}>Hủy</Button>
+              <Button
                 type="submit"
-                className="btn btn-primary"
                 disabled={saving || (!newPrimaryTechId && newSupporterIds.length === 0)}
               >
-                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
-              </button>
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </form>
         </Modal>
@@ -2390,24 +2012,24 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title={`Nghiệm thu bàn giao: ${job.orderCode}`}
           maxWidth="540px"
         >
-          <form onSubmit={handleWorkshopAcceptSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontWeight: 600 }}>Quy cách & kích thước bản vẽ *</label>
+          <form onSubmit={handleWorkshopAcceptSubmit} className="flex flex-col gap-3.5">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Quy cách &amp; kích thước bản vẽ *</Label>
               <select
-                className="form-select"
+                className={selectClassName}
                 value={testRunResult}
                 onChange={(e) => setTestRunResult(e.target.value)}
               >
-                <option value="Đúng bản vẽ & quy cách kỹ thuật, dung sai chuẩn xác">Đúng bản vẽ & dung sai chuẩn</option>
+                <option value="Đúng bản vẽ & quy cách kỹ thuật, dung sai chuẩn xác">Đúng bản vẽ &amp; dung sai chuẩn</option>
                 <option value="Đạt tiêu chuẩn sử dụng thực tế, dung sai trong mức cho phép">Đạt chuẩn sử dụng thực tế</option>
                 <option value="Đạt mức cơ bản, cần theo dõi thêm trong quá trình vận hành">Đạt cơ bản, cần theo dõi thêm</option>
               </select>
             </div>
 
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontWeight: 600 }}>Mài nhẵn bavia & vệ sinh 5S *</label>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Mài nhẵn bavia &amp; vệ sinh 5S *</Label>
               <select
-                className="form-select"
+                className={selectClassName}
                 value={cleanlinessResult}
                 onChange={(e) => setCleanlinessResult(e.target.value)}
               >
@@ -2416,11 +2038,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               </select>
             </div>
 
-            <div className="grid-2" style={{ gap: '12px' }}>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label" style={{ fontWeight: 600 }}>Đánh giá xếp loại *</label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Đánh giá xếp loại *</Label>
                 <select
-                  className="form-select"
+                  className={selectClassName}
                   value={acceptanceRating}
                   onChange={(e) => setAcceptanceRating(e.target.value)}
                 >
@@ -2430,11 +2052,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                 </select>
               </div>
 
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label" style={{ fontWeight: 600 }}>Người tiếp nhận *</label>
-                <input
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Người tiếp nhận *</Label>
+                <Input
                   type="text"
-                  className="form-input"
                   required
                   placeholder="Họ tên người nhận..."
                   value={acceptedByName}
@@ -2443,10 +2064,9 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               </div>
             </div>
 
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontWeight: 600 }}>Nhận xét của bên tiếp nhận *</label>
-              <textarea
-                className="form-input"
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Nhận xét của bên tiếp nhận *</Label>
+              <Textarea
                 rows={3}
                 required
                 placeholder="Nhập nhận xét nghiệm thu..."
@@ -2455,23 +2075,23 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             </div>
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsAcceptanceModalOpen(false)}>
+            <div className="mt-1 flex justify-end gap-2 border-t border-border pt-3.5">
+              <Button type="button" variant="outline" onClick={() => setIsAcceptanceModalOpen(false)}>
                 Hủy
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn btn-danger"
+                variant="destructive"
                 onClick={() => {
                   setIsAcceptanceModalOpen(false);
                   setIsRejectModalOpen(true);
                 }}
               >
                 Làm lại
-              </button>
-              <button type="submit" className="btn btn-success" disabled={saving}>
-                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
-              </button>
+              </Button>
+              <Button type="submit" disabled={saving} className="bg-emerald-600 text-white hover:bg-emerald-700">
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </form>
         </Modal>
@@ -2485,11 +2105,10 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
           title="Yêu cầu xử lý lại"
           maxWidth="480px"
         >
-          <form onSubmit={handleRejectReworkSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontWeight: 700, color: '#e11d48' }}>Lý do yêu cầu xử lý lại *</label>
-              <textarea
-                className="form-input"
+          <form onSubmit={handleRejectReworkSubmit} className="flex flex-col gap-3.5">
+            <div className="space-y-1">
+              <Label className="text-xs font-bold text-destructive">Lý do yêu cầu xử lý lại *</Label>
+              <Textarea
                 rows={3}
                 required
                 placeholder="Nhập lỗi cần khắc phục..."
@@ -2498,11 +2117,11 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
               />
             </div>
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsRejectModalOpen(false)}>Hủy</button>
-              <button type="submit" className="btn btn-danger" disabled={saving || !reworkReason.trim()}>
-                {saving ? <Loader2 className="animate-spin" size={14} /> : 'Xác nhận'}
-              </button>
+            <div className="mt-1 flex justify-end gap-2 border-t border-border pt-3.5">
+              <Button type="button" variant="outline" onClick={() => setIsRejectModalOpen(false)}>Hủy</Button>
+              <Button type="submit" variant="destructive" disabled={saving || !reworkReason.trim()}>
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </form>
         </Modal>
@@ -2511,58 +2130,27 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
       {/* 3. Modal Xem ảnh phóng to */}
       {previewImage && (
         <div
-          className="modal-overlay"
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.85)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1050,
-            padding: '20px',
-          }}
+          className="fixed inset-0 z-[1050] flex items-center justify-center bg-black/85 p-5"
           onClick={() => setPreviewImage(null)}
         >
           <div
-            style={{ position: 'relative', maxWidth: '90vw', maxHeight: '90vh' }}
+            className="relative max-h-[90vh] max-w-[90vw]"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
+            <Button
               type="button"
+              size="icon"
+              variant="secondary"
               onClick={() => setPreviewImage(null)}
-              style={{
-                position: 'absolute',
-                top: '10px',
-                right: '10px',
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(0, 0, 0, 0.6)',
-                color: '#ffffff',
-                border: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                zIndex: 10,
-              }}
+              className="absolute right-2.5 top-2.5 z-10 h-8 w-8 rounded-full bg-black/65 text-white hover:bg-black/85"
               title="Đóng xem ảnh"
             >
-              <X size={18} />
-            </button>
+              <X className="h-4 w-4" />
+            </Button>
             <img
               src={previewImage}
               alt="Phóng to ảnh kết quả"
-              style={{
-                maxWidth: '100%',
-                maxHeight: '85vh',
-                objectFit: 'contain',
-                display: 'block',
-              }}
+              className="block max-h-[85vh] max-w-full rounded-lg object-contain"
             />
           </div>
         </div>
@@ -2642,7 +2230,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
         </h3>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '20px' }} border={1}>
           <thead>
-            <tr style={{ backgroundColor: '#f1f5f9' }}>
+            <tr className="bg-muted">
               <th style={{ padding: '6px' }}>STT</th>
               <th style={{ padding: '6px', textAlign: 'left' }}>Tên vật tư / Phôi thô</th>
               <th style={{ padding: '6px', textAlign: 'center' }}>Số lượng</th>

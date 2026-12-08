@@ -3,6 +3,15 @@ import { CheckCircle, Clock, WalletCards } from 'lucide-react';
 import { EmptyState, KpiCard } from '../common';
 import { Pagination } from '../common/Pagination';
 import { TableSkeleton } from '../common/Skeleton';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface MaintenanceHistoryTabProps {
   history: any[];
@@ -27,53 +36,53 @@ export const MaintenanceHistoryTab: React.FC<MaintenanceHistoryTabProps> = ({
   totalHours,
   onPageChange,
 }) => (
-  <div>
-    <div className="kpi-row kpi-grid-3" style={{ marginBottom: '16px' }}>
+  <div className="space-y-4">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <KpiCard title="Tổng chi phí bảo trì" value={`${totalCost.toLocaleString('vi-VN')} ₫`} icon={WalletCards} variant="success" />
       <KpiCard title="Tổng thời gian bảo trì" value={`${Math.round(totalHours * 10) / 10} giờ`} icon={Clock} variant="info" />
       <KpiCard title="Số lần bảo trì hoàn thành" value={total} icon={CheckCircle} variant="primary" />
     </div>
 
-    <div className="table-wrapper">
-      <table className="custom-table">
-        <thead>
-          <tr>
-            <th>Ngày hoàn thành</th>
-            <th>Mã phiếu</th>
-            <th>Thiết bị</th>
-            <th>Nội dung công việc</th>
-            <th>Kỹ thuật viên</th>
-            <th>Thời gian</th>
-            <th>Chi phí</th>
-          </tr>
-        </thead>
-        <tbody>
+    <Card className="overflow-hidden">
+      <Table>
+        <TableHeader>
+          <TableRow className="bg-muted/40 hover:bg-muted/40">
+            <TableHead>Ngày hoàn thành</TableHead>
+            <TableHead>Mã phiếu</TableHead>
+            <TableHead>Thiết bị</TableHead>
+            <TableHead>Nội dung công việc</TableHead>
+            <TableHead>Kỹ thuật viên</TableHead>
+            <TableHead>Thời gian</TableHead>
+            <TableHead className="text-right">Chi phí</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {loading ? (
             <TableSkeleton columns={7} rows={5} />
           ) : history.length === 0 ? (
             <EmptyState colSpan={7} compact minHeight={160} title="Chưa có lịch sử bảo trì hoàn thành" />
           ) : (
             history.map((workOrder) => (
-              <tr key={workOrder.id}>
-                <td>{new Date(workOrder.completedAt || workOrder.updatedAt).toLocaleDateString('vi-VN')}</td>
-                <td style={{ fontWeight: 700, color: 'var(--primary, #2563eb)' }}>{workOrder.orderCode}</td>
-                <td style={{ fontWeight: 600 }}>{workOrder.equipment?.name || '---'}</td>
-                <td>{workOrder.title}</td>
-                <td>{workOrder.technicianName || '---'}</td>
-                <td>
+              <TableRow key={workOrder.id}>
+                <TableCell>{new Date(workOrder.completedAt || workOrder.updatedAt).toLocaleDateString('vi-VN')}</TableCell>
+                <TableCell className="font-mono text-xs font-semibold text-primary">{workOrder.orderCode}</TableCell>
+                <TableCell className="font-medium">{workOrder.equipment?.name || '---'}</TableCell>
+                <TableCell>{workOrder.title}</TableCell>
+                <TableCell>{workOrder.technicianName || '---'}</TableCell>
+                <TableCell>
                   {workOrder.actualEndDate && workOrder.actualStartDate
                     ? `${Math.round(((new Date(workOrder.actualEndDate).getTime() - new Date(workOrder.actualStartDate).getTime()) / 3_600_000) * 10) / 10} giờ`
-                    : '2 giờ'}
-                </td>
-                <td style={{ color: 'var(--success, #16a34a)', fontWeight: 600 }}>
+                    : `${workOrder.actualHours || 2} giờ`}
+                </TableCell>
+                <TableCell className="text-right font-semibold text-emerald-600 dark:text-emerald-400">
                   {(workOrder.totalCost || 0).toLocaleString('vi-VN')} ₫
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))
           )}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </Card>
 
     <Pagination
       currentPage={page}

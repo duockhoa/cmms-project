@@ -1,7 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { ArrowUpRight, AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { Modal } from '../../common/Modal';
 import { SearchableSelect } from '../../common/SearchableSelect';
+import { useToast } from '../../common/Toast';
+import { Button } from '../../ui/button';
+import { Input } from '../../ui/input';
+import { Label } from '../../ui/label';
+import { Textarea } from '../../ui/textarea';
 
 interface CreateIssueModalProps {
   isOpen: boolean;
@@ -23,6 +28,7 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
   submitting,
   inventoryList,
 }) => {
+  const toast = useToast();
   const [selectedItemId, setSelectedItemId] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [reason, setReason] = useState('');
@@ -41,24 +47,24 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
 
   const selectedItem = inventoryList.find((i) => i.id === selectedItemId);
   const currentStock = selectedItem ? selectedItem.quantity : 0;
-  const isOutOfStock = selectedItem && quantity > currentStock;
+  const isOutOfStock = Boolean(selectedItem && quantity > currentStock);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItemId) {
-      alert('Vui lòng chọn vật tư cần xuất kho');
+      toast.warning('Thiếu thông tin', 'Vui lòng chọn vật tư cần xuất kho.');
       return;
     }
     if (quantity <= 0) {
-      alert('Số lượng xuất phải lớn hơn 0');
+      toast.warning('Số lượng không hợp lệ', 'Số lượng xuất phải lớn hơn 0.');
       return;
     }
     if (quantity > currentStock) {
-      alert(`Số lượng xuất (${quantity}) vượt quá tồn kho hiện tại (${currentStock})!`);
+      toast.error('Vượt tồn kho', `Số lượng xuất (${quantity}) vượt quá tồn kho hiện tại (${currentStock}).`);
       return;
     }
     if (!reason.trim()) {
-      alert('Vui lòng nhập lý do xuất kho');
+      toast.warning('Thiếu thông tin', 'Vui lòng nhập lý do xuất kho.');
       return;
     }
 
@@ -84,9 +90,9 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
       title="Phiếu xuất kho trực tiếp / Xuất dùng nội bộ"
       maxWidth="640px"
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600 }}>Vật tư / Phụ tùng cần xuất *</label>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+        <div className="space-y-1.5">
+          <Label className="text-xs font-semibold">Vật tư / Phụ tùng cần xuất *</Label>
           <SearchableSelect
             options={inventoryOptions}
             value={selectedItemId}
@@ -97,51 +103,42 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
           />
           {selectedItem && (
             <div
-              style={{
-                marginTop: '8px',
-                padding: '8px 12px',
-                backgroundColor: isOutOfStock ? '#fef2f2' : '#f0fdf4',
-                border: `1px solid ${isOutOfStock ? '#fecaca' : '#bbf7d0'}`,
-                borderRadius: '6px',
-                fontSize: '12.5px',
-                color: isOutOfStock ? '#dc2626' : '#166534',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
+              className={`mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs ${
+                isOutOfStock
+                  ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                  : 'border-emerald-300/60 bg-emerald-500/10 text-emerald-700 dark:border-emerald-800 dark:text-emerald-400'
+              }`}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
+              <div className="flex items-center gap-1.5 font-semibold">
                 {isOutOfStock && <AlertTriangle size={15} />}
                 <span>
                   Tồn khả dụng: <strong>{currentStock} {selectedItem.unit}</strong> | Vị trí: <strong>{selectedItem.location || 'Kho chung'}</strong>
                 </span>
               </div>
-              <div style={{ color: '#0f766e', fontWeight: 700 }}>
+              <div className="font-bold text-primary">
                 Đơn giá: {(selectedItem.unitPrice || 0).toLocaleString('vi-VN')} đ
               </div>
             </div>
           )}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: '12px' }}>
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label" style={{ fontWeight: 600 }}>Số lượng xuất *</label>
-            <input
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Số lượng xuất *</Label>
+            <Input
               type="number"
               min="1"
               max={selectedItem ? currentStock : 9999}
-              className="form-input"
               required
               value={quantity}
               onChange={(e) => setQuantity(parseInt(e.target.value, 10) || 1)}
             />
           </div>
 
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label" style={{ fontWeight: 600 }}>Mã phiếu / Lệnh yêu cầu</label>
-            <input
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Mã phiếu / Lệnh yêu cầu</Label>
+            <Input
               type="text"
-              className="form-input"
               placeholder="VD: XK-20261008-01 hoặc Mã lệnh xưởng"
               value={referenceCode}
               onChange={(e) => setReferenceCode(e.target.value)}
@@ -149,10 +146,9 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
           </div>
         </div>
 
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600 }}>Lý do / Mục đích xuất dùng *</label>
-          <textarea
-            className="form-input"
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold">Lý do / Mục đích xuất dùng *</Label>
+          <Textarea
             rows={3}
             required
             placeholder="VD: Thay thế khẩn cấp dây curoa máy đóng gói ca 1, phục vụ vệ sinh đường ống phân xưởng A..."
@@ -162,26 +158,25 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
         </div>
 
         {selectedItem && (
-          <div style={{ padding: '10px 14px', backgroundColor: '#f8fafc', borderRadius: '6px', fontSize: '13px' }}>
-            <span style={{ color: '#64748b' }}>Ước tính giá trị xuất: </span>
-            <strong style={{ color: '#dc2626', fontSize: '14px' }}>
+          <div className="rounded-md bg-muted/50 px-3.5 py-2.5 text-sm">
+            <span className="text-muted-foreground">Ước tính giá trị xuất: </span>
+            <strong className="text-destructive">
               {((selectedItem.unitPrice || 0) * quantity).toLocaleString('vi-VN')} đ
             </strong>
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
+        <div className="flex justify-end gap-2 border-t border-border pt-3">
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
             Hủy
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
-            className="btn btn-primary"
+            variant="destructive"
             disabled={submitting || isOutOfStock || !selectedItemId}
-            style={{ backgroundColor: '#dc2626', borderColor: '#dc2626' }}
           >
-            {submitting ? 'Đang xuất kho...' : 'Xác nhận xuất kho'}
-          </button>
+            {submitting ? 'Đang xuất kho...' : 'Xác nhận xuất'}
+          </Button>
         </div>
       </form>
     </Modal>

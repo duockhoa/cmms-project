@@ -1,5 +1,6 @@
 import React from 'react';
 import { Camera, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Card } from '../ui/card';
 
 interface OperationLogQrScannerProps {
   equipment: {
@@ -15,108 +16,41 @@ export const OperationLogQrScanner: React.FC<OperationLogQrScannerProps> = ({
   scanError,
 }) => {
   return (
-    <div
-      className="card"
-      style={{
-        padding: '32px 24px',
-        textAlign: 'center',
-        borderRadius: '16px',
-        backgroundColor: '#ffffff',
-        boxShadow: '0 4px 24px rgba(0, 0, 0, 0.06)',
-        border: '1px solid #e2e8f0',
-      }}
-    >
-      <div
-        style={{
-          display: 'inline-flex',
-          padding: '14px',
-          borderRadius: '50%',
-          backgroundColor: '#eff6ff',
-          color: '#2563eb',
-          marginBottom: '14px',
-        }}
-      >
+    <Card className="p-6 text-center sm:p-8">
+      <div className="mb-3.5 inline-flex rounded-full bg-primary/10 p-3.5 text-primary">
         <Camera size={32} />
       </div>
-      <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', margin: '0 0 6px 0' }}>
+      <h2 className="mb-1.5 mt-0 text-lg font-extrabold text-foreground">
         QUÉT MÃ QR XÁC THỰC HIỆN TRƯỜNG
       </h2>
-      <p style={{ fontSize: '13px', color: '#64748b', margin: '0 0 16px 0', lineHeight: 1.5 }}>
-        Quy định vận hành yêu cầu kỹ thuật viên phải <strong>có mặt trực tiếp tại vị trí thiết bị</strong> để ghi nhận số liệu. Vui lòng hướng camera vào tem mã QR dán trên thân máy:
+      <p className="mb-4 mt-0 text-xs leading-relaxed text-muted-foreground">
+        Quy định vận hành yêu cầu kỹ thuật viên phải <strong className="text-foreground">có mặt trực tiếp tại vị trí thiết bị</strong> để ghi nhận số liệu. Vui lòng hướng camera vào tem mã QR dán trên thân máy:
       </p>
 
-      <div
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '8px 16px',
-          borderRadius: '8px',
-          backgroundColor: '#f8fafc',
-          border: '1px solid #cbd5e1',
-          marginBottom: '18px',
-        }}
-      >
-        <span style={{ fontWeight: 800, fontSize: '13px', color: '#2563eb' }}>{equipment.code}</span>
-        <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#1e293b' }}>{equipment.name}</span>
-        <span style={{ fontSize: '12px', color: '#64748b' }}>({equipment.location || 'Chưa định vị'})</span>
+      <div className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 rounded-lg border border-border bg-muted/50 px-4 py-2">
+        <span className="text-xs font-extrabold text-primary">{equipment.code}</span>
+        <span className="text-sm font-bold text-foreground">{equipment.name}</span>
+        <span className="text-xs text-muted-foreground">({equipment.location || 'Chưa định vị'})</span>
       </div>
 
       {/* Camera Scanner Viewport */}
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '340px',
-          margin: '0 auto',
-          borderRadius: '10px',
-          overflow: 'hidden',
-          border: '2px dashed #94a3b8',
-          backgroundColor: '#f8fafc',
-        }}
-      >
+      <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-lg border-2 border-dashed border-border bg-muted/40">
         <div id="op-log-qr-reader" />
       </div>
 
       {scanError && (
-        <div
-          style={{
-            marginTop: '16px',
-            padding: '10px 14px',
-            borderRadius: '8px',
-            backgroundColor: '#fee2e2',
-            border: '1px solid #fca5a5',
-            color: '#dc2626',
-            fontSize: '12.5px',
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            textAlign: 'left',
-          }}
-        >
-          <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+        <div className="mt-4 flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-left text-xs font-semibold text-destructive">
+          <AlertTriangle size={18} className="shrink-0" />
           <span>{scanError}</span>
         </div>
       )}
 
-      <div
-        style={{
-          marginTop: '22px',
-          padding: '14px 16px',
-          borderRadius: '10px',
-          backgroundColor: '#f0fdf4',
-          border: '1px solid #bbf7d0',
-          textAlign: 'left',
-          display: 'flex',
-          gap: '12px',
-          alignItems: 'flex-start',
-        }}
-      >
-        <ShieldCheck size={22} color="#15803d" style={{ flexShrink: 0, marginTop: '2px' }} />
-        <div style={{ fontSize: '12px', color: '#166534', lineHeight: 1.5 }}>
+      <div className="mt-5 flex items-start gap-3 rounded-lg border border-emerald-300/60 bg-emerald-500/10 p-4 text-left text-xs leading-relaxed text-emerald-800 dark:border-emerald-800 dark:text-emerald-300">
+        <ShieldCheck size={22} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <div>
           <strong>Yêu cầu tuân thủ kiểm tra máy:</strong> Hệ thống không cho phép nhập số liệu ca từ xa. Mã QR xác thực việc kỹ thuật viên đã trực tiếp đến kiểm tra đồng hồ và các chỉ số trên máy.
         </div>
       </div>
-    </div>
+    </Card>
   );
 };

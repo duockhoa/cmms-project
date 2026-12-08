@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { DetailViewSkeleton } from './Skeleton';
 import { EmptyState } from './EmptyState';
+import { useToast } from './Toast';
 
 interface EquipmentOperationDetailViewProps {
   equipmentId: string;
@@ -48,6 +49,7 @@ export const EquipmentOperationDetailView: React.FC<EquipmentOperationDetailView
   onToggleSidebar,
 }) => {
   const navigate = useNavigate();
+  const toast = useToast();
   const [equipment, setEquipment] = useState<any>(null);
   const [parameters, setParameters] = useState<any[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
@@ -102,7 +104,7 @@ export const EquipmentOperationDetailView: React.FC<EquipmentOperationDetailView
     e.preventDefault();
     if (!voidTargetSession) return;
     if (!voidReason.trim() || voidReason.trim().length < 3) {
-      alert('Vui lòng nhập lý do hủy kết quả sai (tối thiểu 3 ký tự).');
+      toast.warning('Thiếu lý do', 'Vui lòng nhập lý do hủy kết quả sai (tối thiểu 3 ký tự).');
       return;
     }
 
@@ -114,10 +116,11 @@ export const EquipmentOperationDetailView: React.FC<EquipmentOperationDetailView
         reason: voidReason.trim(),
       });
       await fetchData();
+      toast.success('Đã đánh dấu hủy', 'Đã hủy phiên ghi nhận sổ vận hành.');
       setVoidTargetSession(null);
       setVoidReason('');
     } catch (error: any) {
-      alert(error.message || 'Lỗi khi đánh dấu hủy kết quả.');
+      toast.error('Lỗi', error.message || 'Lỗi khi đánh dấu hủy kết quả.');
     } finally {
       setVoidSubmitting(false);
     }

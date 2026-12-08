@@ -5,7 +5,22 @@ import { ClipboardCheck, Eye, ListChecks, Plus, ShieldCheck } from 'lucide-react
 import { useToast } from '../components/common/Toast';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState, FilterBar, KpiCard, PageHeader, SearchInput } from '../components/common';
+import { TableSkeleton } from '../components/common/Skeleton';
 import { useRealtimeSync } from '../hooks/useRealtimeSync';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 export const ChecklistsPage: React.FC = () => {
   const [templates, setTemplates] = useState<any[]>([]);
@@ -27,21 +42,20 @@ export const ChecklistsPage: React.FC = () => {
 
   const loadTemplates = () => {
     setLoading(true);
-    api.getChecklistTemplates()
-      .then((res) => {
-        setTemplates(res);
-      })
+    api
+      .getChecklistTemplates()
+      .then((res) => setTemplates(res))
       .finally(() => setLoading(false));
   };
 
   useEffect(() => {
     loadTemplates();
-    api.getEquipmentCategories()
-      .then(cats => setCategoriesList(cats || []))
+    api
+      .getEquipmentCategories()
+      .then((cats) => setCategoriesList(cats || []))
       .catch(() => []);
   }, []);
 
-  // Real-time synchronization via WebSocket
   useRealtimeSync(['CHECKLIST'], loadTemplates);
 
   const handleCreateTemplate = async (e: React.FormEvent) => {
@@ -70,110 +84,171 @@ export const ChecklistsPage: React.FC = () => {
   }, [templates, search, statusFilter, categoryFilter]);
 
   return (
-    <div>
+    <div className="space-y-4">
       <PageHeader
         title="Checklist bảo trì"
+        subtitle="Thư viện biểu mẫu kiểm tra định kỳ theo nhóm thiết bị"
         actions={(
-          <button className="btn btn-primary" onClick={() => setIsAddOpen(true)}>
-            <Plus size={16} /> Tạo checklist
-          </button>
+          <Button onClick={() => setIsAddOpen(true)} className="gap-1.5">
+            <Plus className="h-4 w-4" /> Tạo checklist
+          </Button>
         )}
       />
 
-      {/* KPI Summary Row */}
-      <div className="kpi-row kpi-grid-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <KpiCard title="Tổng mẫu Checklist" value={totalChecklists} icon={ListChecks} variant="primary" />
         <KpiCard title="Đang áp dụng" value={activeCount} icon={ShieldCheck} variant="success" />
         <KpiCard title="Cần rà soát" value={reviewCount} icon={ClipboardCheck} variant="warning" />
       </div>
 
-      {/* Filter */}
       <FilterBar
         hasActiveFilters={Boolean(search || statusFilter || categoryFilter)}
-        onReset={() => { setSearch(''); setStatusFilter(''); setCategoryFilter(''); }}
+        onReset={() => {
+          setSearch('');
+          setStatusFilter('');
+          setCategoryFilter('');
+        }}
       >
-        <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên, mã checklist..." />
-        <select className="form-select" style={{ width: '160px' }} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-          <option value="">Tất cả trạng thái</option><option value="ACTIVE">Đang dùng</option><option value="INACTIVE">Tạm dừng</option>
+        <div className="w-full sm:w-[260px]">
+          <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên, mã checklist..." />
+        </div>
+        <select
+          className="form-select w-full sm:w-[165px]"
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value)}
+        >
+          <option value="">Tất cả trạng thái</option>
+          <option value="ACTIVE">Đang dùng</option>
+          <option value="INACTIVE">Tạm dừng</option>
         </select>
-        <select className="form-select" style={{ width: '180px' }} value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+        <select
+          className="form-select w-full sm:w-[185px]"
+          value={categoryFilter}
+          onChange={(event) => setCategoryFilter(event.target.value)}
+        >
           <option value="">Tất cả nhóm</option>
-          {categoriesList.map((category) => <option key={category.id} value={category.name}>{category.name}</option>)}
+          {categoriesList.map((category) => (
+            <option key={category.id} value={category.name}>{category.name}</option>
+          ))}
         </select>
       </FilterBar>
 
-      {/* Table */}
-      <div className="table-wrapper">
-        <table className="custom-table">
-          <thead>
-            <tr>
-              <th>Mã</th>
-              <th>Tên checklist (Template)</th>
-              <th>Phân loại</th>
-              <th>Mô tả</th>
-              <th>Số hạng mục</th>
-              <th>Trạng thái</th>
-              <th style={{ textAlign: 'center' }}>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredTemplates.map((tpl) => (
-              <tr key={tpl.id}>
-                <td style={{ fontWeight: 700 }}>{tpl.code}</td>
-                <td style={{ fontWeight: 600 }}>{tpl.name}</td>
-                <td>{tpl.category || 'Chưa phân loại'}</td>
-                <td style={{ color: 'var(--text-secondary)' }}>{tpl.description || '-'}</td>
-                <td style={{ fontWeight: 600 }}>{tpl._count?.items || 0} mục</td>
-                <td>
-                  <span className={`badge badge-${tpl.isActive ? 'success' : 'neutral'}`}>
-                    {tpl.isActive ? 'Đang dùng' : 'Tạm dừng'}
-                  </span>
-                </td>
-                <td style={{ textAlign: 'center' }}>
-                  <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
-                    <button className="btn btn-primary btn-sm" onClick={() => navigate(`/checklists/${tpl.id}`)}>
-                      <Eye size={12} /> Chi tiết
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {filteredTemplates.length === 0 && (
-              <EmptyState colSpan={7} compact minHeight={150} title={templates.length === 0 ? 'Chưa có mẫu checklist' : 'Không tìm thấy checklist phù hợp'} />
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="w-[110px]">Mã</TableHead>
+              <TableHead>Tên checklist (Template)</TableHead>
+              <TableHead>Phân loại</TableHead>
+              <TableHead>Mô tả</TableHead>
+              <TableHead>Số hạng mục</TableHead>
+              <TableHead>Trạng thái</TableHead>
+              <TableHead className="w-[120px] text-center">Thao tác</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableSkeleton columns={7} rows={5} />
+            ) : filteredTemplates.length === 0 ? (
+              <EmptyState
+                colSpan={7}
+                compact
+                minHeight={150}
+                title={templates.length === 0 ? 'Chưa có mẫu checklist' : 'Không tìm thấy checklist phù hợp'}
+              />
+            ) : (
+              filteredTemplates.map((tpl) => (
+                <TableRow
+                  key={tpl.id}
+                  className="cursor-pointer"
+                  onClick={() => navigate(`/checklists/${tpl.id}`)}
+                >
+                  <TableCell className="font-mono text-xs font-semibold text-primary">{tpl.code}</TableCell>
+                  <TableCell className="font-medium text-foreground">{tpl.name}</TableCell>
+                  <TableCell>{tpl.category || 'Chưa phân loại'}</TableCell>
+                  <TableCell className="text-muted-foreground max-w-[260px] truncate">
+                    {tpl.description || '—'}
+                  </TableCell>
+                  <TableCell className="font-medium">{tpl._count?.items || 0} mục</TableCell>
+                  <TableCell>
+                    <Badge variant={tpl.isActive ? 'success' : 'secondary'}>
+                      {tpl.isActive ? 'Đang dùng' : 'Tạm dừng'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 gap-1 px-2.5 text-xs"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/checklists/${tpl.id}`);
+                      }}
+                    >
+                      <Eye className="h-3.5 w-3.5" /> Chi tiết
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
 
       <Modal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title="Tạo Checklist Template mới">
-        <form onSubmit={handleCreateTemplate}>
-          <div className="grid-2">
-            <div className="form-group">
-              <label className="form-label">Tên mẫu checklist *</label>
-              <input type="text" className="form-input" required placeholder="VD: Mẫu kiểm tra an toàn" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+        <form onSubmit={handleCreateTemplate} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label>Tên mẫu checklist <span className="text-destructive">*</span></Label>
+              <Input
+                type="text"
+                required
+                placeholder="VD: Mẫu kiểm tra an toàn"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              />
             </div>
-            <div className="form-group">
-              <label className="form-label">Mã (Code) *</label>
-              <input type="text" className="form-input" required placeholder="VD: CL-001" value={formData.code} onChange={(e) => setFormData({ ...formData, code: e.target.value })} />
-            </div>
-            <div className="form-group" style={{ gridColumn: 'span 2' }}>
-              <label className="form-label">Phân loại</label>
-              <select className="form-select" value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })}>
-                <option value="">-- Chọn phân loại thiết bị --</option>
-                {categoriesList.map((cat: any) => (
-                  <option key={cat.id} value={cat.name}>{cat.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="form-group" style={{ gridColumn: 'span 2' }}>
-              <label className="form-label">Mô tả</label>
-              <textarea className="form-input" rows={2} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
+            <div className="space-y-1.5">
+              <Label>Mã (Code) <span className="text-destructive">*</span></Label>
+              <Input
+                type="text"
+                required
+                placeholder="VD: CL-001"
+                value={formData.code}
+                onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+              />
             </div>
           </div>
 
-          <div className="modal-footer" style={{ padding: 0, marginTop: '20px' }}>
-            <button type="button" className="btn btn-secondary" onClick={() => setIsAddOpen(false)}>Hủy</button>
-            <button type="submit" className="btn btn-primary">Tạo checklist</button>
+          <div className="space-y-1.5">
+            <Label>Phân loại thiết bị</Label>
+            <select
+              className="form-select"
+              value={formData.category}
+              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+            >
+              <option value="">-- Chọn phân loại thiết bị --</option>
+              {categoriesList.map((cat: any) => (
+                <option key={cat.id} value={cat.name}>{cat.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Mô tả</Label>
+            <Textarea
+              rows={2}
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              placeholder="Mô tả mục đích áp dụng mẫu checklist..."
+            />
+          </div>
+
+          <div className="modal-footer pt-2">
+            <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>
+              Hủy
+            </Button>
+            <Button type="submit">Tạo checklist</Button>
           </div>
         </form>
       </Modal>

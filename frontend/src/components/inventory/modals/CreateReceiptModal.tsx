@@ -2,7 +2,13 @@ import React, { useState, useMemo } from 'react';
 import { Plus, Trash2, Calendar, FileText, Building2, Hash } from 'lucide-react';
 import { Modal } from '../../common/Modal';
 import { SearchableSelect } from '../../common/SearchableSelect';
+import { useToast } from '../../common/Toast';
 import { ReceiptItemInput } from '../../../hooks/useInventoryReceipts';
+import { Button } from '../../ui/button';
+import { Input } from '../../ui/input';
+import { Label } from '../../ui/label';
+import { Textarea } from '../../ui/textarea';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '../../ui/table';
 
 interface CreateReceiptModalProps {
   isOpen: boolean;
@@ -26,6 +32,7 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
   submitting,
   catalogItems,
 }) => {
+  const toast = useToast();
   const [supplierName, setSupplierName] = useState('');
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [receivedDate, setReceivedDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -103,7 +110,7 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
     e.preventDefault();
     const validItems = items.filter((it) => it.inventoryItemId && it.quantity > 0);
     if (validItems.length === 0) {
-      alert('Vui lòng chọn ít nhất 1 vật tư và nhập số lượng lớn hơn 0');
+      toast.warning('Thiếu thông tin', 'Vui lòng chọn ít nhất 1 vật tư và nhập số lượng lớn hơn 0.');
       return;
     }
 
@@ -130,16 +137,15 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
       title="Tạo phiếu nhập kho phụ tùng / vật tư mới"
       maxWidth="900px"
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {/* Header Form Info */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '12px' }}>
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="space-y-1">
+            <Label className="flex items-center gap-1.5 text-xs font-semibold">
               <Building2 size={14} /> Nhà cung cấp / Nguồn nhập *
-            </label>
-            <input
+            </Label>
+            <Input
               type="text"
-              className="form-input"
               required
               placeholder="VD: Cty TNHH Thiết Bị Công Nghiệp Á Châu"
               value={supplierName}
@@ -147,26 +153,24 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
             />
           </div>
 
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <div className="space-y-1">
+            <Label className="flex items-center gap-1.5 text-xs font-semibold">
               <Hash size={14} /> Số hóa đơn / Phiếu giao hàng
-            </label>
-            <input
+            </Label>
+            <Input
               type="text"
-              className="form-input"
               placeholder="VD: HD-003948"
               value={invoiceNumber}
               onChange={(e) => setInvoiceNumber(e.target.value)}
             />
           </div>
 
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <div className="space-y-1">
+            <Label className="flex items-center gap-1.5 text-xs font-semibold">
               <Calendar size={14} /> Ngày nhập kho *
-            </label>
-            <input
+            </Label>
+            <Input
               type="date"
-              className="form-input"
               required
               value={receivedDate}
               onChange={(e) => setReceivedDate(e.target.value)}
@@ -175,40 +179,35 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
         </div>
 
         {/* Dynamic Item Rows */}
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-            <label className="form-label" style={{ fontWeight: 700, margin: 0, fontSize: '13.5px' }}>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label className="text-sm font-bold">
               Danh sách mặt hàng nhập kho ({items.length} mặt hàng)
-            </label>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleAddItemRow}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-            >
+            </Label>
+            <Button type="button" variant="outline" size="sm" onClick={handleAddItemRow} className="gap-1">
               <Plus size={14} /> Thêm mặt hàng
-            </button>
+            </Button>
           </div>
 
-          <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'visible', minHeight: '260px' }}>
-            <table className="custom-table" style={{ margin: 0, fontSize: '12.5px', overflow: 'visible' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#f8fafc' }}>
-                  <th style={{ width: '40px', textAlign: 'center' }}>#</th>
-                  <th style={{ minWidth: '240px' }}>Vật tư / Phụ tùng *</th>
-                  <th style={{ width: '70px', textAlign: 'center' }}>ĐVT</th>
-                  <th style={{ width: '90px', textAlign: 'center' }}>Số lượng *</th>
-                  <th style={{ width: '120px', textAlign: 'right' }}>Đơn giá (đ) *</th>
-                  <th style={{ width: '130px', textAlign: 'right' }}>Thành tiền (đ)</th>
-                  <th style={{ width: '130px' }}>Ghi chú</th>
-                  <th style={{ width: '45px', textAlign: 'center' }}></th>
-                </tr>
-              </thead>
-              <tbody style={{ overflow: 'visible' }}>
+          <div className="min-h-[260px] overflow-visible rounded-lg border border-border">
+            <Table className="overflow-visible text-xs">
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead className="w-[40px] text-center">#</TableHead>
+                  <TableHead className="min-w-[240px]">Vật tư / Phụ tùng *</TableHead>
+                  <TableHead className="w-[70px] text-center">ĐVT</TableHead>
+                  <TableHead className="w-[90px] text-center">Số lượng *</TableHead>
+                  <TableHead className="w-[120px] text-right">Đơn giá (đ) *</TableHead>
+                  <TableHead className="w-[130px] text-right">Thành tiền (đ)</TableHead>
+                  <TableHead className="w-[130px]">Ghi chú</TableHead>
+                  <TableHead className="w-[45px] text-center" />
+                </TableRow>
+              </TableHeader>
+              <TableBody className="overflow-visible">
                 {items.map((row, idx) => (
-                  <tr key={idx} style={{ overflow: 'visible' }}>
-                    <td style={{ textAlign: 'center', color: '#64748b' }}>{idx + 1}</td>
-                    <td style={{ minWidth: '240px', overflow: 'visible', position: 'relative' }}>
+                  <TableRow key={idx} className="overflow-visible">
+                    <TableCell className="text-center text-muted-foreground">{idx + 1}</TableCell>
+                    <TableCell className="relative min-w-[240px] overflow-visible">
                       <SearchableSelect
                         compact
                         options={catalogOptions}
@@ -217,79 +216,76 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
                         placeholder="🔍 Gõ mã VT hoặc tên..."
                         required
                       />
-                    </td>
-                    <td style={{ textAlign: 'center', color: '#64748b' }}>{row.unit || '---'}</td>
-                    <td>
-                      <input
+                    </TableCell>
+                    <TableCell className="text-center text-muted-foreground">{row.unit || '---'}</TableCell>
+                    <TableCell>
+                      <Input
                         type="number"
                         min="1"
-                        className="form-input"
                         required
-                        style={{ height: '34px', textAlign: 'center', fontSize: '12.5px' }}
+                        className="h-8 text-center text-xs"
                         value={row.quantity}
                         onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value, 10) || 1)}
                       />
-                    </td>
-                    <td>
-                      <input
+                    </TableCell>
+                    <TableCell>
+                      <Input
                         type="number"
                         min="0"
                         step="500"
-                        className="form-input"
                         required
-                        style={{ height: '34px', textAlign: 'right', fontSize: '12.5px' }}
+                        className="h-8 text-right text-xs"
                         value={row.unitPrice}
                         onChange={(e) => handleItemChange(idx, 'unitPrice', parseFloat(e.target.value) || 0)}
                       />
-                    </td>
-                    <td style={{ textAlign: 'right', fontWeight: 700, color: '#0f766e' }}>
+                    </TableCell>
+                    <TableCell className="text-right font-bold text-emerald-700 dark:text-emerald-400">
                       {(row.totalPrice || 0).toLocaleString('vi-VN')} đ
-                    </td>
-                    <td>
-                      <input
+                    </TableCell>
+                    <TableCell>
+                      <Input
                         type="text"
-                        className="form-input"
                         placeholder="Số lô / Hạn dùng..."
-                        style={{ height: '34px', fontSize: '12px' }}
+                        className="h-8 text-xs"
                         value={row.notes || ''}
                         onChange={(e) => handleItemChange(idx, 'notes', e.target.value)}
                       />
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <button
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Button
                         type="button"
-                        className="btn-icon"
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
                         onClick={() => handleRemoveItemRow(idx)}
                         disabled={items.length <= 1}
-                        style={{ color: items.length <= 1 ? '#cbd5e1' : '#ef4444', cursor: items.length <= 1 ? 'not-allowed' : 'pointer' }}
                         title="Xóa dòng này"
                       >
-                        <Trash2 size={15} />
-                      </button>
-                    </td>
-                  </tr>
+                        <Trash2 size={14} />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-              <tfoot>
-                <tr style={{ backgroundColor: '#f1f5f9', fontWeight: 700 }}>
-                  <td colSpan={5} style={{ textAlign: 'right' }}>Tổng cộng tiền hàng:</td>
-                  <td style={{ textAlign: 'right', color: '#0f766e', fontSize: '13.5px' }}>
+              </TableBody>
+              <TableFooter>
+                <TableRow className="bg-muted/50 font-bold">
+                  <TableCell colSpan={5} className="text-right">Tổng cộng tiền hàng:</TableCell>
+                  <TableCell className="text-right text-sm text-emerald-700 dark:text-emerald-400">
                     {totalReceiptAmount.toLocaleString('vi-VN')} đ
-                  </td>
-                  <td colSpan={2}></td>
-                </tr>
-              </tfoot>
-            </table>
+                  </TableCell>
+                  <TableCell colSpan={2} />
+                </TableRow>
+              </TableFooter>
+            </Table>
           </div>
         </div>
 
         {/* Notes */}
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}>
+        <div className="space-y-1">
+          <Label className="flex items-center gap-1.5 text-xs font-semibold">
             <FileText size={14} /> Ghi chú bổ sung
-          </label>
-          <textarea
-            className="form-input"
+          </Label>
+          <Textarea
             rows={2}
             placeholder="Ghi chú thêm về điều kiện giao hàng, quy cách đóng gói hoặc kiểm tra chất lượng..."
             value={notes}
@@ -298,13 +294,13 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
         </div>
 
         {/* Actions */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
+        <div className="flex justify-end gap-2 border-t border-border pt-3">
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
             Hủy bỏ
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          </Button>
+          <Button type="submit" disabled={submitting}>
             {submitting ? 'Đang lưu phiếu...' : 'Lưu & Nhập kho'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

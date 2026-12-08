@@ -11,6 +11,11 @@ import { api } from '../../services/api';
 import { useToast } from '../common/Toast';
 import { usePermissions } from '../../hooks/usePermissions';
 import { buildBatchOeeId, businessDateKey, calculateOee, calculateOeeTimeMetrics, calcIntervalMinutes, calcRowMinutes, validateTimeRows } from '../../utils/oee-calculations';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Badge } from '../ui/badge';
+import { cn } from '@/lib/utils';
 
 interface OeeShiftInputFormProps {
   equipment: any;
@@ -419,88 +424,56 @@ export const OeeShiftInputForm: React.FC<OeeShiftInputFormProps> = ({
   };
 
   const targetOee = equipment?.oeeTarget || 85;
-  const oeeColor =
+  const oeeColorClass =
     processedMetrics.oee >= targetOee
-      ? '#16a34a'
+      ? 'text-emerald-600 dark:text-emerald-400'
       : processedMetrics.oee >= targetOee - 15
-      ? '#d97706'
-      : '#dc2626';
+      ? 'text-amber-600 dark:text-amber-400'
+      : 'text-destructive';
+
+  const selectClass =
+    'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
   return (
-    <div
-      className="card"
-      style={{
-        padding: '20px 24px',
-        borderRadius: '12px',
-        backgroundColor: '#ffffff',
-        border: '1px solid #e2e8f0',
-      }}
-    >
+    <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-sm">
       {/* Header gọn gàng */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingBottom: '12px',
-          marginBottom: '16px',
-          borderBottom: '1px solid #e2e8f0',
-          flexWrap: 'wrap',
-          gap: '10px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <FileText size={18} color="#2563eb" />
-          <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-border pb-3">
+        <div className="flex items-center gap-2">
+          <FileText className="h-[18px] w-[18px] text-primary" />
+          <h3 className="m-0 text-[15px] font-extrabold text-foreground">
             Phiếu ghi nhận OEE theo ca
           </h3>
         </div>
-        <div style={{ fontSize: '12.5px', color: '#475569' }}>
-          Thiết bị: <strong style={{ color: '#2563eb' }}>{equipment.oldCode || equipment.code}</strong> — {equipment.name}
+        <div className="text-xs sm:text-[12.5px] text-muted-foreground">
+          Thiết bị: <strong className="text-primary">{equipment.oldCode || equipment.code}</strong> — {equipment.name}
         </div>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="space-y-5">
         {/* MỤC 1. THÔNG TIN CA SẢN XUẤT */}
-        <div style={{ marginBottom: '20px' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '8px' }}>
+        <div>
+          <div className="mb-2 text-[13px] font-bold text-foreground">
             1. Thông tin ca sản xuất
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
-              gap: '12px',
-              padding: '14px',
-              borderRadius: '8px',
-              backgroundColor: '#f8fafc',
-              border: '1px solid #e2e8f0',
-            }}
-          >
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Ngày sản xuất
-              </label>
-              <input
+          <div className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-muted/40 p-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-foreground/85">Ngày sản xuất</Label>
+              <Input
                 type="date"
-                className="form-input"
                 value={recordDate}
                 onChange={(e) => setRecordDate(e.target.value)}
                 required
-                style={{ width: '100%' }}
+                className="h-9 bg-background"
               />
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Ca làm việc
-              </label>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-foreground/85">Ca làm việc</Label>
               <select
-                className="form-input"
+                className={selectClass}
                 value={shift}
                 onChange={(e) => setShift(e.target.value)}
-                style={{ width: '100%' }}
               >
                 <option value="CA_1">Ca 1</option>
                 <option value="CA_2">Ca 2</option>
@@ -509,229 +482,212 @@ export const OeeShiftInputForm: React.FC<OeeShiftInputFormProps> = ({
               </select>
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Xưởng / Bộ phận
-              </label>
-              <input
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-foreground/85">Xưởng / Bộ phận</Label>
+              <Input
                 type="text"
-                className="form-input"
                 placeholder="VD: HT"
                 value={workshop}
                 onChange={(e) => setWorkshop(e.target.value)}
-                style={{ width: '100%' }}
+                className="h-9 bg-background"
               />
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Tốc độ máy (SP/phút)
-              </label>
-              <input
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-foreground/85">Tốc độ máy (SP/phút)</Label>
+              <Input
                 type="number"
                 min={0.1}
                 step="any"
-                className="form-input no-spinner"
+                className="no-spinner h-9 bg-background font-bold"
                 placeholder="VD: 50"
                 value={productGroup ? Number((processedMetrics.standardSpeedPerHour / 60).toFixed(6)) : machineSpeedPerMin}
                 readOnly={Boolean(productGroup)}
                 onChange={(e) => setMachineSpeedPerMin(e.target.value)}
                 required
-                style={{ width: '100%', fontWeight: 700 }}
               />
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Nhóm sản phẩm
-              </label>
-              <input className="form-input" list={`oee-product-groups-${equipment.id}`} value={productGroup}
-                onChange={(e) => setProductGroup(e.target.value)} placeholder="Chọn hoặc nhập nhóm" style={{ width: '100%' }} />
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-foreground/85">Nhóm sản phẩm</Label>
+              <Input
+                list={`oee-product-groups-${equipment.id}`}
+                value={productGroup}
+                onChange={(e) => setProductGroup(e.target.value)}
+                placeholder="Chọn hoặc nhập nhóm"
+                className="h-9 bg-background"
+              />
               <datalist id={`oee-product-groups-${equipment.id}`}>
-                {productSpeedConfigs.map((config) => <option key={config.productGroup} value={config.productGroup} />)}
+                {productSpeedConfigs.map((config) => (
+                  <option key={config.productGroup} value={config.productGroup} />
+                ))}
               </datalist>
-              {productGroup && <small style={{ color: '#64748b' }}>Tốc độ theo nhóm; dùng định mức thiết bị nếu chưa cấu hình.</small>}
+              {productGroup && (
+                <p className="text-[11px] text-muted-foreground">
+                  Tốc độ theo nhóm; dùng định mức thiết bị nếu chưa cấu hình.
+                </p>
+              )}
             </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Mã sản phẩm
-              </label>
-              <input
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-foreground/85">Mã sản phẩm</Label>
+              <Input
                 type="text"
-                className="form-input"
                 placeholder="VD: TP00201"
                 value={productCode}
                 onChange={(e) => setProductCode(e.target.value)}
-                style={{ width: '100%' }}
+                className="h-9 bg-background"
               />
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Số lô
-              </label>
-              <input
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-foreground/85">Số lô</Label>
+              <Input
                 type="text"
-                className="form-input"
                 placeholder="VD: 1091026"
                 value={batchNumber}
                 onChange={(e) => setBatchNumber(e.target.value)}
-                style={{ width: '100%' }}
+                className="h-9 bg-background"
               />
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Số lượng đầu ca
-              </label>
-              <input
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-foreground/85">Số lượng đầu ca</Label>
+              <Input
                 type="number"
                 min={0}
-                className="form-input no-spinner"
+                className="no-spinner h-9 bg-background"
                 placeholder="0"
                 value={startOutputCount}
                 onChange={(e) => setStartOutputCount(e.target.value)}
-                style={{ width: '100%' }}
               />
             </div>
           </div>
-          {buildBatchOeeId(equipment.code, productCode, batchNumber) && <div style={{ marginTop: '8px', fontSize: '12px', color: '#475569' }}>
-            Mã lô OEE: <strong>{buildBatchOeeId(equipment.code, productCode, batchNumber)}</strong>
-          </div>}
+
+          {buildBatchOeeId(equipment.code, productCode, batchNumber) && (
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span>Mã lô OEE:</span>
+              <Badge variant="secondary" className="font-mono text-xs">
+                {buildBatchOeeId(equipment.code, productCode, batchNumber)}
+              </Badge>
+            </div>
+          )}
         </div>
 
         {/* MỤC 2. THỜI GIAN VẬN HÀNH & DỪNG MÁY */}
-        <div style={{ marginBottom: '20px' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '8px',
-              flexWrap: 'wrap',
-              gap: '8px',
-            }}
-          >
-            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
+        <div>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-[13px] font-bold text-foreground">
               2. Thời gian vận hành & dừng máy
             </div>
-            <div style={{ fontSize: '12px', color: '#475569' }}>
-              Chạy máy: <strong style={{ color: '#15803d' }}>{processedMetrics.runTimeMinutes}p</strong> • PA2: {processedMetrics.pa2PlanTimeMinutes}p • Dừng KH:{' '}
-              <strong>{processedMetrics.plannedDowntimeMinutes}p</strong> • Dừng sự cố:{' '}
-              <strong style={{ color: '#dc2626' }}>{processedMetrics.unplannedDowntimeMinutes}p</strong>
+            <div className="text-xs text-muted-foreground">
+              Chạy máy: <strong className="text-emerald-600 dark:text-emerald-400">{processedMetrics.runTimeMinutes}p</strong> • PA2: {processedMetrics.pa2PlanTimeMinutes}p • Dừng KH:{' '}
+              <strong className="text-foreground">{processedMetrics.plannedDowntimeMinutes}p</strong> • Dừng sự cố:{' '}
+              <strong className="text-destructive">{processedMetrics.unplannedDowntimeMinutes}p</strong>
             </div>
           </div>
 
           {matchedIncidents.length > 0 && (
-            <div
-              style={{
-                marginBottom: '10px',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                backgroundColor: '#fffbeb',
-                border: '1px solid #fde68a',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '8px',
-                fontSize: '12px',
-              }}
-            >
-              <span style={{ color: '#92400e' }}>
-                <Wrench size={14} style={{ display: 'inline', marginRight: '4px' }} />
-                Có <strong>{matchedIncidents.length} phiếu sự cố</strong> trong ca ({autoWorkOrderDowntime} phút).
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
+              <span className="inline-flex items-center gap-1.5">
+                <Wrench className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Có <strong>{matchedIncidents.length} phiếu sự cố</strong> trong ca ({autoWorkOrderDowntime} phút).
+                </span>
               </span>
-              <button
+              <Button
                 type="button"
-                className="btn btn-secondary"
+                variant="outline"
+                size="sm"
+                className="h-7 px-2.5 text-[11.5px] font-semibold"
                 onClick={() => {
                   const idx = timeRows.findIndex((r) => r.key === 'breakdown');
                   if (idx >= 0) handleTimeRowChange(idx, 'manualMinutes', String(autoWorkOrderDowntime));
                 }}
-                style={{ padding: '3px 10px', fontSize: '11.5px', fontWeight: 600 }}
               >
                 Điền {autoWorkOrderDowntime} phút
-              </button>
+              </Button>
             </div>
           )}
 
-          <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
-            <table className="table" style={{ width: '100%', fontSize: '12.5px', margin: 0 }}>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full border-collapse text-xs">
               <thead>
-                <tr style={{ backgroundColor: '#f1f5f9', color: '#0f172a' }}>
-                  <th style={{ minWidth: '150px' }}>Hạng mục</th>
-                  <th style={{ width: '100px', textAlign: 'center' }}>Bắt đầu 1</th>
-                  <th style={{ width: '100px', textAlign: 'center' }}>Kết thúc 1</th>
-                  <th style={{ width: '100px', textAlign: 'center' }}>Bắt đầu 2</th>
-                  <th style={{ width: '100px', textAlign: 'center' }}>Kết thúc 2</th>
-                  <th style={{ width: '85px', textAlign: 'center' }}>Số phút</th>
-                  <th style={{ minWidth: '150px' }}>Ghi chú</th>
+                <tr className="border-b border-border bg-muted/60 text-foreground">
+                  <th className="min-w-[150px] px-3 py-2 text-left font-semibold">Hạng mục</th>
+                  <th className="w-[100px] px-2 py-2 text-center font-semibold">Bắt đầu 1</th>
+                  <th className="w-[100px] px-2 py-2 text-center font-semibold">Kết thúc 1</th>
+                  <th className="w-[100px] px-2 py-2 text-center font-semibold">Bắt đầu 2</th>
+                  <th className="w-[100px] px-2 py-2 text-center font-semibold">Kết thúc 2</th>
+                  <th className="w-[88px] px-2 py-2 text-center font-semibold">Số phút</th>
+                  <th className="min-w-[150px] px-3 py-2 text-left font-semibold">Ghi chú</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border">
                 {timeRows.map((row, idx) => {
                   const mins = calcRowMinutes(row, shift);
                   const isRunRow = row.categoryType === 'RUN';
+                  const isUnplannedActive = mins > 0 && row.categoryType === 'UNPLANNED';
                   return (
                     <tr
                       key={row.key}
-                      style={{
-                        backgroundColor: isRunRow
-                          ? '#f0fdf4'
-                          : mins > 0 && row.categoryType === 'UNPLANNED'
-                          ? '#fef2f2'
-                          : '#ffffff',
-                      }}
+                      className={cn(
+                        'transition-colors',
+                        isRunRow
+                          ? 'bg-emerald-50/70 dark:bg-emerald-950/25'
+                          : isUnplannedActive
+                          ? 'bg-destructive/5'
+                          : 'bg-card',
+                      )}
                     >
-                      <td style={{ fontWeight: 600, color: isRunRow ? '#15803d' : '#0f172a' }}>
+                      <td
+                        className={cn(
+                          'px-3 py-1.5 font-semibold',
+                          isRunRow ? 'text-emerald-700 dark:text-emerald-400' : 'text-foreground',
+                        )}
+                      >
                         {row.label}
                       </td>
-                      <td>
-                        <input
+                      <td className="px-1.5 py-1.5">
+                        <Input
                           type="text"
-                          className="form-input"
                           placeholder="08:00"
                           value={row.start1}
                           onChange={(e) => handleTimeRowChange(idx, 'start1', e.target.value)}
-                          style={{ width: '100%', padding: '4px 6px', textAlign: 'center' }}
+                          className="h-8 bg-background px-1.5 text-center text-xs"
                         />
                       </td>
-                      <td>
-                        <input
+                      <td className="px-1.5 py-1.5">
+                        <Input
                           type="text"
-                          className="form-input"
                           placeholder="08:15"
                           value={row.end1}
                           onChange={(e) => handleTimeRowChange(idx, 'end1', e.target.value)}
-                          style={{ width: '100%', padding: '4px 6px', textAlign: 'center' }}
+                          className="h-8 bg-background px-1.5 text-center text-xs"
                         />
                       </td>
-                      <td>
-                        <input
+                      <td className="px-1.5 py-1.5">
+                        <Input
                           type="text"
-                          className="form-input"
                           placeholder="11:00"
                           value={row.start2}
                           onChange={(e) => handleTimeRowChange(idx, 'start2', e.target.value)}
-                          style={{ width: '100%', padding: '4px 6px', textAlign: 'center' }}
+                          className="h-8 bg-background px-1.5 text-center text-xs"
                         />
                       </td>
-                      <td>
-                        <input
+                      <td className="px-1.5 py-1.5">
+                        <Input
                           type="text"
-                          className="form-input"
                           placeholder="11:15"
                           value={row.end2}
                           onChange={(e) => handleTimeRowChange(idx, 'end2', e.target.value)}
-                          style={{ width: '100%', padding: '4px 6px', textAlign: 'center' }}
+                          className="h-8 bg-background px-1.5 text-center text-xs"
                         />
                       </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <input
+                      <td className="px-1.5 py-1.5 text-center">
+                        <Input
                           type="number"
                           min={0}
-                          className="form-input no-spinner"
                           placeholder="0"
                           value={
                             calcIntervalMinutes(row.start1, row.end1) +
@@ -741,24 +697,24 @@ export const OeeShiftInputForm: React.FC<OeeShiftInputFormProps> = ({
                               : row.manualMinutes
                           }
                           onChange={(e) => handleTimeRowChange(idx, 'manualMinutes', e.target.value)}
-                          style={{
-                            width: '72px',
-                            padding: '4px 6px',
-                            textAlign: 'center',
-                            fontWeight: 700,
-                            backgroundColor: mins > 0 ? '#eff6ff' : undefined,
-                            color: isRunRow ? '#15803d' : mins > 0 ? '#1d4ed8' : '#64748b',
-                          }}
+                          className={cn(
+                            'no-spinner mx-auto h-8 w-[72px] px-1.5 text-center text-xs font-bold',
+                            mins > 0 ? 'bg-primary/10' : 'bg-background',
+                            isRunRow
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : mins > 0
+                              ? 'text-primary'
+                              : 'text-muted-foreground',
+                          )}
                         />
                       </td>
-                      <td>
-                        <input
+                      <td className="px-1.5 py-1.5">
+                        <Input
                           type="text"
-                          className="form-input"
                           placeholder="..."
                           value={row.note}
                           onChange={(e) => handleTimeRowChange(idx, 'note', e.target.value)}
-                          style={{ width: '100%', padding: '4px 8px', fontSize: '12px' }}
+                          className="h-8 bg-background px-2 text-xs"
                         />
                       </td>
                     </tr>
@@ -770,93 +726,79 @@ export const OeeShiftInputForm: React.FC<OeeShiftInputFormProps> = ({
         </div>
 
         {/* MỤC 3. SẢN PHẨM LỖI PHÁT SINH */}
-        <div style={{ marginBottom: '20px' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '8px',
-            }}
-          >
-            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="text-[13px] font-bold text-foreground">
               3. Sản phẩm lỗi phát sinh
             </div>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1 px-2.5 text-xs"
               onClick={addDefectRow}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '4px 10px',
-                fontSize: '12px',
-                fontWeight: 600,
-                borderRadius: '6px',
-                border: '1px solid #cbd5e1',
-                backgroundColor: '#f8fafc',
-                cursor: 'pointer',
-              }}
             >
-              <Plus size={13} /> Thêm dòng
-            </button>
+              <Plus className="h-3.5 w-3.5" /> Thêm dòng
+            </Button>
           </div>
 
-          <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
-            <table className="table" style={{ width: '100%', fontSize: '12.5px', margin: 0 }}>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full border-collapse text-xs">
               <thead>
-                <tr style={{ backgroundColor: '#f1f5f9', color: '#0f172a' }}>
-                  <th style={{ width: '50px', textAlign: 'center' }}>STT</th>
-                  <th style={{ width: '140px' }}>Thời điểm</th>
-                  <th style={{ width: '160px' }}>Số lượng lỗi</th>
-                  <th>Nguyên nhân lỗi</th>
-                  <th style={{ width: '40px' }}></th>
+                <tr className="border-b border-border bg-muted/60 text-foreground">
+                  <th className="w-[50px] px-2 py-2 text-center font-semibold">STT</th>
+                  <th className="w-[140px] px-2 py-2 text-left font-semibold">Thời điểm</th>
+                  <th className="w-[160px] px-2 py-2 text-left font-semibold">Số lượng lỗi</th>
+                  <th className="px-2 py-2 text-left font-semibold">Nguyên nhân lỗi</th>
+                  <th className="w-[44px] px-2 py-2" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border bg-card">
                 {defectRows.map((dRow, idx) => (
                   <tr key={dRow.id}>
-                    <td style={{ textAlign: 'center', fontWeight: 600 }}>{idx + 1}</td>
-                    <td>
-                      <input
+                    <td className="px-2 py-1.5 text-center font-semibold text-muted-foreground">
+                      {idx + 1}
+                    </td>
+                    <td className="px-1.5 py-1.5">
+                      <Input
                         type="text"
-                        className="form-input"
                         placeholder="10:15"
                         value={dRow.time}
                         onChange={(e) => handleDefectRowChange(idx, 'time', e.target.value)}
-                        style={{ width: '100%', padding: '4px 8px' }}
+                        className="h-8 bg-background px-2 text-xs"
                       />
                     </td>
-                    <td>
-                      <input
+                    <td className="px-1.5 py-1.5">
+                      <Input
                         type="number"
                         min={0}
-                        className="form-input no-spinner"
                         placeholder="0"
                         value={dRow.quantity}
                         onChange={(e) => handleDefectRowChange(idx, 'quantity', e.target.value)}
-                        style={{ width: '100%', padding: '4px 8px', fontWeight: 600 }}
+                        className="no-spinner h-8 bg-background px-2 text-xs font-semibold"
                       />
                     </td>
-                    <td>
-                      <input
+                    <td className="px-1.5 py-1.5">
+                      <Input
                         type="text"
-                        className="form-input"
                         placeholder="Nguyên nhân..."
                         value={dRow.reason}
                         onChange={(e) => handleDefectRowChange(idx, 'reason', e.target.value)}
-                        style={{ width: '100%', padding: '4px 8px' }}
+                        className="h-8 bg-background px-2 text-xs"
                       />
                     </td>
-                    <td style={{ textAlign: 'center' }}>
+                    <td className="px-1.5 py-1.5 text-center">
                       {defectRows.length > 1 && (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
                           onClick={() => removeDefectRow(idx)}
-                          style={{ border: 'none', background: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                          aria-label="Xóa dòng lỗi"
                         >
-                          <Trash2 size={14} />
-                        </button>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
                       )}
                     </td>
                   </tr>
@@ -867,137 +809,99 @@ export const OeeShiftInputForm: React.FC<OeeShiftInputFormProps> = ({
         </div>
 
         {/* MỤC 4. CHỐT SỐ LIỆU CUỐI CA */}
-        <div style={{ marginBottom: '20px' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '8px' }}>
+        <div>
+          <div className="mb-2 text-[13px] font-bold text-foreground">
             4. Chốt số liệu cuối ca
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: '12px',
-              padding: '14px',
-              borderRadius: '8px',
-              backgroundColor: '#f8fafc',
-              border: '1px solid #e2e8f0',
-            }}
-          >
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#0f172a', marginBottom: '4px' }}>
+          <div className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-muted/40 p-3.5 sm:grid-cols-3">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-foreground">
                 Chỉ số bộ đếm cuối ca (NT) *
-              </label>
-              <input
+              </Label>
+              <Input
                 type="number"
                 min={0}
-                className="form-input no-spinner"
+                className="no-spinner h-9 bg-background font-bold text-primary"
                 placeholder="Nhập chỉ số NT"
                 value={endCounterNt}
                 onChange={(e) => setEndCounterNt(e.target.value)}
                 required
-                style={{ width: '100%', fontWeight: 700, color: '#1d4ed8' }}
               />
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#15803d', marginBottom: '4px' }}>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                 Sản lượng đạt (hoàn thiện)
-              </label>
-              <input
+              </Label>
+              <Input
                 type="number"
                 min={0}
-                className="form-input no-spinner"
+                className="no-spinner h-9 bg-background font-bold text-emerald-700 dark:text-emerald-400"
                 placeholder="Nhập sản lượng đạt"
                 value={goodOutputEnd}
                 onChange={(e) => setGoodOutputEnd(e.target.value)}
-                style={{ width: '100%', fontWeight: 700, color: '#15803d' }}
               />
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                Người ghi nhận
-              </label>
-              <input
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-foreground/85">Người ghi nhận</Label>
+              <Input
                 type="text"
-                className="form-input"
                 placeholder="Họ và tên"
                 value={operatorSignName}
                 onChange={(e) => setOperatorSignName(e.target.value)}
-                style={{ width: '100%' }}
+                className="h-9 bg-background"
               />
             </div>
           </div>
         </div>
 
         {/* TÓM TẮT KẾT QUẢ OEE */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-            gap: '10px',
-            padding: '14px',
-            borderRadius: '10px',
-            backgroundColor: '#f8fafc',
-            border: '1px solid #cbd5e1',
-            marginBottom: '20px',
-          }}
-        >
+        <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/40 p-3.5 sm:grid-cols-5">
           <div>
-            <div style={{ fontSize: '11.5px', color: '#64748b' }}>OEE</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: oeeColor }}>
+            <div className="text-[11.5px] text-muted-foreground">OEE</div>
+            <div className={cn('text-xl font-extrabold', oeeColorClass)}>
               {processedMetrics.oee}%
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '11.5px', color: '#64748b' }}>A - Thời gian</div>
-            <div style={{ fontSize: '17px', fontWeight: 700, color: '#0284c7' }}>
+            <div className="text-[11.5px] text-muted-foreground">A - Thời gian</div>
+            <div className="text-[17px] font-bold text-sky-600 dark:text-sky-400">
               {processedMetrics.availability}%
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '11.5px', color: '#64748b' }}>P - Tốc độ</div>
-            <div style={{ fontSize: '17px', fontWeight: 700, color: '#16a34a' }}>
+            <div className="text-[11.5px] text-muted-foreground">P - Tốc độ</div>
+            <div className="text-[17px] font-bold text-emerald-600 dark:text-emerald-400">
               {processedMetrics.performance}%
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '11.5px', color: '#64748b' }}>Q - Chất lượng</div>
-            <div style={{ fontSize: '17px', fontWeight: 700, color: '#d97706' }}>
+            <div className="text-[11.5px] text-muted-foreground">Q - Chất lượng</div>
+            <div className="text-[17px] font-bold text-amber-600 dark:text-amber-400">
               {processedMetrics.quality}%
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '11.5px', color: '#64748b' }}>Sản lượng ca</div>
-            <div style={{ fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+            <div className="text-[11.5px] text-muted-foreground">Sản lượng ca</div>
+            <div className="text-[17px] font-bold text-foreground">
               {processedMetrics.totalOutput.toLocaleString('vi-VN')} {outputUnit}
             </div>
           </div>
         </div>
 
         {/* NÚT LƯU */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+        <div className="flex flex-wrap justify-end gap-2.5">
           {onCancel && (
-            <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={submitting}>
+            <Button type="button" variant="outline" onClick={onCancel} disabled={submitting}>
               Hủy
-            </button>
+            </Button>
           )}
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={submitting}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '9px 20px',
-              fontSize: '13.5px',
-              fontWeight: 700,
-            }}
-          >
-            {submitting ? <RefreshCw size={15} className="animate-spin" /> : <Save size={15} />}
+          <Button type="submit" disabled={submitting} className="gap-1.5 font-bold">
+            {submitting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             <span>{submitting ? 'Đang lưu...' : 'Lưu phiếu OEE'}</span>
-          </button>
+          </Button>
         </div>
       </form>
     </div>

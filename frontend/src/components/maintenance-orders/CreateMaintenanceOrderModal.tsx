@@ -1,8 +1,12 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { Check, Users } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { SearchableSelect } from '../common/SearchableSelect';
+import { TechnicianMultiSelect } from '../common/TechnicianMultiSelect';
 import { api } from '../../services/api';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 interface CreateMaintenanceOrderModalProps {
   isOpen: boolean;
@@ -48,17 +52,10 @@ export const CreateMaintenanceOrderModal: React.FC<CreateMaintenanceOrderModalPr
         label: `[${eq.code}] ${eq.name}`,
         subLabel: [eq.location, eq.department].filter(Boolean).join(' • '),
         tag: eq.code,
-        tagColor: '#ecfdf5',
         raw: eq,
       })),
     [equipmentList],
   );
-
-  const toggleTech = (id: string) => {
-    setAssignedTechnicianIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
 
   const resetForm = () => {
     setTitle('');
@@ -112,18 +109,17 @@ export const CreateMaintenanceOrderModal: React.FC<CreateMaintenanceOrderModalPr
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Tạo phiếu bảo trì" maxWidth="620px">
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div style={{ marginBottom: '12px', padding: '10px 12px', borderRadius: '8px', background: '#fef2f2', color: '#b91c1c', fontSize: '13px', border: '1px solid #fecaca' }}>
+          <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
             {error}
           </div>
         )}
 
-        <div className="form-group">
-          <label className="form-label" style={{ fontWeight: 600 }}>Tiêu đề *</label>
-          <input
+        <div className="space-y-1.5">
+          <Label>Tiêu đề <span className="text-destructive">*</span></Label>
+          <Input
             type="text"
-            className="form-input"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -131,8 +127,8 @@ export const CreateMaintenanceOrderModal: React.FC<CreateMaintenanceOrderModalPr
           />
         </div>
 
-        <div className="form-group">
-          <label className="form-label" style={{ fontWeight: 600 }}>Thiết bị *</label>
+        <div className="space-y-1.5">
+          <Label>Thiết bị <span className="text-destructive">*</span></Label>
           <SearchableSelect
             options={equipmentOptions}
             value={equipmentId}
@@ -141,19 +137,27 @@ export const CreateMaintenanceOrderModal: React.FC<CreateMaintenanceOrderModalPr
           />
         </div>
 
-        <div className="grid-2" style={{ gap: '12px' }}>
-          <div className="form-group">
-            <label className="form-label" style={{ fontWeight: 600 }}>Loại bảo trì</label>
-            <select className="form-select" value={maintenanceType} onChange={(e) => setMaintenanceType(e.target.value)}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label>Loại bảo trì</Label>
+            <select
+              className="form-select"
+              value={maintenanceType}
+              onChange={(e) => setMaintenanceType(e.target.value)}
+            >
               <option value="PREVENTIVE">Bảo trì định kỳ</option>
               <option value="INSPECTION">Kiểm tra định kỳ</option>
               <option value="CALIBRATION">Hiệu chuẩn</option>
               <option value="ADHOC">Bảo dưỡng đột xuất</option>
             </select>
           </div>
-          <div className="form-group">
-            <label className="form-label" style={{ fontWeight: 600 }}>Độ ưu tiên</label>
-            <select className="form-select" value={priority} onChange={(e) => setPriority(e.target.value)}>
+          <div className="space-y-1.5">
+            <Label>Độ ưu tiên</Label>
+            <select
+              className="form-select"
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+            >
               <option value="LOW">Thấp</option>
               <option value="MEDIUM">Trung bình</option>
               <option value="HIGH">Cao</option>
@@ -162,29 +166,27 @@ export const CreateMaintenanceOrderModal: React.FC<CreateMaintenanceOrderModalPr
           </div>
         </div>
 
-        <div className="grid-2" style={{ gap: '12px' }}>
-          <div className="form-group">
-            <label className="form-label" style={{ fontWeight: 600 }}>Ngày bắt đầu</label>
-            <input
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label>Ngày bắt đầu</Label>
+            <Input
               type="date"
-              className="form-input"
               value={plannedStartDate}
               onChange={(e) => setPlannedStartDate(e.target.value)}
             />
           </div>
-          <div className="form-group">
-            <label className="form-label" style={{ fontWeight: 600 }}>Hạn hoàn thành</label>
-            <input
+          <div className="space-y-1.5">
+            <Label>Hạn hoàn thành</Label>
+            <Input
               type="date"
-              className="form-input"
               value={plannedEndDate}
               onChange={(e) => setPlannedEndDate(e.target.value)}
             />
           </div>
         </div>
 
-        <div className="form-group">
-          <label className="form-label" style={{ fontWeight: 600 }}>Mẫu Checklist</label>
+        <div className="space-y-1.5">
+          <Label>Mẫu Checklist</Label>
           <select
             className="form-select"
             value={checklistTemplateId}
@@ -199,45 +201,17 @@ export const CreateMaintenanceOrderModal: React.FC<CreateMaintenanceOrderModalPr
           </select>
         </div>
 
-        <div className="form-group">
-          <label className="form-label" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Users size={14} /> Kỹ thuật viên
-          </label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', maxHeight: '130px', overflowY: 'auto', padding: '8px', border: '1px solid var(--border-color)', borderRadius: '8px', background: 'var(--bg-secondary)' }}>
-            {technicians.map((tech) => {
-              const selected = assignedTechnicianIds.includes(tech.id);
-              return (
-                <button
-                  key={tech.id}
-                  type="button"
-                  onClick={() => toggleTech(tech.id)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    padding: '5px 10px',
-                    borderRadius: '999px',
-                    fontSize: '12.5px',
-                    border: selected ? '1px solid #0d9488' : '1px solid var(--border-color)',
-                    background: selected ? '#ccfbf1' : 'var(--bg-primary)',
-                    color: selected ? '#0f766e' : 'var(--text-primary)',
-                    cursor: 'pointer',
-                    fontWeight: selected ? 600 : 400,
-                  }}
-                >
-                  {selected && <Check size={12} />}
-                  {tech.name}
-                </button>
-              );
-            })}
-            {technicians.length === 0 && <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Chưa có kỹ thuật viên.</span>}
-          </div>
-        </div>
+        <TechnicianMultiSelect
+          technicians={technicians}
+          selectedIds={assignedTechnicianIds}
+          onChange={setAssignedTechnicianIds}
+          label="Phân công kỹ thuật viên bảo trì"
+          loadingText="Chưa có kỹ thuật viên."
+        />
 
-        <div className="form-group">
-          <label className="form-label" style={{ fontWeight: 600 }}>Nội dung bảo trì *</label>
-          <textarea
-            className="form-input"
+        <div className="space-y-1.5">
+          <Label>Nội dung bảo trì <span className="text-destructive">*</span></Label>
+          <Textarea
             rows={3}
             required
             value={description}
@@ -246,13 +220,13 @@ export const CreateMaintenanceOrderModal: React.FC<CreateMaintenanceOrderModalPr
           />
         </div>
 
-        <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
+        <div className="modal-footer pt-2">
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
             Hủy
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          </Button>
+          <Button type="submit" disabled={submitting}>
             {submitting ? 'Đang tạo...' : 'Xác nhận'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

@@ -3,6 +3,10 @@ import { QrCode, Cpu } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { QRScanner } from '../common/QRScanner';
 import { SearchableSelect } from '../common/SearchableSelect';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 interface RequestCreateModalProps {
   isOpen: boolean;
@@ -45,28 +49,28 @@ export const RequestCreateModal: React.FC<RequestCreateModalProps> = ({
       label: `[${eq.code}] ${eq.name}`,
       subLabel: [eq.location, eq.department].filter(Boolean).join(' • '),
       tag: eq.code,
-      tagColor: '#eff6ff',
       raw: eq,
     }));
   }, [equipmentList]);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Tạo Yêu cầu Sửa chữa / Báo sự cố">
-      <form onSubmit={onSubmit}>
-        <div className="form-group">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <label className="form-label" style={{ margin: 0, fontWeight: 600 }}>Chọn Thiết bị gặp sự cố *</label>
-            <button
+    <Modal isOpen={isOpen} onClose={onClose} title="Báo sự cố thiết bị">
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label>Thiết bị gặp sự cố <span className="text-destructive">*</span></Label>
+            <Button
               type="button"
-              className="btn btn-secondary btn-sm"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 8px', fontSize: '12px', borderColor: 'var(--border-color)' }}
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1.5 px-2.5 text-xs"
               onClick={() => setShowScanner(true)}
             >
-              <QrCode size={14} /> Quét mã QR
-            </button>
+              <QrCode className="h-3.5 w-3.5" /> Quét QR
+            </Button>
           </div>
           {showScanner ? (
-            <div style={{ marginBottom: '12px' }}>
+            <div className="pt-1">
               <QRScanner onScanSuccess={onQRScan} onClose={() => setShowScanner(false)} />
             </div>
           ) : (
@@ -74,24 +78,21 @@ export const RequestCreateModal: React.FC<RequestCreateModalProps> = ({
               options={equipmentOptions}
               value={formData.equipmentId}
               onChange={(val) => setFormData({ ...formData, equipmentId: val, functionalUnitId: '' })}
-              placeholder="🔍 Nhập mã máy (VD: 0094), tên thiết bị hoặc vị trí để lọc..."
-              emptyText="Không tìm thấy thiết bị nào phù hợp với từ khóa"
+              placeholder="Nhập mã máy, tên thiết bị hoặc vị trí..."
+              emptyText="Không tìm thấy thiết bị phù hợp"
               required
             />
           )}
         </div>
 
-        {/* Cụm chức năng gặp lỗi (Load theo thiết bị đã chọn) */}
-        <div className="form-group">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <label className="form-label" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Cpu size={15} style={{ color: '#2563eb' }} />
-              <span>Cụm chức năng lỗi (Tùy chọn)</span>
-            </label>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label className="flex items-center gap-1.5">
+              <Cpu className="h-3.5 w-3.5 text-primary" />
+              <span>Cụm chức năng lỗi (tùy chọn)</span>
+            </Label>
             {loadingUnits && (
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                Đang tải danh sách cụm...
-              </span>
+              <span className="text-[11px] text-muted-foreground">Đang tải danh sách cụm...</span>
             )}
           </div>
           <select
@@ -107,26 +108,31 @@ export const RequestCreateModal: React.FC<RequestCreateModalProps> = ({
               </option>
             ))}
           </select>
-          {formData.equipmentId && functionalUnits.length === 0 && !loadingUnits && (
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              💡 Thiết bị này chưa được cấu hình cụm chức năng riêng lẻ (sự cố sẽ áp dụng cho toàn bộ máy).
-            </div>
-          )}
           {formData.functionalUnitId && (
-            <div style={{ fontSize: '11px', color: '#2563eb', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              ✓ Đã chọn cụm sự cố: <strong>{functionalUnits.find(u => u.id === formData.functionalUnitId)?.name}</strong>
+            <div className="text-xs text-primary font-medium">
+              Đã chọn cụm: {functionalUnits.find((u) => u.id === formData.functionalUnitId)?.name}
             </div>
           )}
         </div>
 
-        <div className="form-group">
-          <label className="form-label">Tên sự cố / Tiêu đề ngắn *</label>
-          <input type="text" className="form-input" required value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} placeholder="Băng tải kêu rít, Máy dừng đột ngột..." />
+        <div className="space-y-1.5">
+          <Label>Tiêu đề sự cố <span className="text-destructive">*</span></Label>
+          <Input
+            type="text"
+            required
+            value={formData.title}
+            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+            placeholder="Băng tải kêu rít, Máy dừng đột ngột..."
+          />
         </div>
 
-        <div className="form-group">
-          <label className="form-label">Mức độ ưu tiên</label>
-          <select className="form-select" value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value })}>
+        <div className="space-y-1.5">
+          <Label>Mức độ ưu tiên</Label>
+          <select
+            className="form-select"
+            value={formData.priority}
+            onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+          >
             <option value="URGENT">Khẩn cấp (Dừng sản xuất)</option>
             <option value="HIGH">Cao</option>
             <option value="MEDIUM">Trung bình</option>
@@ -134,14 +140,24 @@ export const RequestCreateModal: React.FC<RequestCreateModalProps> = ({
           </select>
         </div>
 
-        <div className="form-group">
-          <label className="form-label">Mô tả chi tiết hiện trạng hư hỏng *</label>
-          <textarea className="form-textarea" required rows={3} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="Hiện tượng, thời điểm xảy ra..." />
+        <div className="space-y-1.5">
+          <Label>Mô tả hiện trạng hư hỏng <span className="text-destructive">*</span></Label>
+          <Textarea
+            required
+            rows={3}
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            placeholder="Hiện tượng, thời điểm xảy ra..."
+          />
         </div>
 
-        <div className="modal-footer" style={{ padding: 0, marginTop: '20px' }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Hủy</button>
-          <button type="submit" className="btn btn-primary">Gửi Yêu cầu</button>
+        <div className="modal-footer pt-4">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Hủy
+          </Button>
+          <Button type="submit">
+            Gửi yêu cầu
+          </Button>
         </div>
       </form>
     </Modal>

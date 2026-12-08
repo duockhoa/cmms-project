@@ -1,5 +1,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export interface PaginationProps {
   currentPage: number;
@@ -27,7 +29,6 @@ export const Pagination: React.FC<PaginationProps> = ({
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(currentPage * pageSize, totalItems);
 
-  // Thuật toán Smart Ellipsis sinh danh sách số trang tối đa 7 nút
   const getPageNumbers = (): (number | string)[] => {
     if (totalPages <= 7) {
       return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -44,31 +45,34 @@ export const Pagination: React.FC<PaginationProps> = ({
   const pageNumbers = getPageNumbers();
 
   return (
-    <div className={`custom-pagination ${className}`}>
-      {/* Thông tin số lượng bản ghi: Trên mobile tự động căn giữa và nằm gọn gàng */}
-      <div className="pagination-info">
-        Hiển thị <strong>{startItem}-{endItem}</strong> trong tổng số <strong>{totalItems}</strong> {itemName}
+    <div
+      className={cn(
+        'mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5',
+        className,
+      )}
+    >
+      <div className="text-xs text-muted-foreground text-center sm:text-left">
+        Hiển thị <strong className="text-foreground">{startItem}–{endItem}</strong> / <strong className="text-foreground">{totalItems}</strong> {itemName}
       </div>
 
-      {/* Cụm điều hướng trang */}
-      <div className="pagination-controls">
-        <button
+      <div className="flex items-center gap-1.5">
+        <Button
           type="button"
-          className="btn btn-secondary btn-sm pagination-nav-btn"
+          variant="outline"
+          size="sm"
           disabled={currentPage <= 1}
           onClick={() => onPageChange(currentPage - 1)}
           aria-label="Trang trước"
         >
           <ChevronLeft size={15} />
-          <span className="pagination-btn-label">Trang trước</span>
-        </button>
+          <span className="hidden sm:inline">Trước</span>
+        </Button>
 
-        {/* Danh sách nút số trang kèm dấu ... (hiển thị trên tablet/desktop) */}
-        <div className="pagination-page-list">
+        <div className="hidden sm:flex items-center gap-1">
           {pageNumbers.map((p, idx) => {
             if (p === '...') {
               return (
-                <span key={`ellipsis-${idx}`} className="pagination-ellipsis">
+                <span key={`ellipsis-${idx}`} className="px-1.5 text-xs text-muted-foreground select-none">
                   •••
                 </span>
               );
@@ -76,34 +80,36 @@ export const Pagination: React.FC<PaginationProps> = ({
             const pNum = Number(p);
             const isActive = pNum === currentPage;
             return (
-              <button
+              <Button
                 key={`page-${pNum}`}
                 type="button"
-                className={`btn btn-sm pagination-page-btn ${isActive ? 'btn-primary active' : 'btn-secondary'}`}
+                variant={isActive ? 'default' : 'outline'}
+                size="sm"
+                className="min-w-8 px-2"
                 onClick={() => onPageChange(pNum)}
                 aria-current={isActive ? 'page' : undefined}
               >
                 {pNum}
-              </button>
+              </Button>
             );
           })}
         </div>
 
-        {/* Chỉ báo trang thu gọn cho mobile (<= 640px) */}
-        <div className="pagination-mobile-indicator">
-          <span>{currentPage}</span> / {totalPages}
+        <div className="sm:hidden px-2.5 text-xs font-semibold text-foreground">
+          {currentPage} / {totalPages}
         </div>
 
-        <button
+        <Button
           type="button"
-          className="btn btn-secondary btn-sm pagination-nav-btn"
+          variant="outline"
+          size="sm"
           disabled={currentPage >= totalPages}
           onClick={() => onPageChange(currentPage + 1)}
           aria-label="Trang sau"
         >
-          <span className="pagination-btn-label">Trang sau</span>
+          <span className="hidden sm:inline">Sau</span>
           <ChevronRight size={15} />
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -1,10 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, RefreshCw, ClipboardList, CheckCircle2, Wrench, Activity, WalletCards } from 'lucide-react';
+import {
+  BarChart3,
+  RefreshCw,
+  ClipboardList,
+  CheckCircle2,
+  Wrench,
+  Activity,
+  WalletCards,
+} from 'lucide-react';
 import { api } from '../services/api';
 import { DashboardSkeleton } from '../components/common/Skeleton';
 import { ExportButton, KpiCard, PageHeader, Tabs } from '../components/common';
 import { OeeManagementSection } from '../components/operation-logs/OeeManagementSection';
 import { IncidentResponseKpiSection } from '../components/reports/IncidentResponseKpiSection';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 export const ReportsPage: React.FC = () => {
   const [timeRange, setTimeRange] = useState('Tháng này');
@@ -15,7 +26,17 @@ export const ReportsPage: React.FC = () => {
   const [opLogsReport, setOpLogsReport] = useState<any>(null);
 
   const ranges = ['7 ngày', '30 ngày', 'Tháng này', 'Quý này', 'Năm nay', 'Tùy chọn'];
-  const tabs = ['KPI Phản hồi 4h', 'Đo lường OEE', 'Tổng quan', 'Thiết bị', 'Bảo trì định kỳ', 'Chi phí', 'Kỹ thuật viên', 'Phụ tùng', 'Sổ vận hành'];
+  const tabs = [
+    'KPI Phản hồi 4h',
+    'Đo lường OEE',
+    'Tổng quan',
+    'Thiết bị',
+    'Bảo trì định kỳ',
+    'Chi phí',
+    'Kỹ thuật viên',
+    'Phụ tùng',
+    'Sổ vận hành',
+  ];
 
   const loadReportData = async () => {
     try {
@@ -28,8 +49,8 @@ export const ReportsPage: React.FC = () => {
       setDashboardData(dash);
       setKpiData(kpis);
       if (opLogs) setOpLogsReport(opLogs);
-    } catch (err) {
-      console.error(err);
+    } catch {
+      // handled silently
     } finally {
       setLoading(false);
     }
@@ -41,10 +62,8 @@ export const ReportsPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div>
-        <PageHeader
-          title="Báo cáo & Phân tích"
-        />
+      <div className="space-y-4">
+        <PageHeader title="Báo cáo & Phân tích" />
         <DashboardSkeleton />
       </div>
     );
@@ -54,17 +73,22 @@ export const ReportsPage: React.FC = () => {
   const totalWorkOrders = (kpi.completedWorkOrders || 0) + (kpi.activeWorkOrders || 0);
 
   const onTimeRate = kpiData?.onTimeCompletionRate?.value;
-  const formattedOnTimeRate = onTimeRate !== undefined && onTimeRate !== null
-    ? (onTimeRate > 1 ? `${Math.round(onTimeRate)}%` : `${Math.round(onTimeRate * 100)}%`)
-    : '100%';
+  const formattedOnTimeRate =
+    onTimeRate !== undefined && onTimeRate !== null
+      ? onTimeRate > 1
+        ? `${Math.round(onTimeRate)}%`
+        : `${Math.round(onTimeRate * 100)}%`
+      : '100%';
 
   const mttrVal = kpiData?.mttr?.value;
   const mttrUnit = kpiData?.mttr?.unit || 'giờ';
-  const formattedMttr = mttrVal !== undefined && mttrVal !== null ? `${Math.round(mttrVal * 10) / 10} ${mttrUnit}` : '---';
+  const formattedMttr =
+    mttrVal !== undefined && mttrVal !== null ? `${Math.round(mttrVal * 10) / 10} ${mttrUnit}` : '---';
 
   const mtbfVal = kpiData?.mtbf?.value;
   const mtbfUnit = kpiData?.mtbf?.unit || 'giờ';
-  const formattedMtbf = mtbfVal !== undefined && mtbfVal !== null ? `${Math.round(mtbfVal * 10) / 10} ${mtbfUnit}` : '---';
+  const formattedMtbf =
+    mtbfVal !== undefined && mtbfVal !== null ? `${Math.round(mtbfVal * 10) / 10} ${mtbfUnit}` : '---';
 
   const exportReport = () => ({
     filename: `Bao_cao_bao_tri_${new Date().toISOString().slice(0, 10)}.csv`,
@@ -84,97 +108,130 @@ export const ReportsPage: React.FC = () => {
   });
 
   return (
-    <div>
+    <div className="space-y-4">
       <PageHeader
         title="Báo cáo & Phân tích bảo trì"
         actions={(
-          <>
-          <button className="btn btn-secondary" onClick={loadReportData}><RefreshCw size={14} /> Làm mới</button>
-          <ExportButton onExport={exportReport} label="Xuất báo cáo" variant="primary" />
-          </>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={loadReportData} className="gap-1.5">
+              <RefreshCw className="h-3.5 w-3.5" /> Làm mới
+            </Button>
+            <ExportButton onExport={exportReport} label="Xuất báo cáo" variant="primary" />
+          </div>
         )}
       />
 
-      {/* Time Filters */}
-      <div className="card mb-4" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {ranges.map((r) => (
-          <button
-            key={r}
-            className={`btn btn-sm ${timeRange === r ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setTimeRange(r)}
-          >
-            {r}
-          </button>
-        ))}
-      </div>
+      {/* Time Range Selector */}
+      <Card>
+        <CardContent className="p-3 flex flex-wrap gap-1.5">
+          {ranges.map((r) => (
+            <Button
+              key={r}
+              size="sm"
+              variant={timeRange === r ? 'default' : 'outline'}
+              className="h-8 px-3 text-xs"
+              onClick={() => setTimeRange(r)}
+            >
+              {r}
+            </Button>
+          ))}
+        </CardContent>
+      </Card>
 
       {/* KPI Metrics */}
-      <div className="kpi-row">
-        <KpiCard title="Tổng Work Order" value={totalWorkOrders} icon={ClipboardList} variant="primary" footer={`${dashboardData?.kpi?.completedWorkOrders || 0} đã hoàn thành`} />
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
+        <KpiCard
+          title="Tổng phiếu sửa chữa"
+          value={totalWorkOrders}
+          icon={ClipboardList}
+          variant="primary"
+          footer={`${kpi.completedWorkOrders || 0} đã hoàn thành`}
+        />
         <KpiCard title="Hoàn thành đúng hạn" value={formattedOnTimeRate} icon={CheckCircle2} variant="success" />
-        <KpiCard title="MTTR (Thời gian sửa TB)" value={formattedMttr} icon={Wrench} variant="warning" />
-        <KpiCard title="MTBF (Thời gian chạy TB)" value={formattedMtbf} icon={Activity} variant="info" />
-        <KpiCard title="Tổng chi phí bảo trì" value={`${(kpi.totalCost || 0).toLocaleString('vi-VN')} ₫`} icon={WalletCards} variant="purple" />
+        <KpiCard title="MTTR (Sửa TB)" value={formattedMttr} icon={Wrench} variant="warning" />
+        <KpiCard title="MTBF (Chạy TB)" value={formattedMtbf} icon={Activity} variant="info" />
+        <KpiCard
+          title="Tổng chi phí bảo trì"
+          value={`${(kpi.totalCost || 0).toLocaleString('vi-VN')} ₫`}
+          icon={WalletCards}
+          variant="purple"
+        />
       </div>
 
       {/* Analytical Tabs */}
-      <div className="card mb-4">
-        <Tabs
-          items={tabs.map((tab) => ({ key: tab, label: tab }))}
-          activeKey={activeTab}
-          onChange={setActiveTab}
-          style={{ marginBottom: '20px' }}
-        />
+      <Card>
+        <CardContent className="p-4 sm:p-5 space-y-4">
+          <Tabs
+            items={tabs.map((tab) => ({ key: tab, label: tab }))}
+            activeKey={activeTab}
+            onChange={setActiveTab}
+          />
 
-        {activeTab === 'KPI Phản hồi 4h' ? (
-          <div style={{ padding: '4px 0' }}>
+          {activeTab === 'KPI Phản hồi 4h' ? (
             <IncidentResponseKpiSection />
-          </div>
-        ) : activeTab === 'Đo lường OEE' || activeTab === 'Do lường OEE' ? (
-          <div style={{ padding: '4px 0' }}>
+          ) : activeTab === 'Đo lường OEE' ? (
             <OeeManagementSection />
-          </div>
-        ) : activeTab === 'Sổ vận hành' ? (
-          <div style={{ padding: '20px' }}>
-            <h3 style={{ marginBottom: 16 }}>Thống kê cảnh báo thông số vượt tiêu chuẩn</h3>
-            {opLogsReport?.equipmentIssueCounts?.length > 0 ? (
-              <div style={{ display: 'grid', gap: '16px', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-                <div className="card" style={{ padding: 16 }}>
-                  <h4 style={{ marginBottom: 16 }}>Thiết bị có nhiều cảnh báo nhất</h4>
-                  {opLogsReport.equipmentIssueCounts.map((item: any, idx: number) => (
-                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-color)' }}>
-                      <span>{item.equipment?.name || 'Unknown'} ({item.equipment?.code})</span>
-                      <span style={{ color: 'red', fontWeight: 'bold' }}>{item.count} lỗi</span>
-                    </div>
-                  ))}
+          ) : activeTab === 'Sổ vận hành' ? (
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-foreground">
+                Thống kê cảnh báo thông số vượt tiêu chuẩn
+              </h3>
+              {opLogsReport?.equipmentIssueCounts?.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm font-semibold">Thiết bị có nhiều cảnh báo nhất</CardTitle>
+                    </CardHeader>
+                    <CardContent className="divide-y divide-border text-sm">
+                      {opLogsReport.equipmentIssueCounts.map((item: any, idx: number) => (
+                        <div key={idx} className="flex items-center justify-between py-2">
+                          <span className="text-foreground">
+                            {item.equipment?.name || 'Unknown'} ({item.equipment?.code})
+                          </span>
+                          <Badge variant="destructive">{item.count} lỗi</Badge>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm font-semibold">Nhật ký cảnh báo gần đây</CardTitle>
+                    </CardHeader>
+                    <CardContent className="divide-y divide-border text-sm">
+                      {opLogsReport.outliers?.slice(0, 5).map((log: any, idx: number) => (
+                        <div key={idx} className="py-2 space-y-0.5">
+                          <div className="font-medium text-foreground">
+                            {log.equipment?.name} - {log.parameter?.name}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            <span className="font-semibold text-destructive">
+                              Đo được: {log.value} {log.parameter?.unit}
+                            </span>{' '}
+                            (Tiêu chuẩn: {log.parameter?.minSpec} - {log.parameter?.maxSpec})
+                          </div>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
                 </div>
-                <div className="card" style={{ padding: 16 }}>
-                  <h4 style={{ marginBottom: 16 }}>Nhật ký cảnh báo gần đây</h4>
-                  {opLogsReport.outliers?.slice(0, 5).map((log: any, idx: number) => (
-                    <div key={idx} style={{ padding: '8px 0', borderBottom: '1px solid var(--border-color)' }}>
-                      <div style={{ fontWeight: 500 }}>{log.equipment?.name} - {log.parameter?.name}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                        <span style={{ color: 'red' }}>Đo được: {log.value} {log.parameter?.unit}</span> 
-                        (Tiêu chuẩn: {log.parameter?.minSpec} - {log.parameter?.maxSpec})
-                      </div>
-                    </div>
-                  ))}
+              ) : (
+                <div className="py-10 text-center text-xs text-muted-foreground">
+                  Chưa có dữ liệu cảnh báo thông số vận hành.
                 </div>
-              </div>
-            ) : (
-              <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                Chưa có dữ liệu cảnh báo thông số vận hành.
-              </div>
-            )}
-          </div>
-        ) : (
-          <div style={{ padding: '20px 0', textAlign: 'center', color: 'var(--text-secondary)' }}>
-            <BarChart3 size={48} style={{ opacity: 0.3, marginBottom: '12px' }} />
-            <p style={{ fontWeight: '600' }}>Biểu đồ phân tích {activeTab}</p>
-            <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Dữ liệu tổng hợp từ {totalWorkOrders} Work Orders & {dashboardData?.kpi?.activeWorkOrders || 0} Lịch bảo trì định kỳ đang mở.</p>
-          </div>
-        )}
-      </div>
+              )}
+            </div>
+          ) : (
+            <div className="py-12 text-center space-y-2 text-muted-foreground">
+              <BarChart3 className="mx-auto h-10 w-10 opacity-30" />
+              <p className="text-sm font-semibold text-foreground">Biểu đồ phân tích {activeTab}</p>
+              <p className="text-xs">
+                Dữ liệu tổng hợp từ {totalWorkOrders} phiếu sửa chữa & {kpi.activeWorkOrders || 0} phiếu đang mở.
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };

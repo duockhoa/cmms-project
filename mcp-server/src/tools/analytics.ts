@@ -4,9 +4,12 @@ import { prisma } from '../db.js';
 export const analyticsToolDefinitions = [
   {
     name: 'get_maintenance_kpis',
-    description: 'Báo cáo chỉ số tổng quan hoạt động bảo trì bảo dưỡng toàn nhà máy (KPIs): số lượng máy móc, tỷ lệ phiếu hoàn thành, tổng chi phí vật tư phát sinh.',
+    description: 'Báo cáo số thiết bị, tỷ lệ hoàn thành và chi phí theo từng nhóm phiếu sửa chữa và bảo trì.',
     parameters: z.object({}),
     handler: async () => {
+      const completed = { status: { in: ['COMPLETED', 'VERIFIED', 'CLOSED'] } };
+      const active = { status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'INSPECTION'] } };
+      const sums = { _sum: { totalCost: true, actualHours: true } } as const;
       const [
         totalEquipments,
         operationalEquipments,
@@ -15,23 +18,25 @@ export const analyticsToolDefinitions = [
         completedWorkOrders,
         activeWorkOrders,
         totalParts,
+        totalMaintenanceOrders,
+        completedMaintenanceOrders,
+        activeMaintenanceOrders,
+        repairTotals,
+        maintenanceTotals,
       ] = await Promise.all([
         prisma.equipment.count({ where: { isActive: true } }),
         prisma.equipment.count({ where: { isActive: true, status: 'OPERATIONAL' } }),
         prisma.equipment.count({ where: { isActive: true, status: { in: ['UNDER_MAINTENANCE', 'INCIDENT'] } } }),
         prisma.workOrder.count(),
-        prisma.workOrder.count({ where: { status: { in: ['COMPLETED', 'VERIFIED', 'CLOSED'] } } }),
-        prisma.workOrder.count({ where: { status: { in: ['PENDING', 'IN_PROGRESS', 'INSPECTION'] } } }),
+        prisma.workOrder.count({ where: completed }),
+        prisma.workOrder.count({ where: active }),
         prisma.inventoryItem.count({ where: { isActive: true } }),
+        prisma.maintenanceOrder.count(),
+        prisma.maintenanceOrder.count({ where: completed }),
+        prisma.maintenanceOrder.count({ where: active }),
+        prisma.workOrder.aggregate(sums),
+        prisma.maintenanceOrder.aggregate(sums),
       ]);
-
-      // Calculate total cost of all completed work orders
-      const costAgg = await prisma.workOrder.aggregate({
-        _sum: {
-          totalCost: true,
-          actualHours: true,
-        },
-      });
 
       const completionRate = totalWorkOrders > 0
         ? ((completedWorkOrders / totalWorkOrders) * 100).toFixed(1) + '%'
@@ -53,9 +58,19 @@ export const analyticsToolDefinitions = [
           completed: completedWorkOrders,
           currentlyActive: activeWorkOrders,
           completionRate,
-          totalMaintenanceHours: costAgg._sum.actualHours || 0,
-          totalMaintenanceCost: costAgg._sum.totalCost || 0,
+          totalMaintenanceHours: repairTotals._sum.actualHours || 0,
+          totalMaintenanceCost: repairTotals._sum.totalCost || 0,
         },
+        maintenanceOrderStats: {
+          total: totalMaintenanceOrders,
+          completed: completedMaintenanceOrders,
+          currentlyActive: activeMaintenanceOrders,
+          completionRate: totalMaintenanceOrders > 0
+            ? ((completedMaintenanceOrders / totalMaintenanceOrders) * 100).toFixed(1) + '%' : '0%',
+          totalHours: maintenanceTotals._sum.actualHours || 0,
+          totalCost: maintenanceTotals._sum.totalCost || 0,
+        },
+        totalCost: (repairTotals._sum.totalCost || 0) + (maintenanceTotals._sum.totalCost || 0),
         inventoryStats: {
           totalCatalogItems: totalParts,
         },

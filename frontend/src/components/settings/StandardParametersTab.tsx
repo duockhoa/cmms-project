@@ -4,6 +4,20 @@ import { Plus, Edit2, Trash2, Search, RefreshCw, Gauge, CheckCircle2, XCircle } 
 import { Modal } from '../common/Modal';
 import { useToast, useConfirmDialog } from '../common/Toast';
 import { EmptyState } from '../common/EmptyState';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../ui/table';
 
 interface StandardParamItem {
   id: string;
@@ -21,11 +35,11 @@ export const StandardParametersTab: React.FC = () => {
   const [params, setParams] = useState<StandardParamItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<StandardParamItem | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  
+
   const [formData, setFormData] = useState({
     name: '',
     unit: '',
@@ -143,153 +157,88 @@ export const StandardParametersTab: React.FC = () => {
   };
 
   return (
-    <div>
+    <div className="space-y-4">
       {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '20px',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Gauge size={20} style={{ color: 'var(--accent-blue, #2563eb)' }} />
+          <h3 className="m-0 flex items-center gap-2 text-base font-bold text-foreground">
+            <Gauge className="h-5 w-5 text-primary" />
             Thư viện Tham số Vận hành chuẩn (Sổ vận hành & Giám sát theo ca)
           </h3>
-          <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '4px', margin: 0 }}>
+          <p className="mt-1 text-xs text-muted-foreground">
             Quản lý các chỉ tiêu đo động khi thiết bị đang vận hành (Nhiệt độ, Áp suất, Độ rung, Dòng điện, pH...) kèm ngưỡng Min/Max.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <button
-            className="btn btn-secondary"
-            onClick={loadParams}
-            disabled={loading}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
-          >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới
-          </button>
-          <button
-            className="btn btn-primary"
-            onClick={handleOpenAdd}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
-          >
-            <Plus size={15} /> Thêm thông số
-          </button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={loadParams} disabled={loading} className="gap-1.5">
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Làm mới
+          </Button>
+          <Button size="sm" onClick={handleOpenAdd} className="gap-1.5">
+            <Plus className="h-4 w-4" />
+            Thêm thông số
+          </Button>
         </div>
       </div>
 
       {/* Filter Toolbar */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '12px',
-          marginBottom: '16px',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          backgroundColor: 'var(--bg-primary, #f8fafc)',
-          padding: '12px 16px',
-          borderRadius: '8px',
-          border: '1px solid var(--border-color, #e2e8f0)',
-        }}
-      >
-        <div style={{ position: 'relative', flex: '1 1 260px', minWidth: '220px' }}>
-          <input
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
             type="text"
-            className="form-input"
             placeholder="Tìm theo tên thông số, đơn vị, mô tả..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ paddingLeft: '34px', height: '36px', fontSize: '13px' }}
-          />
-          <Search
-            size={15}
-            style={{
-              position: 'absolute',
-              left: '11px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: 'var(--text-muted, #94a3b8)',
-            }}
+            className="h-9 bg-background pl-9 text-[13px]"
           />
         </div>
 
-        <div
-          style={{
-            fontSize: '12.5px',
-            color: 'var(--text-secondary)',
-            marginLeft: 'auto',
-          }}
-        >
-          Tổng số: <strong style={{ color: 'var(--text-primary)' }}>{filteredParams.length}</strong> / {params.length} thông số
+        <div className="ml-auto text-xs text-muted-foreground">
+          Tổng số: <strong className="text-foreground">{filteredParams.length}</strong> / {params.length} thông số
         </div>
       </div>
 
       {/* Table */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-secondary)' }}>
-          <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px auto' }} />
-          <div style={{ fontSize: '13.5px' }}>Đang tải thông số chuẩn...</div>
+        <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+          <RefreshCw className="mb-3 h-6 w-6 animate-spin text-primary" />
+          <div className="text-sm">Đang tải thông số chuẩn...</div>
         </div>
       ) : (
-        <div
-          style={{
-            border: '1px solid var(--border-color, #e2e8f0)',
-            borderRadius: '8px',
-            overflow: 'hidden',
-            backgroundColor: 'var(--bg-secondary, #ffffff)',
-          }}
-        >
-          <div style={{ overflowX: 'auto' }}>
-            <table className="custom-table" style={{ margin: 0, width: '100%' }}>
-              <thead>
-                <tr>
-                  <th style={{ width: '50px', textAlign: 'center' }}>STT</th>
-                  <th style={{ minWidth: '180px' }}>Tên thông số</th>
-                  <th style={{ width: '100px', textAlign: 'center' }}>Đơn vị</th>
-                  <th style={{ width: '150px', textAlign: 'center' }}>Ngưỡng tiêu chuẩn</th>
-                  <th style={{ minWidth: '220px' }}>Mô tả / Hướng dẫn</th>
-                  <th style={{ width: '110px', textAlign: 'center' }}>Trạng thái</th>
-                  <th style={{ width: '100px', textAlign: 'center' }}>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="w-12 text-center">STT</TableHead>
+                  <TableHead className="min-w-[180px]">Tên thông số</TableHead>
+                  <TableHead className="w-[100px] text-center">Đơn vị</TableHead>
+                  <TableHead className="w-[150px] text-center">Ngưỡng tiêu chuẩn</TableHead>
+                  <TableHead className="min-w-[220px]">Mô tả / Hướng dẫn</TableHead>
+                  <TableHead className="w-[115px] text-center">Trạng thái</TableHead>
+                  <TableHead className="w-[100px] text-center">Thao tác</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filteredParams.length > 0 ? (
                   filteredParams.map((item, index) => (
-                    <tr key={item.id}>
-                      <td style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                    <TableRow key={item.id}>
+                      <TableCell className="text-center text-xs text-muted-foreground">
                         {index + 1}
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '13.5px' }}>
-                          {item.name}
-                        </div>
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
+                      </TableCell>
+                      <TableCell className="text-[13.5px] font-semibold text-foreground">
+                        {item.name}
+                      </TableCell>
+                      <TableCell className="text-center">
                         {item.unit ? (
-                          <span
-                            style={{
-                              padding: '2px 8px',
-                              borderRadius: '4px',
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              backgroundColor: 'var(--bg-hover, #f1f5f9)',
-                              color: 'var(--text-primary)',
-                              border: '1px solid var(--border-color, #e2e8f0)',
-                            }}
-                          >
+                          <Badge variant="secondary" className="text-xs font-semibold">
                             {item.unit}
-                          </span>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                      <td style={{ textAlign: 'center', fontSize: '13px', fontWeight: 600 }}>
+                          </Badge>
+                        ) : '—'}
+                      </TableCell>
+                      <TableCell className="text-center text-[13px] font-semibold text-foreground">
                         {item.minSpec !== null && item.maxSpec !== null
                           ? `${item.minSpec} ~ ${item.maxSpec}`
                           : item.minSpec !== null
@@ -297,65 +246,44 @@ export const StandardParametersTab: React.FC = () => {
                           : item.maxSpec !== null
                           ? `≤ ${item.maxSpec}`
                           : '—'}
-                      </td>
-                      <td>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
-                          {item.description || '—'}
-                        </div>
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '3px 8px',
-                            borderRadius: '12px',
-                            fontSize: '11.5px',
-                            fontWeight: 600,
-                            backgroundColor: item.isActive ? 'rgba(22, 163, 74, 0.1)' : 'rgba(100, 116, 139, 0.1)',
-                            color: item.isActive ? '#16a34a' : '#64748b',
-                          }}
-                        >
-                          {item.isActive ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
-                          {item.isActive ? 'Hoạt động' : 'Tạm dừng'}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
-                          <button
-                            className="btn-icon"
+                      </TableCell>
+                      <TableCell className="text-[13px] text-muted-foreground">
+                        {item.description || '—'}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {item.isActive ? (
+                          <Badge variant="outline" className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-[11.5px] text-emerald-700 dark:text-emerald-400">
+                            <CheckCircle2 className="h-3 w-3" /> Hoạt động
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary" className="gap-1 text-[11.5px] text-muted-foreground">
+                            <XCircle className="h-3 w-3" /> Tạm dừng
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <div className="flex justify-center gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7 text-primary"
                             onClick={() => handleOpenEdit(item)}
                             title="Sửa"
-                            style={{
-                              padding: '6px',
-                              borderRadius: '4px',
-                              border: '1px solid var(--border-color, #e2e8f0)',
-                              backgroundColor: 'transparent',
-                              color: 'var(--accent-blue, #2563eb)',
-                              cursor: 'pointer',
-                            }}
                           >
-                            <Edit2 size={14} />
-                          </button>
-                          <button
-                            className="btn-icon"
+                            <Edit2 className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
                             onClick={() => handleDelete(item)}
                             title="Xóa"
-                            style={{
-                              padding: '6px',
-                              borderRadius: '4px',
-                              border: '1px solid var(--border-color, #e2e8f0)',
-                              backgroundColor: 'transparent',
-                              color: 'var(--danger, #dc2626)',
-                              cursor: 'pointer',
-                            }}
                           >
-                            <Trash2 size={14} />
-                          </button>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 ) : (
                   <EmptyState
@@ -365,10 +293,10 @@ export const StandardParametersTab: React.FC = () => {
                     action={{ label: 'Thêm thông số', onClick: handleOpenAdd, icon: Plus }}
                   />
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Modal Add/Edit */}
@@ -377,14 +305,13 @@ export const StandardParametersTab: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         title={editingItem ? 'Chỉnh sửa thông số chuẩn' : 'Thêm thông số chuẩn mới'}
       >
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label">
-              Tên thông số <span style={{ color: 'var(--danger)' }}>*</span>
-            </label>
-            <input
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>
+              Tên thông số <span className="text-destructive">*</span>
+            </Label>
+            <Input
               type="text"
-              className="form-input"
               required
               placeholder="VD: Nhiệt độ tiệt trùng, Áp suất buồng, Độ rung..."
               value={formData.name}
@@ -392,35 +319,32 @@ export const StandardParametersTab: React.FC = () => {
             />
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Đơn vị đo (Unit)</label>
-            <input
+          <div className="space-y-1.5">
+            <Label>Đơn vị đo (Unit)</Label>
+            <Input
               type="text"
-              className="form-input"
               placeholder="VD: °C, Bar, RPM, mm/s, V, A..."
               value={formData.unit}
               onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <div className="form-group">
-              <label className="form-label">Ngưỡng dưới (Min Spec)</label>
-              <input
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Ngưỡng dưới (Min Spec)</Label>
+              <Input
                 type="number"
                 step="any"
-                className="form-input"
                 placeholder="VD: 120"
                 value={formData.minSpec}
                 onChange={(e) => setFormData({ ...formData, minSpec: e.target.value })}
               />
             </div>
-            <div className="form-group">
-              <label className="form-label">Ngưỡng trên (Max Spec)</label>
-              <input
+            <div className="space-y-1.5">
+              <Label>Ngưỡng trên (Max Spec)</Label>
+              <Input
                 type="number"
                 step="any"
-                className="form-input"
                 placeholder="VD: 125"
                 value={formData.maxSpec}
                 onChange={(e) => setFormData({ ...formData, maxSpec: e.target.value })}
@@ -428,58 +352,37 @@ export const StandardParametersTab: React.FC = () => {
             </div>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Mô tả / Hướng dẫn đo</label>
-            <textarea
-              className="form-input"
+          <div className="space-y-1.5">
+            <Label>Mô tả / Hướng dẫn đo</Label>
+            <Textarea
               rows={3}
               placeholder="Ghi chú về vị trí gắn cảm biến, cách thức đo hoặc thiết bị đo chuẩn..."
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              style={{ resize: 'vertical' }}
             />
           </div>
 
-          <div className="form-group">
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13.5px', fontWeight: 600 }}>
-              <input
-                type="checkbox"
-                checked={formData.isActive}
-                onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                style={{ width: '16px', height: '16px', cursor: 'pointer' }}
-              />
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="paramActive"
+              checked={formData.isActive}
+              onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+              className="h-4 w-4 cursor-pointer accent-primary"
+            />
+            <Label htmlFor="paramActive" className="cursor-pointer font-medium">
               Kích hoạt sử dụng thông số này
-            </label>
+            </Label>
           </div>
 
-          <div
-            className="modal-footer"
-            style={{
-              padding: '16px 0 0 0',
-              marginTop: '20px',
-              borderTop: '1px solid var(--border-color, #e2e8f0)',
-              display: 'flex',
-              justifyContent: 'flex-end',
-              gap: '8px',
-            }}
-          >
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setIsModalOpen(false)}
-              disabled={submitting}
-            >
+          <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)} disabled={submitting}>
               Hủy
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={submitting}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-            >
-              {submitting && <RefreshCw size={14} className="animate-spin" />}
+            </Button>
+            <Button type="submit" disabled={submitting} className="gap-1.5">
+              {submitting && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
               {editingItem ? 'Cập nhật' : 'Tạo mới'}
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

@@ -1,6 +1,7 @@
 import React from 'react';
-import { Printer, X, Building2, Calendar, FileText, User } from 'lucide-react';
+import { Printer, Building2, Calendar, FileText, User } from 'lucide-react';
 import { Modal } from '../../common/Modal';
+import { Button } from '../../ui/button';
 
 interface ReceiptDetailModalProps {
   isOpen: boolean;
@@ -29,130 +30,118 @@ export const ReceiptDetailModal: React.FC<ReceiptDetailModalProps> = ({
       maxWidth="800px"
     >
       {loading || !receipt ? (
-        <div style={{ textAlign: 'center', padding: '40px 0', color: '#64748b' }}>
+        <div className="py-10 text-center text-sm text-muted-foreground">
           Đang tải thông tin phiếu nhập...
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {/* Metadata Cards */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1.2fr 1fr 1fr',
-              gap: '12px',
-              padding: '14px',
-              backgroundColor: '#f8fafc',
-              borderRadius: '8px',
-              border: '1px solid #e2e8f0',
-              fontSize: '13px',
-            }}
-          >
+        <div className="flex flex-col gap-4">
+          {/* Metadata Card */}
+          <div className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-muted/40 p-3.5 text-[13px] sm:grid-cols-3">
             <div>
-              <span style={{ color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', marginBottom: '2px' }}>
-                <Building2 size={13} /> Nhà cung cấp:
+              <span className="mb-0.5 flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                <Building2 className="h-3.5 w-3.5" /> Nhà cung cấp:
               </span>
-              <strong style={{ color: '#1e293b', fontSize: '14px' }}>
+              <strong className="text-sm text-foreground">
                 {receipt.supplierName || 'Mua lẻ / Nhập nội bộ'}
               </strong>
             </div>
 
             <div>
-              <span style={{ color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', marginBottom: '2px' }}>
-                <FileText size={13} /> Hóa đơn chứng từ:
+              <span className="mb-0.5 flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                <FileText className="h-3.5 w-3.5" /> Hóa đơn chứng từ:
               </span>
-              <strong>{receipt.invoiceNumber || '---'}</strong>
+              <strong className="text-foreground">{receipt.invoiceNumber || '---'}</strong>
             </div>
 
             <div>
-              <span style={{ color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', marginBottom: '2px' }}>
-                <Calendar size={13} /> Ngày nhập kho:
+              <span className="mb-0.5 flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                <Calendar className="h-3.5 w-3.5" /> Ngày nhập kho:
               </span>
-              <strong>
+              <strong className="text-foreground">
                 {receipt.receivedDate ? new Date(receipt.receivedDate).toLocaleDateString('vi-VN') : '---'}
               </strong>
             </div>
 
             <div>
-              <span style={{ color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', marginBottom: '2px' }}>
-                <User size={13} /> Người lập phiếu:
+              <span className="mb-0.5 flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                <User className="h-3.5 w-3.5" /> Người lập phiếu:
               </span>
-              <strong>{receipt.createdBy?.name || 'Thủ kho'}</strong>
+              <strong className="text-foreground">{receipt.createdBy?.name || 'Thủ kho'}</strong>
             </div>
 
-            <div style={{ gridColumn: 'span 2' }}>
-              <span style={{ color: '#64748b', fontSize: '11.5px', marginBottom: '2px', display: 'block' }}>
+            <div className="sm:col-span-2">
+              <span className="mb-0.5 block text-[11.5px] text-muted-foreground">
                 Ghi chú:
               </span>
-              <span>{receipt.notes || 'Không có ghi chú thêm.'}</span>
+              <span className="text-foreground">{receipt.notes || 'Không có ghi chú thêm.'}</span>
             </div>
           </div>
 
           {/* Items Table */}
-          <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
-            <table className="custom-table" style={{ margin: 0, fontSize: '12.5px' }}>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full border-collapse text-xs">
               <thead>
-                <tr style={{ backgroundColor: '#f1f5f9' }}>
-                  <th style={{ width: '40px', textAlign: 'center' }}>#</th>
-                  <th style={{ width: '110px' }}>Mã VT</th>
-                  <th style={{ minWidth: '200px' }}>Tên phụ tùng</th>
-                  <th style={{ width: '65px', textAlign: 'center' }}>ĐVT</th>
-                  <th style={{ width: '80px', textAlign: 'center' }}>Số lượng</th>
-                  <th style={{ width: '120px', textAlign: 'right' }}>Đơn giá (đ)</th>
-                  <th style={{ width: '130px', textAlign: 'right' }}>Thành tiền (đ)</th>
-                  <th style={{ width: '120px' }}>Ghi chú</th>
+                <tr className="border-b border-border bg-muted/60 text-foreground">
+                  <th className="w-10 px-2.5 py-2 text-center font-semibold">#</th>
+                  <th className="w-[110px] px-2.5 py-2 text-left font-semibold">Mã VT</th>
+                  <th className="min-w-[180px] px-2.5 py-2 text-left font-semibold">Tên phụ tùng</th>
+                  <th className="w-16 px-2.5 py-2 text-center font-semibold">ĐVT</th>
+                  <th className="w-20 px-2.5 py-2 text-center font-semibold">Số lượng</th>
+                  <th className="w-[115px] px-2.5 py-2 text-right font-semibold">Đơn giá (đ)</th>
+                  <th className="w-[125px] px-2.5 py-2 text-right font-semibold">Thành tiền (đ)</th>
+                  <th className="w-[115px] px-2.5 py-2 text-left font-semibold">Ghi chú</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border bg-card">
                 {(receipt.items || []).map((it: any, idx: number) => (
-                  <tr key={it.id || idx}>
-                    <td style={{ textAlign: 'center', color: '#64748b' }}>{idx + 1}</td>
-                    <td style={{ fontFamily: 'monospace', fontWeight: 600, color: '#2563eb' }}>
+                  <tr key={it.id || idx} className="hover:bg-muted/30">
+                    <td className="px-2.5 py-2 text-center text-muted-foreground">{idx + 1}</td>
+                    <td className="px-2.5 py-2 font-mono font-semibold text-primary">
                       {it.inventoryItem?.itemCode || '---'}
                     </td>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{it.inventoryItem?.name || '---'}</div>
+                    <td className="px-2.5 py-2">
+                      <div className="font-semibold text-foreground">{it.inventoryItem?.name || '---'}</div>
                       {it.inventoryItem?.location && (
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>Vị trí: {it.inventoryItem.location}</div>
+                        <div className="text-[11px] text-muted-foreground">Vị trí: {it.inventoryItem.location}</div>
                       )}
                     </td>
-                    <td style={{ textAlign: 'center' }}>{it.inventoryItem?.unit || '---'}</td>
-                    <td style={{ textAlign: 'center', fontWeight: 700, color: '#16a34a' }}>
+                    <td className="px-2.5 py-2 text-center text-foreground">{it.inventoryItem?.unit || '---'}</td>
+                    <td className="px-2.5 py-2 text-center font-bold text-emerald-600 dark:text-emerald-400">
                       +{it.quantity}
                     </td>
-                    <td style={{ textAlign: 'right' }}>{(it.unitPrice || 0).toLocaleString('vi-VN')} đ</td>
-                    <td style={{ textAlign: 'right', fontWeight: 700, color: '#0f766e' }}>
+                    <td className="px-2.5 py-2 text-right text-foreground">
+                      {(it.unitPrice || 0).toLocaleString('vi-VN')} đ
+                    </td>
+                    <td className="px-2.5 py-2 text-right font-bold text-teal-700 dark:text-teal-400">
                       {(it.totalPrice || 0).toLocaleString('vi-VN')} đ
                     </td>
-                    <td style={{ fontSize: '12px', color: '#64748b' }}>{it.notes || '---'}</td>
+                    <td className="px-2.5 py-2 text-muted-foreground">{it.notes || '---'}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr style={{ backgroundColor: '#f8fafc', fontWeight: 800 }}>
-                  <td colSpan={6} style={{ textAlign: 'right' }}>Tổng cộng tiền hàng:</td>
-                  <td style={{ textAlign: 'right', color: '#0f766e', fontSize: '14px' }}>
+                <tr className="border-t border-border bg-muted/40 font-extrabold">
+                  <td colSpan={6} className="px-2.5 py-2.5 text-right text-foreground">
+                    Tổng cộng tiền hàng:
+                  </td>
+                  <td className="px-2.5 py-2.5 text-right text-sm text-teal-700 dark:text-teal-400">
                     {(receipt.totalAmount || 0).toLocaleString('vi-VN')} đ
                   </td>
-                  <td></td>
+                  <td />
                 </tr>
               </tfoot>
             </table>
           </div>
 
           {/* Modal Footer */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={handlePrint}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-            >
-              <Printer size={15} /> In phiếu nhập (A4)
-            </button>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <Button type="button" variant="outline" onClick={handlePrint} className="gap-1.5">
+              <Printer className="h-4 w-4" /> In phiếu
+            </Button>
 
-            <button type="button" className="btn btn-primary" onClick={onClose}>
+            <Button type="button" onClick={onClose}>
               Đóng
-            </button>
+            </Button>
           </div>
         </div>
       )}

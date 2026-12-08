@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Camera, X, RefreshCw, Check, AlertCircle } from 'lucide-react';
 import { Modal } from './Modal';
+import { Button } from '../ui/button';
 
 interface CameraCaptureModalProps {
   isOpen: boolean;
@@ -146,123 +147,48 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={handleCancel} title={title}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <div className="flex flex-col gap-3.5">
         {cameraError ? (
-          <div style={{ padding: '24px', textAlign: 'center', backgroundColor: '#fef2f2', borderRadius: '8px', color: '#b91c1c' }}>
-            <AlertCircle size={32} style={{ margin: '0 auto 8px' }} />
-            <p style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>{cameraError}</p>
-            <p style={{ margin: '6px 0 0', fontSize: '12px', color: '#6b7280' }}>
+          <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-center text-destructive">
+            <AlertCircle size={32} className="mx-auto mb-2" />
+            <p className="m-0 text-sm font-semibold">{cameraError}</p>
+            <p className="mb-0 mt-1.5 text-xs text-muted-foreground">
               Hãy kiểm tra cài đặt quyền truy cập Camera của trình duyệt.
             </p>
           </div>
         ) : (
-          <div
-            style={{
-              position: 'relative',
-              width: '100%',
-              height: '320px',
-              backgroundColor: '#000',
-              borderRadius: '10px',
-              overflow: 'hidden',
-              boxShadow: '0 4px 6px -1px rgba(0,0,0,0.2)',
-            }}
-          >
+          <div className="relative h-[320px] w-full overflow-hidden rounded-lg bg-black shadow-md">
             <video
               ref={videoRef}
               autoPlay
               playsInline
               muted
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-              }}
+              className="h-full w-full object-cover"
             />
 
-            {/* Flash Effect */}
             {flashEffect && (
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  backgroundColor: '#ffffff',
-                  opacity: 0.7,
-                  pointerEvents: 'none',
-                }}
-              />
+              <div className="pointer-events-none absolute inset-0 bg-white/70" />
             )}
 
-            {/* Switch Camera Button */}
             <button
               type="button"
               onClick={toggleFacingMode}
               title="Đổi camera"
-              style={{
-                position: 'absolute',
-                top: '12px',
-                right: '12px',
-                width: '36px',
-                height: '36px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(0,0,0,0.5)',
-                color: '#fff',
-                border: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-              }}
+              className="absolute right-3 top-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-0 bg-black/50 text-white hover:bg-black/70"
             >
               <RefreshCw size={18} />
             </button>
 
-            {/* Live Indicator */}
-            <div
-              style={{
-                position: 'absolute',
-                top: '12px',
-                left: '12px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                backgroundColor: 'rgba(0,0,0,0.6)',
-                padding: '4px 10px',
-                borderRadius: '20px',
-                color: '#fff',
-                fontSize: '11px',
-                fontWeight: 600,
-              }}
-            >
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#ef4444', animation: 'pulse 1s infinite' }}></span>
+            <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
               Live Camera
             </div>
 
-            {/* Snap Button inside viewfinder bottom */}
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '14px',
-                left: '50%',
-                transform: 'translateX(-50%)',
-              }}
-            >
+            <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2">
               <button
                 type="button"
                 onClick={handleSnap}
-                style={{
-                  width: '58px',
-                  height: '58px',
-                  borderRadius: '50%',
-                  backgroundColor: '#fff',
-                  border: '4px solid rgba(255,255,255,0.7)',
-                  boxShadow: '0 4px 10px rgba(0,0,0,0.4)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#2563eb',
-                  transition: 'transform 0.1s',
-                }}
+                className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-4 border-white/70 bg-white text-primary shadow-lg transition-transform active:scale-95"
                 title="Bấm chụp"
               >
                 <Camera size={26} />
@@ -271,45 +197,19 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
           </div>
         )}
 
-        {/* Thumbnail Preview strip */}
         {capturedPreviews.length > 0 && (
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>
+            <div className="mb-1.5 text-xs font-semibold text-foreground">
               Ảnh đã chụp ({capturedPreviews.length}):
             </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', maxHeight: '110px', overflowY: 'auto' }}>
+            <div className="flex max-h-[110px] flex-wrap gap-2 overflow-y-auto">
               {capturedPreviews.map((url, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    position: 'relative',
-                    width: '64px',
-                    height: '64px',
-                    borderRadius: '6px',
-                    overflow: 'hidden',
-                    border: '2px solid #2563eb',
-                  }}
-                >
-                  <img src={url} alt={`Snap ${idx}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div key={idx} className="relative h-16 w-16 overflow-hidden rounded-md border-2 border-primary">
+                  <img src={url} alt={`Snap ${idx}`} className="h-full w-full object-cover" />
                   <button
                     type="button"
                     onClick={() => handleRemovePhoto(idx)}
-                    style={{
-                      position: 'absolute',
-                      top: '2px',
-                      right: '2px',
-                      width: '18px',
-                      height: '18px',
-                      borderRadius: '50%',
-                      backgroundColor: 'rgba(0,0,0,0.7)',
-                      color: '#fff',
-                      border: 'none',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      padding: 0,
-                    }}
+                    className="absolute right-0.5 top-0.5 flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-full border-0 bg-black/70 p-0 text-white"
                   >
                     <X size={12} />
                   </button>
@@ -319,19 +219,13 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
           </div>
         )}
 
-        <div className="modal-footer" style={{ padding: 0, marginTop: '8px', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-          <button type="button" className="btn btn-secondary" onClick={handleCancel}>
+        <div className="flex justify-end gap-2 border-t border-border pt-3">
+          <Button type="button" variant="outline" onClick={handleCancel}>
             Hủy
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleDone}
-            disabled={capturedFiles.length === 0}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
+          </Button>
+          <Button type="button" onClick={handleDone} disabled={capturedFiles.length === 0} className="gap-1.5">
             <Check size={16} /> Sử dụng {capturedFiles.length > 0 ? `(${capturedFiles.length})` : ''} ảnh
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

@@ -2,22 +2,23 @@ const baseDbUrl = process.env.DATABASE_URL || "mysql://root:123456@localhost:330
 process.env.DATABASE_URL = baseDbUrl.includes('?')
   ? baseDbUrl.replace(/\/([^/?]+)\?/, '/dk_cmms_test_attachments?attachments')
   : baseDbUrl.replace(/\/([^/]+)$/, '/dk_cmms_test_attachments');
-process.env.ADMIN_EMPLOYEE_CODE = 'tech-user-id';
+process.env.HRM_JWT_SECRET = 'attachments-integration-tests-only';
+process.env.MAX_ATTACHMENT_SIZE_MB = '5';
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../../app.module';
 import { PrismaService } from '../../prisma/prisma.service';
 import { execSync } from 'child_process';
-import * as fs from 'fs';
-import * as path from 'path';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+import { integrationIdentity } from '../../common/test-utils';
 
 jest.setTimeout(30000);
 
 describe('Attachments Upload Flow & Validation', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+  const identity = integrationIdentity();
   
 
   beforeAll(async () => {
@@ -33,6 +34,7 @@ describe('Attachments Upload Flow & Validation', () => {
     app.setGlobalPrefix('api/v1');
     await app.init();
     prisma = app.get(PrismaService);
+    await identity.install(app, ['equipment:view', 'equipment:edit']);
 
     // Seed test equipment so parent entity validation succeeds
     await prisma.equipment.create({
@@ -60,7 +62,7 @@ describe('Attachments Upload Flow & Validation', () => {
     
     const res = await request(app.getHttpServer())
       .post('/api/v1/attachments')
-      .set('x-user-id', 'tech-user-id')
+      .set('Authorization', identity.authorization)
       .attach('file', validPngBuffer, 'test-image.png')
       .field('entityType', 'Equipment')
       .field('entityId', 'equipment-test-id')
@@ -68,6 +70,10 @@ describe('Attachments Upload Flow & Validation', () => {
 
     expect(res.body).toHaveProperty('id');
     expect(res.body.originalName).toBe('test-image.png');
+    await request(app.getHttpServer())
+      .delete(`/api/v1/attachments/${res.body.id}`)
+      .set('Authorization', identity.authorization)
+      .expect(204);
   });
 
   it('should reject with 400 when file type does not match magic numbers', async () => {
@@ -76,7 +82,7 @@ describe('Attachments Upload Flow & Validation', () => {
     
     const res = await request(app.getHttpServer())
       .post('/api/v1/attachments')
-      .set('x-user-id', 'tech-user-id')
+      .set('Authorization', identity.authorization)
       .attach('file', invalidBuffer, 'malicious.png')
       .field('entityType', 'Equipment')
       .field('entityId', 'equipment-test-id')
@@ -95,7 +101,7 @@ describe('Attachments Upload Flow & Validation', () => {
 
     const res = await request(app.getHttpServer())
       .post('/api/v1/attachments')
-      .set('x-user-id', 'tech-user-id')
+      .set('Authorization', identity.authorization)
       .attach('file', largeBuffer, 'huge.png')
       .field('entityType', 'Equipment')
       .field('entityId', 'equipment-test-id')

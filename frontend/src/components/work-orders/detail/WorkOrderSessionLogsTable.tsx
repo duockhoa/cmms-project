@@ -1,5 +1,16 @@
 import React, { useState } from 'react';
-import { Clock, User as UserIcon, Calendar, Image as ImageIcon, CheckCircle, AlertCircle, X } from 'lucide-react';
+import { Clock, User as UserIcon, CheckCircle, AlertCircle, X } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface WorkOrderSessionLogsTableProps {
   sessions: any[];
@@ -24,197 +35,164 @@ export const WorkOrderSessionLogsTable: React.FC<WorkOrderSessionLogsTableProps>
   const safeUserSummary = Array.isArray(userSummary) ? userSummary : [];
 
   return (
-    <div className="card" style={{ padding: '20px', borderRadius: '12px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-card)', marginTop: '20px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-        <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px', color: '#1e3a8a' }}>
-          <Clock size={18} /> Nhật ký tiến độ & Các phiên làm việc ({safeSessions.length})
-        </h3>
-      </div>
-
-      {/* Thống kê theo kỹ thuật viên */}
-      {safeUserSummary.length > 0 && (
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px' }}>
-          {safeUserSummary.map((u, i) => (
-            <div
-              key={i}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                backgroundColor: 'var(--bg-secondary, #f8fafc)',
-                border: '1px solid var(--border-color)',
-                fontSize: '13px',
-              }}
-            >
-              <UserIcon size={14} style={{ color: '#3b82f6' }} />
-              <strong>{u.userName}:</strong>
-              <span>{u.sessionCount} phiên • <strong>{u.totalHours} giờ</strong></span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Bảng danh sách các phiên */}
-      {safeSessions.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--text-muted)', fontSize: '13px' }}>
-          Chưa có phiên làm việc nào được ghi nhận. Bấm "Bắt đầu làm việc" để khởi tạo phiên đầu tiên.
-        </div>
-      ) : (
-        <div className="table-wrapper" style={{ overflowX: 'auto' }}>
-          <table className="custom-table" style={{ fontSize: '13px' }}>
-            <thead>
-              <tr>
-                <th style={{ width: '80px', textAlign: 'center' }}>Phiên</th>
-                <th style={{ width: '150px' }}>Kỹ thuật viên</th>
-                <th style={{ width: '160px' }}>Thời gian</th>
-                <th style={{ width: '110px', textAlign: 'center' }}>Thời lượng</th>
-                <th>Nội dung công việc</th>
-                <th>Kết quả / Đánh giá</th>
-                <th style={{ width: '100px', textAlign: 'center' }}>Ảnh</th>
-                <th style={{ width: '120px', textAlign: 'center' }}>Trạng thái</th>
-              </tr>
-            </thead>
-            <tbody>
-              {safeSessions.map((s) => {
-                let photosArr: string[] = [];
-                try {
-                  if (Array.isArray(s.photos)) {
-                    photosArr = s.photos;
-                  } else if (typeof s.photos === 'string' && s.photos.trim() && s.photos !== 'null') {
-                    const parsed = JSON.parse(s.photos);
-                    if (Array.isArray(parsed)) {
-                      photosArr = parsed;
-                    }
-                  }
-                } catch { }
-
-                return (
-                  <tr key={s.id}>
-                    <td style={{ textAlign: 'center', fontWeight: 700, color: '#2563eb' }}>
-                      #{s.sessionIndex}
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{s.user?.name || '---'}</div>
-                      {s.user?.specialty && (
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{s.user.specialty}</div>
-                      )}
-                    </td>
-                    <td style={{ fontSize: '12px' }}>
-                      <div>{formatDateTime(s.startedAt)}</div>
-                      <div style={{ color: 'var(--text-muted)' }}>
-                        đến {s.endedAt ? formatDateTime(s.endedAt) : 'Đang chạy...'}
-                      </div>
-                    </td>
-                    <td style={{ textAlign: 'center', fontWeight: 600 }}>
-                      {s.status === 'IN_PROGRESS' ? (
-                        <span style={{ color: '#2563eb' }}>Đang đếm...</span>
-                      ) : (
-                        <span>{s.durationMinutes || 0}m <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>({s.durationHours || 0}h)</span></span>
-                      )}
-                    </td>
-                    <td>
-                      <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{s.taskContent || '---'}</div>
-                    </td>
-                    <td>
-                      <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: s.resultNotes ? 'inherit' : 'var(--text-muted)' }}>
-                        {s.resultNotes || '---'}
-                      </div>
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      {Array.isArray(photosArr) && photosArr.length > 0 ? (
-                        <div style={{ display: 'inline-flex', gap: '4px', alignItems: 'center' }}>
-                          <button
-                            type="button"
-                            onClick={() => setLightboxPhoto(photosArr[0])}
-                            style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer' }}
-                            title="Xem ảnh"
-                          >
-                            <img
-                              src={photosArr[0]}
-                              alt="Thumbnail"
-                              style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover', border: '1px solid var(--border-color)' }}
-                            />
-                          </button>
-                          {photosArr.length > 1 && (
-                            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>
-                              +{photosArr.length - 1}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span style={{ color: 'var(--text-muted)' }}>---</span>
-                      )}
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      {s.status === 'IN_PROGRESS' ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 600, backgroundColor: '#eff6ff', color: '#1d4ed8' }}>
-                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#2563eb', animation: 'pulse 1.5s infinite' }}></span>
-                          Đang làm
-                        </span>
-                      ) : s.status === 'AUTO_CLOSED' ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 600, backgroundColor: '#fffbeb', color: '#b45309' }}>
-                          <AlertCircle size={12} /> Chốt 17h
-                        </span>
-                      ) : (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 600, backgroundColor: '#ecfdf5', color: '#047857' }}>
-                          <CheckCircle size={12} /> Hoàn tất
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Lightbox Preview */}
-      {lightboxPhoto && (
-        <div
-          onClick={() => setLightboxPhoto(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.75)',
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px'
-          }}
-        >
-          <div style={{ position: 'relative', maxWidth: '90vw', maxHeight: '90vh' }}>
-            <button
-              onClick={() => setLightboxPhoto(null)}
-              style={{
-                position: 'absolute',
-                top: '-14px',
-                right: '-14px',
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                backgroundColor: '#fff',
-                border: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.3)'
-              }}
-            >
-              <X size={18} />
-            </button>
-            <img
-              src={lightboxPhoto}
-              alt="Enlarged view"
-              style={{ maxWidth: '100%', maxHeight: '85vh', borderRadius: '8px', objectFit: 'contain' }}
-            />
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+          <Clock className="h-4 w-4 text-primary" />
+          Nhật ký tiến độ & Các phiên làm việc ({safeSessions.length})
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {safeUserSummary.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {safeUserSummary.map((u, i) => (
+              <div
+                key={i}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs"
+              >
+                <UserIcon className="h-3.5 w-3.5 text-primary" />
+                <strong className="text-foreground">{u.userName}:</strong>
+                <span className="text-muted-foreground">
+                  {u.sessionCount} phiên • <strong className="text-foreground">{u.totalHours}h</strong>
+                </span>
+              </div>
+            ))}
           </div>
-        </div>
-      )}
-    </div>
+        )}
+
+        {safeSessions.length === 0 ? (
+          <div className="py-6 text-center text-xs text-muted-foreground">
+            Chưa có phiên làm việc nào. Bấm "Bắt đầu" để khởi tạo phiên đầu tiên.
+          </div>
+        ) : (
+          <div className="rounded-md border border-border overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="w-[70px] text-center">Phiên</TableHead>
+                  <TableHead>Kỹ thuật viên</TableHead>
+                  <TableHead>Thời gian</TableHead>
+                  <TableHead className="text-center">Thời lượng</TableHead>
+                  <TableHead>Nội dung</TableHead>
+                  <TableHead>Kết quả</TableHead>
+                  <TableHead className="text-center">Ảnh</TableHead>
+                  <TableHead className="text-center">Trạng thái</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {safeSessions.map((s) => {
+                  let photosArr: string[] = [];
+                  try {
+                    if (Array.isArray(s.photos)) {
+                      photosArr = s.photos;
+                    } else if (typeof s.photos === 'string' && s.photos.trim() && s.photos !== 'null') {
+                      const parsed = JSON.parse(s.photos);
+                      if (Array.isArray(parsed)) photosArr = parsed;
+                    }
+                  } catch {
+                    photosArr = [];
+                  }
+
+                  return (
+                    <TableRow key={s.id} className="text-xs">
+                      <TableCell className="text-center font-mono font-semibold text-primary">
+                        #{s.sessionIndex}
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-medium text-foreground">{s.user?.name || '---'}</div>
+                        {s.user?.specialty && (
+                          <div className="text-[11px] text-muted-foreground">{s.user.specialty}</div>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div>{formatDateTime(s.startedAt)}</div>
+                        <div className="text-muted-foreground">
+                          → {s.endedAt ? formatDateTime(s.endedAt) : 'Đang chạy...'}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center font-medium">
+                        {s.status === 'IN_PROGRESS' ? (
+                          <span className="text-primary">Đang đếm...</span>
+                        ) : (
+                          <span>
+                            {s.durationMinutes || 0}p{' '}
+                            <span className="text-muted-foreground">({s.durationHours || 0}h)</span>
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="max-w-[220px] whitespace-pre-wrap break-words">
+                        {s.taskContent || '---'}
+                      </TableCell>
+                      <TableCell className="max-w-[180px] whitespace-pre-wrap break-words text-muted-foreground">
+                        {s.resultNotes || '---'}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {photosArr.length > 0 ? (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setLightboxPhoto(photosArr[0])}
+                              className="overflow-hidden rounded border border-border hover:border-primary"
+                              title="Xem ảnh"
+                            >
+                              <img src={photosArr[0]} alt="Thumbnail" className="h-8 w-8 object-cover" />
+                            </button>
+                            {photosArr.length > 1 && (
+                              <span className="text-[11px] font-semibold text-muted-foreground">
+                                +{photosArr.length - 1}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground">---</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {s.status === 'IN_PROGRESS' ? (
+                          <Badge variant="info" className="gap-1">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" /> Đang làm
+                          </Badge>
+                        ) : s.status === 'AUTO_CLOSED' ? (
+                          <Badge variant="warning" className="gap-1">
+                            <AlertCircle className="h-3 w-3" /> Chốt 17h
+                          </Badge>
+                        ) : (
+                          <Badge variant="success" className="gap-1">
+                            <CheckCircle className="h-3 w-3" /> Hoàn tất
+                          </Badge>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+
+        {lightboxPhoto && (
+          <div
+            onClick={() => setLightboxPhoto(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          >
+            <div className="relative max-h-[90vh] max-w-[90vw]" onClick={(e) => e.stopPropagation()}>
+              <Button
+                variant="secondary"
+                size="icon"
+                className="absolute -right-3 -top-3 h-8 w-8 rounded-full shadow-md"
+                onClick={() => setLightboxPhoto(null)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+              <img
+                src={lightboxPhoto}
+                alt="Enlarged view"
+                className="max-h-[85vh] max-w-full rounded-lg object-contain"
+              />
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 };

@@ -3,8 +3,15 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { useToast, useConfirmDialog } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
-import { Plus, Save, Trash2, GripVertical, CheckSquare } from 'lucide-react';
+import { Plus, Trash2, GripVertical, CheckSquare } from 'lucide-react';
 import { EmptyState, PageHeader } from '../components/common';
+import { DetailViewSkeleton } from '../components/common/Skeleton';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 export const ChecklistDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -14,13 +21,11 @@ export const ChecklistDetailPage: React.FC = () => {
 
   const [template, setTemplate] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  
-  // Modal Thư viện
+
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [libraryItems, setLibraryItems] = useState<any[]>([]);
   const [selectedLibraryIds, setSelectedLibraryIds] = useState<string[]>([]);
-  
-  // Modal Thêm thủ công
+
   const [isManualOpen, setIsManualOpen] = useState(false);
   const [manualItemText, setManualItemText] = useState('');
 
@@ -33,7 +38,7 @@ export const ChecklistDetailPage: React.FC = () => {
       setLoading(true);
       const data = await api.getChecklistTemplate(templateId);
       setTemplate(data);
-    } catch (err: any) {
+    } catch {
       toast.error('Lỗi', 'Không thể tải Checklist Template');
       navigate('/checklists');
     } finally {
@@ -56,14 +61,14 @@ export const ChecklistDetailPage: React.FC = () => {
     if (selectedLibraryIds.length === 0) return;
     try {
       const itemsToAdd = libraryItems
-        .filter(item => selectedLibraryIds.includes(item.id))
-        .map(item => ({ itemText: item.itemText }));
-      
+        .filter((item) => selectedLibraryIds.includes(item.id))
+        .map((item) => ({ itemText: item.itemText }));
+
       const updatedTemplate = await api.addChecklistTemplateItems(template.id, itemsToAdd);
       setTemplate(updatedTemplate);
       setIsLibraryOpen(false);
       toast.success(`Đã thêm ${itemsToAdd.length} hạng mục`);
-    } catch (err: any) {
+    } catch {
       toast.error('Lỗi', 'Không thể thêm hạng mục từ thư viện');
     }
   };
@@ -77,7 +82,7 @@ export const ChecklistDetailPage: React.FC = () => {
       setIsManualOpen(false);
       setManualItemText('');
       toast.success('Đã thêm hạng mục mới');
-    } catch (err: any) {
+    } catch {
       toast.error('Lỗi', 'Không thể thêm hạng mục');
     }
   };
@@ -95,135 +100,144 @@ export const ChecklistDetailPage: React.FC = () => {
     }
   };
 
-  if (loading) return <div style={{ padding: '20px' }}>Đang tải dữ liệu...</div>;
-  if (!template) return <div style={{ padding: '20px' }}>Không tìm thấy template</div>;
+  if (loading) return <DetailViewSkeleton />;
+  if (!template) return <div className="p-6 text-sm text-muted-foreground">Không tìm thấy template</div>;
 
   return (
-    <div>
+    <div className="space-y-4">
       <PageHeader
         title={template.name}
         subtitle={template.description}
         breadcrumb={[{ label: 'Checklist bảo trì', path: '/checklists' }, { label: template.name }]}
         badge={(
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <span className="badge badge-primary">{template.code}</span>
-            <span className={`badge badge-${template.isActive ? 'success' : 'neutral'}`}>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="font-mono text-xs">{template.code}</Badge>
+            <Badge variant={template.isActive ? 'success' : 'secondary'}>
               {template.isActive ? 'Đang dùng' : 'Tạm dừng'}
-            </span>
+            </Badge>
           </div>
         )}
       />
 
-      <div className="card">
-        <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Card>
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
           <div>
-            <h2 style={{ fontSize: '16px', fontWeight: 600 }}>Danh sách hạng mục kiểm tra</h2>
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Tổng cộng: {template.items?.length || 0} mục</p>
+            <CardTitle className="text-base font-semibold">Danh sách hạng mục kiểm tra</CardTitle>
+            <CardDescription>Tổng cộng: {template.items?.length || 0} mục</CardDescription>
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button className="btn btn-secondary" onClick={() => setIsManualOpen(true)}>
-              <Plus size={16} /> Thêm thủ công
-            </button>
-            <button className="btn btn-primary" onClick={handleOpenLibrary}>
-              <CheckSquare size={16} /> Chọn từ Thư viện
-            </button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setIsManualOpen(true)} className="gap-1.5">
+              <Plus className="h-4 w-4" /> Thêm thủ công
+            </Button>
+            <Button size="sm" onClick={handleOpenLibrary} className="gap-1.5">
+              <CheckSquare className="h-4 w-4" /> Chọn từ thư viện
+            </Button>
           </div>
-        </div>
+        </CardHeader>
 
-        <div className="card-body">
+        <CardContent className="pt-4">
           {template.items?.length === 0 ? (
             <EmptyState
               icon={CheckSquare}
               title="Chưa có hạng mục checklist"
-              action={{ label: 'Mở thư viện', onClick: () => setIsLibraryOpen(true), icon: Plus }}
+              action={{ label: 'Mở thư viện', onClick: handleOpenLibrary, icon: Plus }}
             />
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="space-y-2.5">
               {template.items?.map((item: any, index: number) => (
-                <div key={item.id} style={{
-                  display: 'flex', alignItems: 'center', padding: '16px',
-                  backgroundColor: 'var(--bg-secondary)', borderRadius: '8px',
-                  border: '1px solid var(--border-color)', gap: '16px'
-                }}>
-                  <div style={{ color: 'var(--text-muted)', cursor: 'grab' }}>
-                    <GripVertical size={20} />
-                  </div>
-                  <div style={{ fontWeight: 600, fontSize: '15px', color: 'var(--text-primary)', width: '32px' }}>
+                <div
+                  key={item.id}
+                  className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 px-3.5 py-3"
+                >
+                  <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground cursor-grab" />
+                  <span className="w-6 shrink-0 text-sm font-semibold text-muted-foreground">
                     {index + 1}.
-                  </div>
-                  <div style={{ flex: 1, fontSize: '15px' }}>
-                    {item.itemText}
-                  </div>
-                  <button className="btn-icon text-danger" onClick={() => handleDeleteItem(item.id)}>
-                    <Trash2 size={18} />
-                  </button>
+                  </span>
+                  <div className="flex-1 text-sm font-medium text-foreground">{item.itemText}</div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive hover:text-destructive"
+                    onClick={() => handleDeleteItem(item.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
               ))}
             </div>
           )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* Modal Thư viện */}
-      <Modal isOpen={isLibraryOpen} onClose={() => setIsLibraryOpen(false)} title="Thêm hạng mục từ Thư viện">
-        <div style={{ marginBottom: '16px', maxHeight: '400px', overflowY: 'auto' }}>
-          {libraryItems.length === 0 ? (
-            <p style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>Thư viện đang trống.</p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {libraryItems.map(item => (
-                <label key={item.id} style={{
-                  display: 'flex', alignItems: 'center', gap: '12px', padding: '12px',
-                  border: '1px solid var(--border-color)', borderRadius: '8px', cursor: 'pointer',
-                  backgroundColor: selectedLibraryIds.includes(item.id) ? 'var(--primary-light)' : 'transparent'
-                }}>
-                  <input
-                    type="checkbox"
-                    style={{ width: '18px', height: '18px' }}
-                    checked={selectedLibraryIds.includes(item.id)}
-                    onChange={(e) => {
-                      if (e.target.checked) setSelectedLibraryIds([...selectedLibraryIds, item.id]);
-                      else setSelectedLibraryIds(selectedLibraryIds.filter(id => id !== item.id));
-                    }}
-                  />
-                  <div>
-                    <div style={{ fontWeight: 500 }}>{item.itemText}</div>
-                    {item.category && <span className="badge badge-neutral mt-1">{item.category}</span>}
-                  </div>
-                </label>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="modal-footer" style={{ padding: 0 }}>
-          <button className="btn btn-secondary" onClick={() => setIsLibraryOpen(false)}>Hủy</button>
-          <button className="btn btn-primary" onClick={handleAddFromLibrary} disabled={selectedLibraryIds.length === 0}>
-            Thêm {selectedLibraryIds.length} hạng mục
-          </button>
+      <Modal isOpen={isLibraryOpen} onClose={() => setIsLibraryOpen(false)} title="Thêm hạng mục từ thư viện">
+        <div className="space-y-4">
+          <div className="max-h-96 overflow-y-auto space-y-2">
+            {libraryItems.length === 0 ? (
+              <p className="py-6 text-center text-xs text-muted-foreground">Thư viện đang trống.</p>
+            ) : (
+              libraryItems.map((item) => {
+                const selected = selectedLibraryIds.includes(item.id);
+                return (
+                  <label
+                    key={item.id}
+                    className={cn(
+                      'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors',
+                      selected
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border bg-card hover:bg-accent/50'
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4"
+                      checked={selected}
+                      onChange={(e) => {
+                        if (e.target.checked) setSelectedLibraryIds([...selectedLibraryIds, item.id]);
+                        else setSelectedLibraryIds(selectedLibraryIds.filter((id) => id !== item.id));
+                      }}
+                    />
+                    <div className="space-y-1">
+                      <div className="text-sm font-medium text-foreground">{item.itemText}</div>
+                      {item.category && <Badge variant="secondary" className="text-[10px]">{item.category}</Badge>}
+                    </div>
+                  </label>
+                );
+              })
+            )}
+          </div>
+          <div className="modal-footer pt-2">
+            <Button variant="outline" onClick={() => setIsLibraryOpen(false)}>
+              Hủy
+            </Button>
+            <Button onClick={handleAddFromLibrary} disabled={selectedLibraryIds.length === 0}>
+              Thêm ({selectedLibraryIds.length})
+            </Button>
+          </div>
         </div>
       </Modal>
 
       {/* Modal Thêm thủ công */}
       <Modal isOpen={isManualOpen} onClose={() => setIsManualOpen(false)} title="Thêm hạng mục thủ công">
-        <form onSubmit={handleAddManual}>
-          <div className="form-group">
-            <label className="form-label">Nội dung hạng mục *</label>
-            <textarea
-              className="form-input"
+        <form onSubmit={handleAddManual} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>Nội dung hạng mục <span className="text-destructive">*</span></Label>
+            <Textarea
               rows={3}
               required
               placeholder="VD: Kiểm tra mức dầu nhờn"
               value={manualItemText}
-              onChange={e => setManualItemText(e.target.value)}
+              onChange={(e) => setManualItemText(e.target.value)}
             />
           </div>
-          <div className="modal-footer" style={{ padding: 0, marginTop: '20px' }}>
-            <button type="button" className="btn btn-secondary" onClick={() => setIsManualOpen(false)}>Hủy</button>
-            <button type="submit" className="btn btn-primary">Thêm</button>
+          <div className="modal-footer pt-2">
+            <Button type="button" variant="outline" onClick={() => setIsManualOpen(false)}>
+              Hủy
+            </Button>
+            <Button type="submit">Thêm</Button>
           </div>
         </form>
       </Modal>
-
     </div>
   );
 };

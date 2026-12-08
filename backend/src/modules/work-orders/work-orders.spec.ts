@@ -64,6 +64,7 @@ describe('Work Orders Module', () => {
   describe('1. UNIT TESTS: Work Order State Machine', () => {
     it('should validate status transitions correctly', () => {
       expect(WorkOrderStateMachine.canTransition('PENDING', 'ASSIGNED')).toBe(true);
+      expect(WorkOrderStateMachine.canTransition('PENDING', 'IN_PROGRESS')).toBe(true);
       expect(WorkOrderStateMachine.canTransition('PENDING', 'CANCELLED')).toBe(true);
       expect(WorkOrderStateMachine.canTransition('PENDING', 'COMPLETED')).toBe(false);
       expect(WorkOrderStateMachine.canTransition('IN_PROGRESS', 'COMPLETED')).toBe(true);
@@ -104,6 +105,18 @@ describe('Work Orders Module', () => {
           inventoryItemId: item.id,
           quantity: 3,
           unitPrice: 50,
+        },
+      });
+
+      await prisma.workOrderWorkSession.create({
+        data: {
+          workOrderId: wo.id,
+          userId: 'tech-user-id',
+          sessionIndex: 1,
+          startedAt: new Date(Date.now() - 3600_000),
+          endedAt: new Date(),
+          durationHours: 1,
+          status: 'COMPLETED',
         },
       });
 
@@ -175,6 +188,18 @@ describe('Work Orders Module', () => {
           inventoryItemId: item.id,
           quantity: 2,
           unitPrice: 10,
+        },
+      });
+
+      await prisma.workOrderWorkSession.create({
+        data: {
+          workOrderId: wo.id,
+          userId: 'tech-user-id',
+          sessionIndex: 1,
+          startedAt: new Date(Date.now() - 3600_000),
+          endedAt: new Date(),
+          durationHours: 1,
+          status: 'COMPLETED',
         },
       });
 
@@ -414,6 +439,33 @@ describe('Work Orders Module', () => {
           handlingRoute: 'TECHNICAL_MAINTENANCE_SUPPORT',
           assignedTechnicianId: maintUser!.id,
           version: 1,
+        },
+      });
+
+      // 0. Submit Handover without any completed session or repair log must fail
+      await expect(
+        workOrdersService.submitHandover(
+          wo.id,
+          {
+            expectedVersion: 1,
+            workDone: 'Chưa làm nhưng bấm bàn giao',
+            equipmentStatusAfter: 'Chạy ổn định',
+            testResult: 'OK',
+            conclusion: 'OK',
+          },
+          { id: maintUser!.id, role: 'TECHNICIAN' }
+        )
+      ).rejects.toThrow('Chưa có ghi nhận sửa chữa');
+
+      await prisma.workOrderWorkSession.create({
+        data: {
+          workOrderId: wo.id,
+          userId: maintUser!.id,
+          sessionIndex: 1,
+          startedAt: new Date(Date.now() - 3600_000),
+          endedAt: new Date(),
+          durationHours: 1,
+          status: 'COMPLETED',
         },
       });
 

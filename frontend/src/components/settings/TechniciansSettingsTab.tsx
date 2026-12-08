@@ -1,9 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../../services/api';
-import { Phone, Mail, CheckCircle, Clock, UserCheck, Edit2, AlertCircle, RefreshCw } from 'lucide-react';
+import { Mail, CheckCircle, Clock, UserCheck, Edit2, AlertCircle, RefreshCw } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useToast } from '../common/Toast';
 import { FilterBar, KpiCard, SearchInput } from '../common';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { cn } from '@/lib/utils';
+
+const SELECT_CLASS =
+  'h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 export const TechniciansSettingsTab: React.FC = () => {
   const [technicians, setTechnicians] = useState<any[]>([]);
@@ -85,7 +94,6 @@ export const TechniciansSettingsTab: React.FC = () => {
     }
   };
 
-  // Filter logic
   const filteredTechs = technicians.filter((t) => {
     const matchesSearch =
       t.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -93,7 +101,7 @@ export const TechniciansSettingsTab: React.FC = () => {
       t.email.toLowerCase().includes(search.toLowerCase());
 
     const matchesStatus = statusFilter === 'ALL' || t.status === statusFilter;
-    
+
     let matchesActive = true;
     if (activeFilter === 'ACTIVE') matchesActive = t.isActive === true;
     if (activeFilter === 'INACTIVE') matchesActive = t.isActive === false;
@@ -101,61 +109,70 @@ export const TechniciansSettingsTab: React.FC = () => {
     return matchesSearch && matchesStatus && matchesActive;
   });
 
-  // Calculate KPIs
-  const activeCount = technicians.filter(t => t.isActive).length;
-  const availableCount = technicians.filter(t => t.isActive && t.status === 'AVAILABLE').length;
-  const busyCount = technicians.filter(t => t.isActive && t.status === 'BUSY').length;
+  const activeCount = technicians.filter((t) => t.isActive).length;
+  const availableCount = technicians.filter((t) => t.isActive && t.status === 'AVAILABLE').length;
+  const busyCount = technicians.filter((t) => t.isActive && t.status === 'BUSY').length;
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', gap: '12px' }}>
-        <RefreshCw size={32} className="animate-spin" style={{ color: 'var(--primary)' }} />
-        <p style={{ color: 'var(--text-secondary)' }}>Đang tải danh sách kỹ thuật viên...</p>
+      <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 text-muted-foreground">
+        <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-sm">Đang tải danh sách kỹ thuật viên...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', gap: '16px', padding: '24px', textAlign: 'center' }}>
-        <AlertCircle size={48} style={{ color: 'var(--danger)' }} />
+      <div className="flex min-h-[300px] flex-col items-center justify-center gap-4 p-6 text-center">
+        <AlertCircle className="h-12 w-12 text-destructive" />
         <div>
-          <h3 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px' }}>Lỗi tải dữ liệu</h3>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>{error}</p>
+          <h3 className="mb-1 text-lg font-semibold text-foreground">Lỗi tải dữ liệu</h3>
+          <p className="text-sm text-muted-foreground">{error}</p>
         </div>
-        <button className="btn btn-primary" onClick={loadData}>
-          <RefreshCw size={14} /> Thử lại
-        </button>
+        <Button onClick={loadData} className="gap-1.5">
+          <RefreshCw className="h-4 w-4" /> Thử lại
+        </Button>
       </div>
     );
   }
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 700 }}>Danh sách Kỹ thuật viên</h3>
-          <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '4px' }}>Quản lý đội ngũ, chuyên môn và trạng thái công việc.</p>
+          <h3 className="m-0 text-base font-bold text-foreground">Danh sách Kỹ thuật viên</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Quản lý đội ngũ, chuyên môn và trạng thái công việc.
+          </p>
         </div>
-        <button className="btn btn-secondary" onClick={loadData} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <RefreshCw size={14} /> Làm mới
-        </button>
+        <Button variant="outline" size="sm" onClick={loadData} className="gap-1.5">
+          <RefreshCw className="h-3.5 w-3.5" /> Làm mới
+        </Button>
       </div>
 
       {/* KPI Row */}
-      <div className="kpi-row">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <KpiCard title="Tổng kỹ thuật viên" value={activeCount} icon={UserCheck} variant="primary" />
         <KpiCard title="Sẵn sàng" value={availableCount} icon={CheckCircle} variant="success" />
         <KpiCard title="Đang bận" value={busyCount} icon={Clock} variant="warning" />
       </div>
 
       {/* Filter bar */}
-      <FilterBar className="mb-4" onReset={() => { setSearch(''); setStatusFilter('ALL'); setActiveFilter('ALL'); }}>
-        <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên, email, chuyên môn..." width="100%" />
+      <FilterBar
+        hasActiveFilters={Boolean(search || statusFilter !== 'ALL' || activeFilter !== 'ALL')}
+        onReset={() => {
+          setSearch('');
+          setStatusFilter('ALL');
+          setActiveFilter('ALL');
+        }}
+      >
+        <div className="w-full sm:w-[260px]">
+          <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên, email, chuyên môn..." />
+        </div>
 
         <select
-          className="form-select"
-          style={{ width: '180px' }}
+          className={cn(SELECT_CLASS, 'w-full sm:w-[180px]')}
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
@@ -166,8 +183,7 @@ export const TechniciansSettingsTab: React.FC = () => {
         </select>
 
         <select
-          className="form-select"
-          style={{ width: '180px' }}
+          className={cn(SELECT_CLASS, 'w-full sm:w-[180px]')}
           value={activeFilter}
           onChange={(e) => setActiveFilter(e.target.value)}
         >
@@ -179,65 +195,75 @@ export const TechniciansSettingsTab: React.FC = () => {
 
       {/* Cards Grid */}
       {filteredTechs.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
+        <Card className="p-10 text-center text-sm text-muted-foreground">
           Không tìm thấy kỹ thuật viên nào khớp với điều kiện lọc.
-        </div>
+        </Card>
       ) : (
-        <div className="grid-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filteredTechs.map((t) => {
             const initials = t.name.split(' ').pop()?.substring(0, 2).toUpperCase() || 'KT';
             return (
-              <div key={t.id} className="card" style={{ opacity: t.isActive ? 1 : 0.6 }}>
-                <div className="flex-between mb-4">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{
-                      width: '40px', height: '40px', borderRadius: '50%',
-                      backgroundColor: t.isActive ? 'var(--primary)' : 'var(--text-muted)', color: '#fff',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontWeight: 700, fontSize: '14px'
-                    }}>
+              <Card key={t.id} className={cn('p-4', !t.isActive && 'opacity-60')}>
+                <div className="mb-3.5 flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={cn(
+                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-primary-foreground',
+                        t.isActive ? 'bg-primary' : 'bg-muted-foreground',
+                      )}
+                    >
                       {initials}
                     </div>
                     <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <h4 style={{ fontSize: '15px', fontWeight: 700, margin: 0 }}>{t.name}</h4>
-                        {!t.isActive && <span className="badge badge-secondary" style={{ fontSize: '10px' }}>Ngừng hoạt động</span>}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="m-0 text-[15px] font-bold text-foreground">{t.name}</h4>
+                        {!t.isActive && (
+                          <Badge variant="secondary" className="text-[10px]">
+                            Ngừng hoạt động
+                          </Badge>
+                        )}
                       </div>
-                      <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{t.specialty || 'Chưa cập nhật chuyên môn'}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {t.specialty || 'Chưa cập nhật chuyên môn'}
+                      </div>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-end' }}>
-                    <select
-                      className="form-select"
-                      style={{
-                        padding: '2px 8px', fontSize: '11px', height: 'auto', width: '120px',
-                        borderColor: t.status === 'AVAILABLE' ? 'var(--success)' : t.status === 'BUSY' ? 'var(--warning)' : 'var(--border-color)'
-                      }}
-                      value={t.status}
-                      disabled={!t.isActive}
-                      onChange={(e) => handleStatusChange(t.id, e.target.value, t.version)}
-                    >
-                      <option value="AVAILABLE">Sẵn sàng</option>
-                      <option value="BUSY">Đang bận</option>
-                      <option value="ON_LEAVE">Nghỉ phép</option>
-                    </select>
+
+                  <select
+                    className={cn(
+                      'h-7 w-[118px] rounded-md border bg-background px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50',
+                      t.status === 'AVAILABLE'
+                        ? 'border-emerald-500/60'
+                        : t.status === 'BUSY'
+                        ? 'border-amber-500/60'
+                        : 'border-input',
+                    )}
+                    value={t.status}
+                    disabled={!t.isActive}
+                    onChange={(e) => handleStatusChange(t.id, e.target.value, t.version)}
+                  >
+                    <option value="AVAILABLE">Sẵn sàng</option>
+                    <option value="BUSY">Đang bận</option>
+                    <option value="ON_LEAVE">Nghỉ phép</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1.5">
+                    <Mail className="h-3.5 w-3.5 shrink-0" /> {t.email}
                   </div>
+                  <div>Bộ phận: {t.department || '---'}</div>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Mail size={14} /> {t.email}</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Bộ phận: {t.department || '---'}</div>
-                </div>
-
-                <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Clock size={12} /> {t.activeWorkOrderCount} công việc đang xử lý
+                <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    <Clock className="h-3 w-3" /> {t.activeWorkOrderCount} công việc đang xử lý
                   </span>
-                  <button className="btn btn-secondary btn-sm" style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px' }} onClick={() => handleOpenEdit(t)}>
-                    <Edit2 size={12} /> Sửa hồ sơ
-                  </button>
+                  <Button variant="outline" size="sm" className="h-7 gap-1 px-2.5 text-xs" onClick={() => handleOpenEdit(t)}>
+                    <Edit2 className="h-3 w-3" /> Sửa hồ sơ
+                  </Button>
                 </div>
-              </div>
+              </Card>
             );
           })}
         </div>
@@ -246,37 +272,41 @@ export const TechniciansSettingsTab: React.FC = () => {
       {/* Edit Profile Modal */}
       {editingTech && (
         <Modal isOpen={!!editingTech} onClose={() => setEditingTech(null)} title={`Sửa hồ sơ kỹ thuật: ${editingTech.name}`}>
-          <form onSubmit={handleSaveProfile}>
-            <div className="form-group">
-              <label className="form-label">Chuyên môn kỹ thuật *</label>
-              <input
+          <form onSubmit={handleSaveProfile} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>
+                Chuyên môn kỹ thuật <span className="text-destructive">*</span>
+              </Label>
+              <Input
                 type="text"
-                className="form-input"
                 required
                 placeholder="VD: Cơ khí CNC, Khí nén & Động lực..."
                 value={formData.specialty}
                 onChange={(e) => setFormData({ ...formData, specialty: e.target.value })}
               />
-              <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
+              <p className="text-[11px] text-muted-foreground">
                 Gợi ý: Cơ khí, Tự động hóa, Điện công nghiệp, Khí nén, Hàn laser
               </p>
             </div>
 
-            <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '16px' }}>
+            <div className="flex items-center gap-2">
               <input
                 type="checkbox"
                 id="isActive"
+                className="h-4 w-4 rounded border-input accent-primary"
                 checked={formData.isActive}
                 onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
               />
-              <label htmlFor="isActive" className="form-label" style={{ margin: 0, cursor: 'pointer' }}>
+              <Label htmlFor="isActive" className="cursor-pointer font-normal">
                 Kỹ thuật viên đang hoạt động (Active)
-              </label>
+              </Label>
             </div>
 
-            <div className="modal-footer" style={{ padding: 0, marginTop: '20px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setEditingTech(null)}>Hủy</button>
-              <button type="submit" className="btn btn-primary">Lưu thay đổi</button>
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
+              <Button type="button" variant="outline" onClick={() => setEditingTech(null)}>
+                Hủy
+              </Button>
+              <Button type="submit">Lưu thay đổi</Button>
             </div>
           </form>
         </Modal>

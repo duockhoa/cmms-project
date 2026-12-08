@@ -6,40 +6,41 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { HrmIdentityService } from './hrm-identity.service';
 
-const cookieExtractor = (request: any): string | null => {
+const bearerToken = ExtractJwt.fromAuthHeaderAsBearerToken();
+const accessCookieNames = new Set(['accessToken', 'access_token', 'token', 'jwt']);
+
+const accessTokenFromRequest = (request: any): string | null => {
+  const explicitToken = bearerToken(request);
+  if (explicitToken) return explicitToken;
+
+  const tokens = new Set<string>();
+  const addCookieToken = (name: string, value: unknown) => {
+    if (accessCookieNames.has(name) && typeof value === 'string' && value.length > 20) {
+      tokens.add(value);
+    }
+  };
+
   try {
-    const cookies: Record<string, string> = {};
     for (const part of (request?.headers?.cookie || '').split(';')) {
       const index = part.indexOf('=');
       if (index > 0) {
         const name = part.slice(0, index).trim();
-        const value = decodeURIComponent(part.slice(index + 1).trim());
-        cookies[name] = value;
+        if (accessCookieNames.has(name)) {
+          addCookieToken(name, decodeURIComponent(part.slice(index + 1).trim()));
+        }
       }
     }
     if (request?.cookies && typeof request.cookies === 'object') {
-      Object.assign(cookies, request.cookies);
-    }
-
-    // 1. Ưu tiên cao nhất: accessToken chuẩn của HRM (camelCase)
-    if (cookies.accessToken && typeof cookies.accessToken === 'string' && cookies.accessToken.length > 20) {
-      return cookies.accessToken;
-    }
-    // 2. Fallback sang access_token (snake_case)
-    if (cookies.access_token && typeof cookies.access_token === 'string' && cookies.access_token.length > 20) {
-      return cookies.access_token;
-    }
-    // 3. Fallback sang token hoặc jwt
-    if (cookies.token && typeof cookies.token === 'string' && cookies.token.length > 20) {
-      return cookies.token;
-    }
-    if (cookies.jwt && typeof cookies.jwt === 'string' && cookies.jwt.length > 20) {
-      return cookies.jwt;
+      for (const name of accessCookieNames) addCookieToken(name, request.cookies[name]);
     }
   } catch {
     return null;
   }
-  return null;
+
+  if (tokens.size > 1) return null;
+  const cookieToken = tokens.values().next().value;
+  const queryToken = request?.query?.token || request?.query?.accessToken;
+  return cookieToken || (typeof queryToken === 'string' ? queryToken : null);
 };
 
 @Injectable()
@@ -56,23 +57,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super(
       hrmJwtSecret 
         ? {
-            jwtFromRequest: ExtractJwt.fromExtractors([
-              ExtractJwt.fromAuthHeaderAsBearerToken(),
-              cookieExtractor,
-              (request: any) => request?.query?.token as string,
-              (request: any) => request?.query?.accessToken as string,
-            ]),
+            jwtFromRequest: accessTokenFromRequest,
             ignoreExpiration: false,
             secretOrKey: hrmJwtSecret,
             passReqToCallback: true,
           }
         : {
-            jwtFromRequest: ExtractJwt.fromExtractors([
-              ExtractJwt.fromAuthHeaderAsBearerToken(),
-              cookieExtractor,
-              (request: any) => request?.query?.token as string,
-              (request: any) => request?.query?.accessToken as string,
-            ]),
+            jwtFromRequest: accessTokenFromRequest,
             ignoreExpiration: false,
             audience: configService.get<string>('KEYCLOAK_AUDIENCE'),
             issuer: configService.get<string>('KEYCLOAK_ISSUER'),
@@ -105,7 +96,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     let identity: any;
     let verifiedProfile: any;
     if (this.hrmMode) {
-      const token = ExtractJwt.fromAuthHeaderAsBearerToken()(req) || req?.query?.token || req?.query?.accessToken || cookieExtractor(req);
+      const token = accessTokenFromRequest(req);
       if (!token) throw new UnauthorizedException('Thiếu phiên đăng nhập.');
       // /users/me resolves the HRM primary key; token sub may be an employee code.
       const force = /\/auth\/(me|session)(?:\?|$)/.test(req.originalUrl || req.url || '');

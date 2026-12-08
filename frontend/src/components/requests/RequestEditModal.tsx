@@ -2,6 +2,10 @@ import React, { useMemo } from 'react';
 import { Cpu } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { SearchableSelect } from '../common/SearchableSelect';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 interface RequestEditModalProps {
   isOpen: boolean;
@@ -34,49 +38,45 @@ export const RequestEditModal: React.FC<RequestEditModalProps> = ({
   isSubmittingEdit,
   onSubmit,
 }) => {
-  if (!isOpen || !editingReq) return null;
-
   const equipmentOptions = useMemo(() => {
     return equipmentList.map((eq) => ({
       value: eq.id,
       label: `[${eq.code}] ${eq.name}`,
       subLabel: [eq.location, eq.department].filter(Boolean).join(' • '),
       tag: eq.code,
-      tagColor: '#eff6ff',
       raw: eq,
     }));
   }, [equipmentList]);
 
+  if (!isOpen || !editingReq) return null;
+
   return (
-    <Modal 
-      isOpen={isOpen} 
-      onClose={onClose} 
-      title={`Chỉnh sửa Yêu cầu: ${editingReq?.requestCode || ''}`}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Chỉnh sửa yêu cầu: ${editingReq?.requestCode || ''}`}
     >
-      <form onSubmit={onSubmit}>
-        <div className="form-group">
-          <label className="form-label" style={{ fontWeight: 600 }}>Thiết bị gặp sự cố *</label>
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <Label>Thiết bị gặp sự cố <span className="text-destructive">*</span></Label>
           <SearchableSelect
             options={equipmentOptions}
             value={editFormData.equipmentId}
             onChange={(val) => setEditFormData({ ...editFormData, equipmentId: val, functionalUnitId: '' })}
-            placeholder="🔍 Nhập mã máy (VD: 0094), tên thiết bị hoặc vị trí để lọc..."
-            emptyText="Không tìm thấy thiết bị nào phù hợp với từ khóa"
+            placeholder="Nhập mã máy, tên thiết bị hoặc vị trí..."
+            emptyText="Không tìm thấy thiết bị phù hợp"
             required
           />
         </div>
 
-        {/* Cụm chức năng gặp lỗi */}
-        <div className="form-group">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <label className="form-label" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Cpu size={15} style={{ color: '#2563eb' }} />
-              <span>Cụm chức năng lỗi (Tùy chọn)</span>
-            </label>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label className="flex items-center gap-1.5">
+              <Cpu className="h-3.5 w-3.5 text-primary" />
+              <span>Cụm chức năng lỗi (tùy chọn)</span>
+            </Label>
             {loadingEditUnits && (
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                Đang tải danh sách cụm...
-              </span>
+              <span className="text-[11px] text-muted-foreground">Đang tải danh sách cụm...</span>
             )}
           </div>
           <select
@@ -92,30 +92,24 @@ export const RequestEditModal: React.FC<RequestEditModalProps> = ({
               </option>
             ))}
           </select>
-          {editFormData.functionalUnitId && (
-            <div style={{ fontSize: '11px', color: '#2563eb', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              ✓ Cụm đã chọn: <strong>{editFunctionalUnits.find(u => u.id === editFormData.functionalUnitId)?.name || 'Cụm chức năng'}</strong>
-            </div>
-          )}
         </div>
 
-        <div className="form-group">
-          <label className="form-label">Tên sự cố / Tiêu đề ngắn *</label>
-          <input 
-            type="text" 
-            className="form-input" 
-            required 
-            value={editFormData.title} 
-            onChange={(e) => setEditFormData({ ...editFormData, title: e.target.value })} 
-            placeholder="Băng tải kêu rít, Máy dừng đột ngột..." 
+        <div className="space-y-1.5">
+          <Label>Tiêu đề sự cố <span className="text-destructive">*</span></Label>
+          <Input
+            type="text"
+            required
+            value={editFormData.title}
+            onChange={(e) => setEditFormData({ ...editFormData, title: e.target.value })}
+            placeholder="Băng tải kêu rít, Máy dừng đột ngột..."
           />
         </div>
 
-        <div className="form-group">
-          <label className="form-label">Mức độ ưu tiên</label>
-          <select 
-            className="form-select" 
-            value={editFormData.priority} 
+        <div className="space-y-1.5">
+          <Label>Mức độ ưu tiên</Label>
+          <select
+            className="form-select"
+            value={editFormData.priority}
             onChange={(e) => setEditFormData({ ...editFormData, priority: e.target.value })}
           >
             <option value="URGENT">Khẩn cấp (Dừng sản xuất)</option>
@@ -125,33 +119,23 @@ export const RequestEditModal: React.FC<RequestEditModalProps> = ({
           </select>
         </div>
 
-        <div className="form-group">
-          <label className="form-label">Mô tả chi tiết hiện trạng hư hỏng</label>
-          <textarea 
-            className="form-textarea" 
-            rows={3} 
-            value={editFormData.description} 
-            onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })} 
-            placeholder="Hiện tượng, thời điểm xảy ra..." 
+        <div className="space-y-1.5">
+          <Label>Mô tả chi tiết hiện trạng hư hỏng</Label>
+          <Textarea
+            rows={3}
+            value={editFormData.description}
+            onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })}
+            placeholder="Hiện tượng, thời điểm xảy ra..."
           />
         </div>
 
-        <div className="modal-footer" style={{ padding: 0, marginTop: '20px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-          <button 
-            type="button" 
-            className="btn btn-secondary" 
-            onClick={onClose}
-            disabled={isSubmittingEdit}
-          >
+        <div className="modal-footer pt-4">
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmittingEdit}>
             Hủy
-          </button>
-          <button 
-            type="submit" 
-            className="btn btn-primary" 
-            disabled={isSubmittingEdit}
-          >
+          </Button>
+          <Button type="submit" disabled={isSubmittingEdit}>
             {isSubmittingEdit ? 'Đang lưu...' : 'Lưu thay đổi'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

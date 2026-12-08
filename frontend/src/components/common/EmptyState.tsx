@@ -1,5 +1,7 @@
 import React from 'react';
 import { LucideIcon, Inbox } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export interface EmptyStateAction {
   label: string;
@@ -31,82 +33,43 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   const content = (
     <div
-      className={`empty-state-container ${compact ? 'empty-state-compact' : ''} ${className}`}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: compact ? '20px 16px' : '40px 24px',
-        minHeight: typeof minHeight === 'number' ? `${minHeight}px` : minHeight,
-        textAlign: 'center',
-        color: 'var(--text-muted, #64748b)',
-      }}
+      style={{ minHeight: typeof minHeight === 'number' ? `${minHeight}px` : minHeight }}
+      className={cn(
+        'flex flex-col items-center justify-center text-center text-muted-foreground',
+        compact ? 'px-4 py-5' : 'px-6 py-10',
+        className,
+      )}
     >
       <div
-        className="empty-state-icon-wrapper"
-        style={{
-          width: compact ? '40px' : '56px',
-          height: compact ? '40px' : '56px',
-          borderRadius: '50%',
-          backgroundColor: 'var(--bg-hover, #f1f5f9)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: compact ? '10px' : '16px',
-          color: 'var(--text-muted, #94a3b8)',
-        }}
+        className={cn(
+          'flex items-center justify-center rounded-full bg-muted text-muted-foreground',
+          compact ? 'h-10 w-10 mb-2.5' : 'h-14 w-14 mb-4',
+        )}
       >
-        <Icon size={compact ? 20 : 28} strokeWidth={1.75} />
+        <Icon size={compact ? 20 : 26} strokeWidth={1.75} />
       </div>
 
-      <h4
-        className="empty-state-title"
-        style={{
-          margin: '0 0 6px 0',
-          fontSize: compact ? '0.95rem' : '1.05rem',
-          fontWeight: 600,
-          color: 'var(--text-primary, #1e293b)',
-        }}
-      >
+      <h4 className={cn('font-semibold text-foreground m-0 mb-1', compact ? 'text-sm' : 'text-base')}>
         {title}
       </h4>
 
       {description && (
-        <p
-          className="empty-state-description"
-          style={{
-            margin: '0 0 16px 0',
-            fontSize: compact ? '0.825rem' : '0.875rem',
-            maxWidth: '380px',
-            lineHeight: 1.5,
-          }}
-        >
+        <p className={cn('max-w-sm text-muted-foreground m-0 mb-4 leading-relaxed', compact ? 'text-xs' : 'text-[13px]')}>
           {description}
         </p>
       )}
 
       {action && (
-        <button
+        <Button
           type="button"
           onClick={action.onClick}
-          className={`btn ${
-            action.variant === 'secondary'
-              ? 'btn-secondary'
-              : action.variant === 'outline'
-              ? 'btn-outline'
-              : 'btn-primary'
-          } ${compact ? 'btn-sm' : ''}`}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            marginTop: description ? '0' : '8px',
-          }}
+          variant={action.variant === 'secondary' ? 'secondary' : action.variant === 'outline' ? 'outline' : 'default'}
+          size={compact ? 'sm' : 'default'}
+          className={!description ? 'mt-2' : undefined}
         >
           {action.icon && React.createElement(action.icon, { size: compact ? 14 : 16 })}
           <span>{action.label}</span>
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -114,7 +77,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   if (colSpan !== undefined) {
     return (
       <tr>
-        <td colSpan={colSpan} style={{ padding: 0, border: 'none' }}>
+        <td colSpan={colSpan} className="p-0 border-0">
           {content}
         </td>
       </tr>

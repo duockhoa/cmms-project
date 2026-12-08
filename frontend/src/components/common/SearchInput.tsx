@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export interface SearchInputProps {
   value: string;
@@ -27,12 +29,10 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   const [internalValue, setInternalValue] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Sync internal value if prop value changes externally
   useEffect(() => {
     setInternalValue(value);
   }, [value]);
 
-  // Debounced change if debounceMs > 0
   useEffect(() => {
     if (debounceMs <= 0) return;
     const handler = setTimeout(() => {
@@ -60,68 +60,26 @@ export const SearchInput: React.FC<SearchInputProps> = ({
 
   return (
     <div
-      className={`search-input-wrapper ${className}`.trim()}
-      style={{
-        position: 'relative',
-        display: 'inline-flex',
-        alignItems: 'center',
-        width: width || '280px',
-        minWidth: '220px',
-      }}
+      className={cn('search-input-wrapper relative flex w-full max-w-full min-w-0 items-center', className)}
+      style={width ? { width } : undefined}
     >
-      <Search
-        size={15}
-        style={{
-          position: 'absolute',
-          left: '12px',
-          color: 'var(--text-muted)',
-          pointerEvents: 'none',
-        }}
-      />
-      <input
+      <Search size={15} className="pointer-events-none absolute left-3 text-muted-foreground" />
+      <Input
         ref={inputRef}
         type="text"
-        className="form-input"
         placeholder={placeholder}
         value={internalValue}
         onChange={handleChange}
         autoFocus={autoFocus}
         disabled={disabled}
-        style={{
-          paddingLeft: '34px',
-          paddingRight: internalValue ? '32px' : '12px',
-          width: '100%',
-        }}
+        className={cn('pl-9', internalValue && 'pr-8')}
       />
       {internalValue && !disabled && (
         <button
           type="button"
           onClick={handleClear}
           aria-label="Xóa tìm kiếm"
-          style={{
-            position: 'absolute',
-            right: '8px',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            background: 'none',
-            border: 'none',
-            padding: '4px',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--text-muted)',
-            borderRadius: '50%',
-            transition: 'color 0.15s, background-color 0.15s',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = 'var(--text-primary)';
-            e.currentTarget.style.backgroundColor = 'var(--bg-secondary)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = 'var(--text-muted)';
-            e.currentTarget.style.backgroundColor = 'transparent';
-          }}
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer border-0 bg-transparent flex items-center justify-center"
         >
           <X size={14} />
         </button>

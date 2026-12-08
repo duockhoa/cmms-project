@@ -1,5 +1,8 @@
 import React from 'react';
 import { X, Plus } from 'lucide-react';
+import { Modal } from '../common/Modal';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface EquipmentSpecModalProps {
   show: boolean;
@@ -16,117 +19,65 @@ export const EquipmentSpecModal: React.FC<EquipmentSpecModalProps> = ({
   setTempSpecs,
   onSubmit,
 }) => {
-  if (!show) return null;
-
   return (
-    <div style={{ 
-      position: 'fixed', inset: 0, 
-      backgroundColor: 'rgba(15, 23, 42, 0.4)', 
-      backdropFilter: 'blur(8px)', 
-      display: 'flex', alignItems: 'center', justifyContent: 'center', 
-      zIndex: 1000 
-    }}>
-      <div className="card" style={{ 
-        width: '540px', 
-        padding: '28px', 
-        borderRadius: '16px',
-        border: '1px solid var(--border-color)',
-        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-        display: 'flex', flexDirection: 'column', gap: '20px',
-        backgroundColor: '#ffffff',
-        maxHeight: '80vh',
-        overflowY: 'auto'
-      }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>Thiết lập thông số kỹ thuật</h3>
-          <button 
-            onClick={onClose} 
-            style={{ 
-              background: 'none', border: 'none', cursor: 'pointer',
-              color: 'var(--text-secondary)', padding: '6px', borderRadius: '50%',
-              display: 'flex', alignItems: 'center', justifyContent: 'center'
-            }}
-            onMouseOver={e => e.currentTarget.style.backgroundColor = 'var(--bg-hover)'}
-            onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}
-          >
-            <X size={16} />
-          </button>
+    <Modal isOpen={show} onClose={onClose} title="Thiết lập thông số kỹ thuật" maxWidth="540px">
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div className="space-y-2.5">
+          {tempSpecs.map((spec, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <Input
+                type="text"
+                placeholder="Tên thông số (VD: Điện áp)"
+                value={spec.key}
+                onChange={(e) => {
+                  const updated = [...tempSpecs];
+                  updated[index].key = e.target.value;
+                  setTempSpecs(updated);
+                }}
+                required
+              />
+              <Input
+                type="text"
+                placeholder="Giá trị (VD: 380V)"
+                value={spec.val}
+                onChange={(e) => {
+                  const updated = [...tempSpecs];
+                  updated[index].val = e.target.value;
+                  setTempSpecs(updated);
+                }}
+                required
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 shrink-0 text-destructive hover:text-destructive"
+                onClick={() => setTempSpecs(tempSpecs.filter((_, i) => i !== index))}
+                title="Xóa dòng"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
         </div>
-        <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {tempSpecs.map((spec, index) => (
-              <div key={index} style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                <input 
-                  type="text" 
-                  className="form-control" 
-                  placeholder="Tên thông số (ví dụ: Điện áp)" 
-                  value={spec.key} 
-                  onChange={e => {
-                    const updated = [...tempSpecs];
-                    updated[index].key = e.target.value;
-                    setTempSpecs(updated);
-                  }} 
-                  required 
-                  style={{ flex: 1, borderRadius: '8px', padding: '8px 12px', border: '1px solid var(--border-color)', fontSize: '13px' }}
-                />
-                <input 
-                  type="text" 
-                  className="form-control" 
-                  placeholder="Giá trị (ví dụ: 380V)" 
-                  value={spec.val} 
-                  onChange={e => {
-                    const updated = [...tempSpecs];
-                    updated[index].val = e.target.value;
-                    setTempSpecs(updated);
-                  }} 
-                  required 
-                  style={{ flex: 1, borderRadius: '8px', padding: '8px 12px', border: '1px solid var(--border-color)', fontSize: '13px' }}
-                />
-                <button 
-                  type="button" 
-                  style={{ 
-                    background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626', 
-                    padding: '6px', borderRadius: '4px', display: 'flex', alignItems: 'center' 
-                  }}
-                  onClick={() => {
-                    setTempSpecs(tempSpecs.filter((_, i) => i !== index));
-                  }}
-                  title="Xóa dòng"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            ))}
-          </div>
 
-          <button 
-            type="button" 
-            className="btn btn-secondary btn-sm"
-            style={{ alignSelf: 'flex-start', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}
-            onClick={() => setTempSpecs([...tempSpecs, { key: '', val: '' }])}
-          >
-            <Plus size={14} /> Thêm dòng mới
-          </button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => setTempSpecs([...tempSpecs, { key: '', val: '' }])}
+        >
+          <Plus className="h-3.5 w-3.5" /> Thêm dòng mới
+        </Button>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
-            <button 
-              type="button" 
-              className="btn btn-secondary btn-sm" 
-              onClick={onClose}
-              style={{ borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: 600 }}
-            >
-              Hủy bỏ
-            </button>
-            <button 
-              type="submit" 
-              className="btn btn-primary btn-sm"
-              style={{ borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: 600, backgroundColor: '#2563eb', color: '#ffffff', border: 'none' }}
-            >
-              Lưu tất cả
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="modal-footer pt-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Hủy
+          </Button>
+          <Button type="submit">Lưu tất cả</Button>
+        </div>
+      </form>
+    </Modal>
   );
 };

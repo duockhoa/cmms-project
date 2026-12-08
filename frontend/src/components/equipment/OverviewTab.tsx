@@ -1,5 +1,6 @@
 import React from 'react';
-import { Settings } from 'lucide-react';
+import { Plus, Settings } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface OverviewTabProps {
   parsedSpecs: Record<string, string>;
@@ -8,36 +9,30 @@ interface OverviewTabProps {
 
 export const OverviewTab: React.FC<OverviewTabProps> = ({ parsedSpecs, openSpecsModal }) => {
   return (
-    <div>
-      <div className="responsive-detail-grid" style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '20px', padding: '20px 0' }}>
-        {/* Technical Specifications */}
-        <div className="card" style={{ padding: '20px', backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Settings size={16} color="var(--text-muted)" />
-              <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0 }}>Thông số kỹ thuật</h3>
+    <div className="py-4">
+      <div className="rounded-lg border border-border bg-muted/30 p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Settings className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-semibold text-foreground">Thông số kỹ thuật</h3>
+          </div>
+          <Button variant="outline" size="sm" onClick={openSpecsModal} className="h-7 gap-1 px-2.5 text-xs">
+            <Plus className="h-3.5 w-3.5" /> Thông số
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
+          {Object.entries(parsedSpecs).map(([key, val], idx) => (
+            <div key={idx} className="flex items-center justify-between border-b border-border/60 pb-1.5">
+              <span className="text-muted-foreground">{key}</span>
+              <span className="font-medium text-foreground">{val}</span>
             </div>
-            <button 
-              onClick={openSpecsModal}
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: '12px', padding: '4px 8px' }}
-            >
-              + Thiết lập thông số
-            </button>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px 20px', fontSize: '13px' }}>
-            {Object.entries(parsedSpecs).map(([key, val], idx) => (
-              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '6px' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>{key}</span>
-                <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{val}</span>
-              </div>
-            ))}
-            {Object.keys(parsedSpecs).length === 0 && (
-              <div style={{ gridColumn: '1 / -1', color: 'var(--text-muted)', textAlign: 'center' }}>
-                Chưa cập nhật thông số kỹ thuật nào
-              </div>
-            )}
-          </div>
+          ))}
+          {Object.keys(parsedSpecs).length === 0 && (
+            <div className="col-span-full py-6 text-center text-xs text-muted-foreground">
+              Chưa cập nhật thông số kỹ thuật nào.
+            </div>
+          )}
         </div>
       </div>
     </div>

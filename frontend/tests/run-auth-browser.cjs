@@ -6,11 +6,12 @@ const { spawn } = require('node:child_process');
 
 async function run() {
   const { createServer } = await import('vite');
-  const react = (await import('@vitejs/plugin-react')).default;
+  const frontendRoot = path.resolve(__dirname, '..');
   const backend = path.resolve(__dirname, '../../backend');
   require(path.join(backend, 'node_modules/reflect-metadata'));
   require(path.join(backend, 'node_modules/ts-node')).register({ project: path.join(backend, 'tsconfig.json') });
   const express = require(path.join(backend, 'node_modules/express'));
+  const { Server: SocketServer } = require(path.join(backend, 'node_modules/socket.io'));
   const { BrowserSessionService } = require(path.join(backend, 'src/modules/auth/browser-session.service.ts'));
   const settings = { NODE_ENV: 'test', SESSION_ENCRYPTION_KEY: 'ab'.repeat(32) };
   const sessions = new Map();
@@ -28,6 +29,25 @@ async function run() {
   });
   cookieApp.get('/tests/http-only/probe', async (request, response, next) => {
     try { response.json(await cookieService.inspect(request)); } catch (error) { next(error); }
+  });
+  const notices = [];
+  const realtime = new SocketServer({
+    destroyUpgrade: false,
+    allowRequest(request, callback) {
+      callback(null, new URL(request.url, 'http://127.0.0.1').searchParams.get('transport') === 'polling');
+    },
+  });
+  const notificationRoom = realtime.of('/notifications');
+  cookieApp.get('/fixture-api/api/v1/auth/me', (_request, response) => {
+    response.json({ authenticated: true, user: { id: 'realtime-test-user', role: 'USER' }, permissions: [] });
+  });
+  cookieApp.get('/fixture-api/api/v1/notifications', (_request, response) => { response.json(notices); });
+  cookieApp.post('/tests/notifications/:mode', (request, response) => {
+    const notification = { id: String(notices.length + 1), title: 'Fixture notice', isRead: false, createdAt: new Date().toISOString() };
+    notices.unshift(notification);
+    if (request.params.mode === 'disconnect') notificationRoom.disconnectSockets(true);
+    else notificationRoom.emit('notification', notification);
+    response.sendStatus(204);
   });
   const candidates = [
     process.env.AUTH_TEST_BROWSER,
@@ -47,11 +67,13 @@ async function run() {
   const errors = [];
   try {
     server = await createServer({
-      configFile: false, root: path.resolve(__dirname, '..'), plugins: [react(), {
+      define: { 'import.meta.env.VITE_API_URL': JSON.stringify('/fixture-api') },
+      configFile: path.join(frontendRoot, 'vite.config.ts'), root: frontendRoot, plugins: [{
         name: 'isolated-auth-cookie-test', configureServer(viteServer) { viteServer.middlewares.use(cookieApp); },
       }],
       server: { host: '127.0.0.1', port: 0, open: false, strictPort: false },
     });
+    realtime.attach(server.httpServer);
     await server.listen();
     const address = server.httpServer.address();
     const base = 'http://127.0.0.1:' + address.port;
@@ -95,7 +117,7 @@ async function run() {
       socket.send(JSON.stringify({ id: requestId, method, params, sessionId }));
     });
     const timedOut = new Promise((_, reject) => {
-      timeout = setTimeout(() => reject(new Error('Browser test timed out')), 30000);
+      timeout = setTimeout(() => reject(new Error('Browser test timed out')), 45000);
     });
     const checks = async () => {
       await call('Runtime.enable');
@@ -142,6 +164,20 @@ async function run() {
       const merge = await evaluate('(async () => { for (let attempt = 0; attempt < 200; attempt++) { if (window.userMergeBrowserResult) return await window.userMergeBrowserResult; await new Promise(resolve => setTimeout(resolve, 50)); } return { passed: false, error: "Merge fixture did not load" }; })()');
       console.log(JSON.stringify({ userMerge: merge }, null, 2));
       assert.equal(merge?.passed, true);
+      for (const width of [1280, 390]) {
+        await call('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: width < 768 });
+        await call('Page.navigate', { url: base + '/tests/maintenance-tabs-browser.html?width=' + width });
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const maintenance = await evaluate('(async () => { for (let attempt = 0; attempt < 200; attempt++) { if (window.maintenanceTabsResult) return await window.maintenanceTabsResult; await new Promise(resolve => setTimeout(resolve, 50)); } return { passed: false, error: "Maintenance fixture did not load" }; })()');
+        assert.equal(maintenance?.passed, true, JSON.stringify(maintenance));
+        assert.equal(maintenance.width, width);
+        console.log(JSON.stringify({ maintenance }, null, 2));
+      }
+      await call('Page.navigate', { url: base + '/tests/notifications-browser.html' });
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const notifications = await evaluate('(async () => { for (let attempt = 0; attempt < 300; attempt++) { if (window.notificationsBrowserResult) return await window.notificationsBrowserResult; await new Promise(resolve => setTimeout(resolve, 50)); } return { passed: false, error: "Notifications fixture did not load" }; })()');
+      assert.equal(notifications?.passed, true, JSON.stringify(notifications));
+      console.log(JSON.stringify({ notifications }, null, 2));
       console.log(JSON.stringify({ ...value, browserErrors: errors }, null, 2));
       assert.deepEqual(errors, []);
     };
@@ -156,6 +192,7 @@ async function run() {
         setTimeout(resolve, 2000).unref();
       });
     }
+    realtime.engine?.close();
     await server?.close();
     const resolvedProfile = path.resolve(profile);
     if (path.dirname(resolvedProfile) !== path.resolve(os.tmpdir()) || !path.basename(resolvedProfile).startsWith('cmms-auth-browser-')) throw new Error('Unexpected browser profile cleanup path');

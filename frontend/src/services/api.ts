@@ -599,6 +599,9 @@ export const api = {
     catalogCache.invalidate('inventory');
     return res;
   },
+  getAllInventoryTransactions: (query?: Record<string, any>) => {
+    return request(`/inventory/transactions${toQueryString(query)}`);
+  },
   getInventoryTransactions: (itemId: string, query?: any) => {
     const q = new URLSearchParams(query as any).toString();
     return request(`/inventory/${itemId}/transactions${q ? `?${q}` : ''}`);

@@ -1,6 +1,19 @@
 import React from 'react';
 import type { EquipmentParameterAssignmentModel } from '../../../hooks/useEquipmentParameterAssignment';
 import { CheckCheck, RefreshCw, Search, XSquare } from 'lucide-react';
+import { Button } from '../../ui/button';
+import { Input } from '../../ui/input';
+import { Badge } from '../../ui/badge';
+import { Card } from '../../ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../../ui/table';
+import { cn } from '@/lib/utils';
 
 interface TechnicalSpecsMatrixProps {
   model: EquipmentParameterAssignmentModel;
@@ -13,215 +26,147 @@ export const TechnicalSpecsMatrix: React.FC<TechnicalSpecsMatrixProps> = ({ mode
     setTechFilterStatus, setTechSearch, techFilterStatus, techSearch, techSpecRows,
   } = model;
 
+  if (activeSubTab !== 'TECHNICAL_SPECS') return null;
+
   return (
-    <>
-{activeSubTab === 'TECHNICAL_SPECS' && (
-  <div>
-    {/* Toolbar inside Tab 1 */}
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: '12px',
-        flexWrap: 'wrap',
-        gap: '10px',
-      }}
-    >
-      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', width: '260px' }}>
-          <input
-            type="text"
-            className="form-input"
-            placeholder="Tìm thông số KT..."
-            value={techSearch}
-            onChange={(e) => setTechSearch(e.target.value)}
-            style={{ paddingLeft: '32px', height: '34px', fontSize: '12.5px' }}
-          />
-          <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-        </div>
+    <div className="space-y-3">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-[250px]">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Tìm thông số KT..."
+              value={techSearch}
+              onChange={(e) => setTechSearch(e.target.value)}
+              className="h-8 pl-8 text-xs"
+            />
+          </div>
 
-        {/* Quick Filters */}
-        <div style={{ display: 'flex', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-color, #e2e8f0)' }}>
-          <button
-            type="button"
-            onClick={() => setTechFilterStatus('ALL')}
-            style={{
-              padding: '6px 12px',
-              border: 'none',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backgroundColor: techFilterStatus === 'ALL' ? 'var(--accent-blue, #2563eb)' : '#ffffff',
-              color: techFilterStatus === 'ALL' ? '#ffffff' : 'var(--text-primary)',
-            }}
-          >
-            Tất cả ({techSpecRows.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTechFilterStatus('SELECTED')}
-            style={{
-              padding: '6px 12px',
-              border: 'none',
-              borderLeft: '1px solid var(--border-color, #e2e8f0)',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backgroundColor: techFilterStatus === 'SELECTED' ? 'var(--accent-blue, #2563eb)' : '#ffffff',
-              color: techFilterStatus === 'SELECTED' ? '#ffffff' : 'var(--text-primary)',
-            }}
-          >
-            Đã chọn ({selectedTechCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTechFilterStatus('UNSELECTED')}
-            style={{
-              padding: '6px 12px',
-              border: 'none',
-              borderLeft: '1px solid var(--border-color, #e2e8f0)',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backgroundColor: techFilterStatus === 'UNSELECTED' ? 'var(--accent-blue, #2563eb)' : '#ffffff',
-              color: techFilterStatus === 'UNSELECTED' ? '#ffffff' : 'var(--text-primary)',
-            }}
-          >
-            Chưa chọn ({techSpecRows.length - selectedTechCount})
-          </button>
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', gap: '6px' }}>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => handleSelectAllTech(true)}
-          style={{ fontSize: '12px' }}
-        >
-          <CheckCheck size={13} /> Chọn tất cả
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => handleSelectAllTech(false)}
-          style={{ fontSize: '12px' }}
-        >
-          <XSquare size={13} /> Bỏ chọn tất cả
-        </button>
-      </div>
-    </div>
-
-    {/* Direct Table */}
-    {dataLoading ? (
-      <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
-        <RefreshCw size={22} className="animate-spin" style={{ margin: '0 auto 8px auto' }} />
-        Đang tải danh mục thông số kỹ thuật...
-      </div>
-    ) : (
-      <div style={{ border: '1px solid var(--border-color, #e2e8f0)', borderRadius: '8px', overflow: 'hidden', backgroundColor: '#ffffff' }}>
-        <table className="custom-table" style={{ margin: 0, width: '100%' }}>
-          <thead>
-            <tr>
-              <th style={{ width: '50px', textAlign: 'center' }}>Áp dụng</th>
-              <th style={{ minWidth: '180px' }}>Tên thông số kỹ thuật (NSX)</th>
-              <th style={{ minWidth: '180px' }}>Giá trị danh định (Catalogue NSX)</th>
-              <th style={{ width: '90px', textAlign: 'center' }}>Đơn vị</th>
-              <th style={{ width: '120px', textAlign: 'center' }}>Phân nhóm</th>
-              <th>Ghi chú</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredTechRows.map(({ row, fullIdx }) => (
-              <tr
-                key={row.standardId}
-                style={{
-                  backgroundColor: row.isSelected ? 'rgba(37, 99, 235, 0.03)' : 'transparent',
-                  opacity: row.isSelected ? 1 : 0.65,
-                  transition: 'all 0.15s ease',
-                }}
+          <div className="inline-flex overflow-hidden rounded-md border border-border bg-card">
+            {([
+              { id: 'ALL', label: `Tất cả (${techSpecRows.length})` },
+              { id: 'SELECTED', label: `Đã chọn (${selectedTechCount})` },
+              { id: 'UNSELECTED', label: `Chưa chọn (${techSpecRows.length - selectedTechCount})` },
+            ] as const).map((tab, idx) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setTechFilterStatus(tab.id)}
+                className={cn(
+                  'px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                  idx > 0 && 'border-l border-border',
+                  techFilterStatus === tab.id
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-card text-foreground hover:bg-muted',
+                )}
               >
-                <td style={{ textAlign: 'center' }}>
-                  <input
-                    type="checkbox"
-                    checked={row.isSelected}
-                    onChange={() => handleToggleTechSpec(fullIdx)}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                  />
-                </td>
-                <td>
-                  <div
-                    onClick={() => handleToggleTechSpec(fullIdx)}
-                    style={{
-                      fontWeight: row.isSelected ? 700 : 500,
-                      color: row.isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
-                      cursor: 'pointer',
-                      fontSize: '13px',
-                    }}
-                  >
-                    {row.name}
-                  </div>
-                  {row.description && (
-                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      {row.description}
-                    </div>
-                  )}
-                </td>
-                <td>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder={row.isSelected ? 'Nhập giá trị theo máy...' : 'Tích để nhập'}
-                    disabled={!row.isSelected}
-                    value={row.value}
-                    onChange={(e) => handleTechSpecValueChange(fullIdx, 'value', e.target.value)}
-                    style={{
-                      height: '32px',
-                      fontSize: '13px',
-                      fontWeight: row.isSelected ? 600 : 400,
-                      backgroundColor: row.isSelected ? '#ffffff' : '#f8fafc',
-                    }}
-                  />
-                </td>
-                <td style={{ textAlign: 'center' }}>
-                  {row.unit ? (
-                    <span style={{ padding: '2px 6px', borderRadius: '4px', backgroundColor: '#f1f5f9', fontSize: '11.5px', fontWeight: 600 }}>
-                      {row.unit}
-                    </span>
-                  ) : '—'}
-                </td>
-                <td style={{ textAlign: 'center' }}>
-                  {row.category ? (
-                    <span style={{ padding: '2px 6px', borderRadius: '4px', backgroundColor: 'rgba(37, 99, 235, 0.08)', color: '#2563eb', fontSize: '11px', fontWeight: 600 }}>
-                      {row.category}
-                    </span>
-                  ) : '—'}
-                </td>
-                <td>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="Ghi chú..."
-                    disabled={!row.isSelected}
-                    value={row.notes}
-                    onChange={(e) => handleTechSpecValueChange(fullIdx, 'notes', e.target.value)}
-                    style={{
-                      height: '32px',
-                      fontSize: '12px',
-                      backgroundColor: row.isSelected ? '#ffffff' : '#f8fafc',
-                    }}
-                  />
-                </td>
-              </tr>
+                {tab.label}
+              </button>
             ))}
-          </tbody>
-        </table>
-      </div>
-    )}
-  </div>
-)}
+          </div>
+        </div>
 
-    </>
+        <div className="flex items-center gap-1.5">
+          <Button type="button" variant="outline" size="sm" onClick={() => handleSelectAllTech(true)} className="h-8 gap-1 text-xs">
+            <CheckCheck className="h-3.5 w-3.5" /> Chọn tất cả
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => handleSelectAllTech(false)} className="h-8 gap-1 text-xs">
+            <XSquare className="h-3.5 w-3.5" /> Bỏ chọn
+          </Button>
+        </div>
+      </div>
+
+      {/* Direct Table */}
+      {dataLoading ? (
+        <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
+          <RefreshCw className="mb-2 h-5 w-5 animate-spin text-primary" />
+          <span className="text-xs">Đang tải danh mục thông số kỹ thuật...</span>
+        </div>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="w-14 text-center">Áp dụng</TableHead>
+                  <TableHead className="min-w-[180px]">Tên thông số kỹ thuật (NSX)</TableHead>
+                  <TableHead className="min-w-[180px]">Giá trị danh định (Catalogue NSX)</TableHead>
+                  <TableHead className="w-24 text-center">Đơn vị</TableHead>
+                  <TableHead className="w-[120px] text-center">Phân nhóm</TableHead>
+                  <TableHead>Ghi chú</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredTechRows.map(({ row, fullIdx }) => (
+                  <TableRow
+                    key={row.standardId}
+                    className={cn(row.isSelected ? 'bg-primary/5' : 'opacity-65')}
+                  >
+                    <TableCell className="text-center">
+                      <input
+                        type="checkbox"
+                        checked={row.isSelected}
+                        onChange={() => handleToggleTechSpec(fullIdx)}
+                        className="h-4 w-4 cursor-pointer accent-primary"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div
+                        onClick={() => handleToggleTechSpec(fullIdx)}
+                        className={cn(
+                          'cursor-pointer text-[13px]',
+                          row.isSelected ? 'font-bold text-foreground' : 'font-medium text-muted-foreground',
+                        )}
+                      >
+                        {row.name}
+                      </div>
+                      {row.description && (
+                        <div className="mt-0.5 text-[11.5px] text-muted-foreground">{row.description}</div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="text"
+                        placeholder={row.isSelected ? 'Nhập giá trị theo máy...' : 'Tích để nhập'}
+                        disabled={!row.isSelected}
+                        value={row.value}
+                        onChange={(e) => handleTechSpecValueChange(fullIdx, 'value', e.target.value)}
+                        className={cn('h-8 text-[13px]', row.isSelected && 'font-semibold')}
+                      />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {row.unit ? (
+                        <Badge variant="secondary" className="text-[11px] font-semibold">
+                          {row.unit}
+                        </Badge>
+                      ) : '—'}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {row.category ? (
+                        <Badge variant="outline" className="border-primary/30 bg-primary/10 text-[11px] font-semibold text-primary">
+                          {row.category}
+                        </Badge>
+                      ) : '—'}
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="text"
+                        placeholder="Ghi chú..."
+                        disabled={!row.isSelected}
+                        value={row.notes}
+                        onChange={(e) => handleTechSpecValueChange(fullIdx, 'notes', e.target.value)}
+                        className="h-8 text-xs"
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      )}
+    </div>
   );
 };

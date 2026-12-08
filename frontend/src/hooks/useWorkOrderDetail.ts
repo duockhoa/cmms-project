@@ -394,6 +394,17 @@ export const useWorkOrderDetail = ({
       toast.error('Chưa kết thúc phiên', 'Vui lòng bấm "Kết thúc phiên" để chốt giờ làm trước khi gửi bàn giao.');
       return;
     }
+    const hasCompletedSession = sessionList.some(
+      (s: any) => s.status === 'COMPLETED' || s.status === 'AUTO_CLOSED'
+    );
+    const hasManualRepairLog = logs.some((l: any) => l.actionType === 'LOG');
+    if (!hasCompletedSession && !hasManualRepairLog) {
+      toast.error(
+        'Chưa có ghi nhận sửa chữa',
+        'Vui lòng bấm "Bắt đầu" và "Chốt phiên" làm việc (hoặc thêm nhật ký sửa chữa) trước khi bàn giao.'
+      );
+      return;
+    }
     if (!completeWorkDone.trim()) {
       toast.error('Yêu cầu dữ liệu', 'Vui lòng nhập nội dung công việc đã thực hiện.');
       return;

@@ -2,6 +2,9 @@ import React from 'react';
 import { Search, X } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { OeeShiftInputForm } from './OeeShiftInputForm';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Badge } from '../ui/badge';
 
 interface OeeRecordModalProps {
   isOpen: boolean;
@@ -32,24 +35,13 @@ export const OeeRecordModal: React.FC<OeeRecordModalProps> = ({
 }) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Ghi nhận OEE theo ca" maxWidth="860px">
-      <div ref={searchContainerRef} style={{ marginBottom: '16px', position: 'relative' }}>
-        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
-          Chọn thiết bị ghi nhận OEE *
-        </label>
+      <div ref={searchContainerRef} className="relative mb-4 space-y-1.5">
+        <Label className="text-xs font-semibold">Chọn thiết bị ghi nhận OEE *</Label>
 
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-          <Search
-            size={15}
-            style={{
-              position: 'absolute',
-              left: '12px',
-              color: 'var(--text-secondary)',
-              pointerEvents: 'none',
-            }}
-          />
-          <input
+        <div className="relative flex items-center">
+          <Search size={15} className="pointer-events-none absolute left-3 text-muted-foreground" />
+          <Input
             type="text"
-            className="form-input"
             placeholder="Tìm theo mã máy (VD: TBSX 607), tên thiết bị hoặc phân xưởng..."
             value={equipmentSearchQuery}
             onChange={(e) => {
@@ -57,12 +49,7 @@ export const OeeRecordModal: React.FC<OeeRecordModalProps> = ({
               setIsEquipmentDropdownOpen(true);
             }}
             onFocus={() => setIsEquipmentDropdownOpen(true)}
-            style={{
-              width: '100%',
-              paddingLeft: '34px',
-              paddingRight: equipmentSearchQuery ? '32px' : '12px',
-              fontWeight: selectedEquipmentForOee ? 600 : 400,
-            }}
+            className={`pl-9 ${equipmentSearchQuery ? 'pr-8' : ''} ${selectedEquipmentForOee ? 'font-semibold' : ''}`}
           />
           {equipmentSearchQuery && (
             <button
@@ -73,17 +60,7 @@ export const OeeRecordModal: React.FC<OeeRecordModalProps> = ({
                 setSelectedEquipmentForOee(null);
                 setIsEquipmentDropdownOpen(true);
               }}
-              style={{
-                position: 'absolute',
-                right: '10px',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--text-muted)',
-                display: 'flex',
-                alignItems: 'center',
-                padding: 0,
-              }}
+              className="absolute right-2.5 flex cursor-pointer items-center border-0 bg-transparent p-0 text-muted-foreground hover:text-foreground"
               title="Xóa để tìm máy khác"
             >
               <X size={15} />
@@ -92,25 +69,10 @@ export const OeeRecordModal: React.FC<OeeRecordModalProps> = ({
         </div>
 
         {isEquipmentDropdownOpen && (
-          <div
-            style={{
-              position: 'absolute',
-              top: '100%',
-              left: 0,
-              right: 0,
-              zIndex: 1200,
-              marginTop: '4px',
-              maxHeight: '260px',
-              overflowY: 'auto',
-              backgroundColor: 'var(--bg-card)',
-              border: '1px solid var(--border-light)',
-              borderRadius: '8px',
-              boxShadow: 'var(--shadow-lg)',
-            }}
-          >
+          <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[260px] overflow-y-auto rounded-lg border border-border bg-card shadow-lg">
             {filteredModalEquipments.length === 0 ? (
-              <div style={{ padding: '12px 14px', fontSize: '12.5px', color: 'var(--text-secondary)', textAlign: 'center' }}>
-                Không tìm thấy thiết bị phù hợp với "{equipmentSearchQuery}"
+              <div className="p-3.5 text-center text-xs text-muted-foreground">
+                Không tìm thấy thiết bị phù hợp với &quot;{equipmentSearchQuery}&quot;
               </div>
             ) : (
               filteredModalEquipments.map((eq) => {
@@ -123,48 +85,30 @@ export const OeeRecordModal: React.FC<OeeRecordModalProps> = ({
                       setEquipmentSearchQuery(`${eq.code} — ${eq.name}`);
                       setIsEquipmentDropdownOpen(false);
                     }}
-                    className="action-menu-item"
-                    style={{
-                      justifyContent: 'space-between',
-                      backgroundColor: isSelected ? 'var(--info-bg)' : undefined,
-                      borderBottom: '1px solid var(--border-color)',
-                    }}
+                    className={`flex cursor-pointer items-center justify-between border-b border-border px-3 py-2.5 text-xs transition-colors last:border-b-0 hover:bg-muted/50 ${
+                      isSelected ? 'bg-primary/10' : ''
+                    }`}
                   >
                     <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--accent-blue)' }}>
-                          {eq.code}
-                        </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-bold text-primary">{eq.code}</span>
                         {eq.oldCode && (
-                          <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                            ({eq.oldCode})
-                          </span>
+                          <span className="text-[11.5px] text-muted-foreground">({eq.oldCode})</span>
                         )}
-                        <span style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--text-primary)' }}>
-                          {eq.name}
-                        </span>
+                        <span className="font-semibold text-foreground">{eq.name}</span>
                         {eq.isCritical && (
-                          <span
-                            style={{
-                              fontSize: '10px',
-                              fontWeight: 700,
-                              padding: '1px 6px',
-                              borderRadius: '999px',
-                              backgroundColor: 'var(--warning-bg)',
-                              color: 'var(--warning)',
-                            }}
-                          >
+                          <Badge variant="outline" className="border-amber-300 bg-amber-500/10 px-1.5 py-0 text-[10px] font-bold text-amber-700 dark:border-amber-800 dark:text-amber-400">
                             ★ Trọng yếu
-                          </span>
+                          </Badge>
                         )}
                       </div>
-                      <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                      <div className="mt-0.5 text-[11px] text-muted-foreground">
                         {eq.department ? `Bộ phận: ${eq.department}` : ''}
                         {eq.location ? ` • Khu vực: ${eq.location}` : ''}
                       </div>
                     </div>
                     {isSelected && (
-                      <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--accent-blue)' }}>Đang chọn</span>
+                      <span className="text-[11.5px] font-bold text-primary">Đang chọn</span>
                     )}
                   </div>
                 );
@@ -182,17 +126,7 @@ export const OeeRecordModal: React.FC<OeeRecordModalProps> = ({
           onCancel={onClose}
         />
       ) : (
-        <div
-          style={{
-            padding: '36px 20px',
-            textAlign: 'center',
-            backgroundColor: 'var(--bg-primary)',
-            borderRadius: '8px',
-            border: '1px dashed var(--border-light)',
-            color: 'var(--text-secondary)',
-            fontSize: '13px',
-          }}
-        >
+        <div className="rounded-lg border border-dashed border-border bg-muted/30 px-5 py-9 text-center text-xs text-muted-foreground">
           Vui lòng tìm kiếm và chọn thiết bị ở ô trên để nhập dữ liệu OEE.
         </div>
       )}

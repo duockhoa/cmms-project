@@ -4,10 +4,18 @@ import { Settings, Save, RefreshCw, AlertCircle, CheckCircle2, Zap, Mail, Send, 
 import { formatVN } from '../../utils/formatters';
 import { useToast } from '../common/Toast';
 import type { SettingsTabId } from '../../pages/SettingsPage';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
 
 interface SystemSettingsTabProps {
   onNavigateTab?: (tab: SettingsTabId) => void;
 }
+
+const selectClassName =
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
 
 export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigateTab }) => {
   const [loading, setLoading] = useState(true);
@@ -121,14 +129,12 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
     e.preventDefault();
     setSaving(true);
     try {
-      // 1. Save system setting key-values
       await Promise.all(
         Object.entries(settings).map(([key, value]) =>
           api.updateSystemSetting({ key, value: String(value) })
         )
       );
 
-      // 2. Save supply meter baselines & currents for current period if changed
       const itemsToSave = supplyMeters
         .filter((m) => {
           const valStr = meterBaselines[m.pointId];
@@ -164,109 +170,89 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
   };
 
   return (
-    <div>
+    <div className="space-y-5">
       {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '20px',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Settings size={20} style={{ color: 'var(--accent-blue, #2563eb)' }} />
+          <h3 className="m-0 flex items-center gap-2 text-base font-bold text-foreground">
+            <Settings size={20} className="text-primary" />
             Cấu hình tham số vận hành hệ thống
           </h3>
-          <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '4px', margin: 0 }}>
+          <p className="mb-0 mt-1 text-xs text-muted-foreground">
             Điều chỉnh các thông số cảnh báo hạn bảo trì định kỳ và thông tin định danh toàn hệ thống.
           </p>
         </div>
 
-        <button
-          className="btn btn-secondary"
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
           onClick={loadSettings}
           disabled={loading || saving}
-          style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
+          className="gap-1.5"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Tải lại
-        </button>
+        </Button>
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-secondary)' }}>
-          <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px auto' }} />
-          <div style={{ fontSize: '13.5px' }}>Đang tải cấu hình hệ thống...</div>
+        <div className="py-12 text-center text-muted-foreground">
+          <RefreshCw size={24} className="mx-auto mb-3 animate-spin" />
+          <div className="text-sm">Đang tải cấu hình hệ thống...</div>
         </div>
       ) : (
         <form onSubmit={handleSave}>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '20px',
-              backgroundColor: 'var(--bg-secondary, #ffffff)',
-              border: '1px solid var(--border-color, #e2e8f0)',
-              borderRadius: '8px',
-              padding: '24px',
-            }}
-          >
+          <Card className="space-y-5 p-6">
             {/* Warning Lead Days */}
-            <div className="form-group" style={{ margin: 0 }}>
-              <label className="form-label" style={{ fontWeight: 700 }}>
+            <div className="space-y-1.5">
+              <Label className="font-bold">
                 Số ngày cảnh báo trước hạn bảo trì định kỳ (Warning Lead Days)
-              </label>
-              <div style={{ maxWidth: '320px' }}>
-                <input
+              </Label>
+              <div className="max-w-xs">
+                <Input
                   type="number"
                   min="0"
                   max="365"
-                  className="form-input"
                   value={settings['WARNING_LEAD_DAYS'] || '7'}
                   onChange={(e) => setSettings({ ...settings, WARNING_LEAD_DAYS: e.target.value })}
                   required
                 />
               </div>
-              <small style={{ color: 'var(--text-secondary)', fontSize: '12px', marginTop: '6px', display: 'block' }}>
+              <p className="m-0 text-xs text-muted-foreground">
                 Số ngày cảnh báo trước hạn bảo trì định kỳ.
-              </small>
+              </p>
             </div>
 
-            <div style={{ height: '1px', backgroundColor: 'var(--border-color, #e2e8f0)' }} />
+            <div className="h-px bg-border" />
 
             {/* Company Name */}
-            <div className="form-group" style={{ margin: 0 }}>
-              <label className="form-label" style={{ fontWeight: 700 }}>
+            <div className="space-y-1.5">
+              <Label className="font-bold">
                 Tên doanh nghiệp / Đơn vị quản lý
-              </label>
-              <div style={{ maxWidth: '480px' }}>
-                <input
+              </Label>
+              <div className="max-w-lg">
+                <Input
                   type="text"
-                  className="form-input"
                   value={settings['COMPANY_NAME'] || 'CÔNG TY CỔ PHẦN DƯỢC KHOA (DKPHARMA)'}
                   onChange={(e) => setSettings({ ...settings, COMPANY_NAME: e.target.value })}
                   required
                 />
               </div>
-              <small style={{ color: 'var(--text-secondary)', fontSize: '12px', marginTop: '6px', display: 'block' }}>
+              <p className="m-0 text-xs text-muted-foreground">
                 Tên công ty xuất hiện trên tiêu đề phiếu bảo trì, báo cáo xuất PDF và biên bản nghiệm thu.
-              </small>
+              </p>
             </div>
 
-            <div style={{ height: '1px', backgroundColor: 'var(--border-color, #e2e8f0)' }} />
+            <div className="h-px bg-border" />
 
             {/* System Abbreviation */}
-            <div className="form-group" style={{ margin: 0 }}>
-              <label className="form-label" style={{ fontWeight: 700 }}>
+            <div className="space-y-1.5">
+              <Label className="font-bold">
                 Tên viết tắt hệ thống (System Abbreviation)
-              </label>
-              <div style={{ maxWidth: '320px' }}>
-                <input
+              </Label>
+              <div className="max-w-xs">
+                <Input
                   type="text"
-                  className="form-input"
                   value={settings['SYSTEM_ABBREVIATION'] || 'DK.QLTB'}
                   onChange={(e) => setSettings({ ...settings, SYSTEM_ABBREVIATION: e.target.value })}
                   required
@@ -274,40 +260,41 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
               </div>
             </div>
 
-            <div style={{ height: '1px', backgroundColor: 'var(--border-color, #e2e8f0)' }} />
+            <div className="h-px bg-border" />
 
             {/* Auto Assign Work Order */}
-            <div className="form-group" style={{ margin: 0 }}>
-              <label className="form-label" style={{ fontWeight: 700 }}>
+            <div className="space-y-1.5">
+              <Label className="font-bold">
                 Tự động gán KTV phụ trách phân xưởng khi sinh Work Order
-              </label>
-              <select
-                className="form-input"
-                style={{ maxWidth: '320px' }}
-                value={settings['wo.autoAssign'] || 'false'}
-                onChange={(e) => setSettings({ ...settings, 'wo.autoAssign': e.target.value })}
-              >
-                <option value="true">Bật - Tự động gán KTV phụ trách xưởng</option>
-                <option value="false">Tắt - Phân công thủ công khi duyệt</option>
-              </select>
+              </Label>
+              <div className="max-w-xs">
+                <select
+                  className={selectClassName}
+                  value={settings['wo.autoAssign'] || 'false'}
+                  onChange={(e) => setSettings({ ...settings, 'wo.autoAssign': e.target.value })}
+                >
+                  <option value="true">Bật - Tự động gán KTV phụ trách xưởng</option>
+                  <option value="false">Tắt - Phân công thủ công khi duyệt</option>
+                </select>
+              </div>
             </div>
 
-            <div style={{ height: '1px', backgroundColor: 'var(--border-color, #e2e8f0)' }} />
+            <div className="h-px bg-border" />
 
             {/* RBAC Default Fallback Policy */}
-            <div style={{ margin: 0 }}>
-              <label className="form-label" style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px', color: '#0f172a' }}>
-                <Shield size={16} color="#2563eb" />
+            <div className="space-y-3">
+              <Label className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+                <Shield size={16} className="text-primary" />
                 Phân quyền mặc định cho tài khoản chưa gán Nhóm quyền (RBAC Fallback)
-              </label>
+              </Label>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-                <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">
                     Nhóm quyền mặc định (áp dụng khi user chưa được gán Nhóm quyền)
-                  </label>
+                  </Label>
                   <select
-                    className="form-input"
+                    className={selectClassName}
                     value={settings['DEFAULT_UNASSIGNED_ROLE_ID'] || ''}
                     onChange={(e) => setSettings({ ...settings, DEFAULT_UNASSIGNED_ROLE_ID: e.target.value })}
                   >
@@ -318,26 +305,26 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
                       </option>
                     ))}
                   </select>
-                  <small style={{ color: 'var(--text-secondary)', fontSize: '11.5px', marginTop: '5px', display: 'block' }}>
+                  <p className="m-0 text-[11.5px] leading-relaxed text-muted-foreground">
                     Nếu chọn, mọi tài khoản mới đồng bộ từ HRM chưa gán nhóm sẽ tự hưởng đúng bộ quyền &amp; phạm vi dữ liệu của Nhóm quyền này (không dùng mảng quyền cứng trong code).
-                  </small>
+                  </p>
                 </div>
 
-                <div>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">
                     Chế độ fallback theo vai trò cũ (MANAGER / TECHNICIAN)
-                  </label>
+                  </Label>
                   <select
-                    className="form-input"
+                    className={selectClassName}
                     value={settings['LEGACY_ROLE_FALLBACK_ENABLED'] || 'true'}
                     onChange={(e) => setSettings({ ...settings, LEGACY_ROLE_FALLBACK_ENABLED: e.target.value })}
                   >
                     <option value="true">Bật - Tương thích ngược khi chưa chọn nhóm mặc định</option>
                     <option value="false">Tắt - Bắt buộc gán Nhóm quyền RBAC (không cấp quyền ngầm)</option>
                   </select>
-                  <small style={{ color: 'var(--text-secondary)', fontSize: '11.5px', marginTop: '5px', display: 'block' }}>
+                  <p className="m-0 text-[11.5px] leading-relaxed text-muted-foreground">
                     Khi đã gán đầy đủ Nhóm quyền cho nhân sự, nên chuyển sang <strong>Tắt</strong> để toàn bộ hệ thống chạy 100% theo RBAC cấu hình động.
-                  </small>
+                  </p>
                 </div>
               </div>
             </div>
@@ -345,86 +332,93 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
             {/* KHỞI TẠO CHỈ SỐ ĐẦU KỲ TỔNG CẤP ĐIỆN & NƯỚC */}
             {supplyMeters.length > 0 && (
               <>
-                <div style={{ height: '1px', backgroundColor: 'var(--border-color, #e2e8f0)' }} />
+                <div className="h-px bg-border" />
 
-                <div style={{ margin: 0 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <label className="form-label" style={{ fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13.5px', color: '#0f172a' }}>
-                      <Zap size={16} color="#d97706" />
-                      Chỉ số đầu kỳ Tổng cấp Điện & Nước (Triển khai nhà máy)
-                    </label>
+                <div className="space-y-3">
+                  <div>
+                    <Label className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+                      <Zap size={16} className="text-amber-600 dark:text-amber-400" />
+                      Chỉ số đầu kỳ Tổng cấp Điện &amp; Nước (Triển khai nhà máy)
+                    </Label>
+                    <p className="mb-0 mt-1 text-xs leading-relaxed text-muted-foreground">
+                      Xác lập mốc số ban đầu (mặt số thực tế trên đồng hồ tổng) khi đưa phần mềm vào vận hành, giúp nhân viên không bị chặn lỗi <em>&quot;Số sau nhỏ hơn số trước&quot;</em> khi ghi số ca đầu tiên.
+                    </p>
                   </div>
-                  <small style={{ color: 'var(--text-secondary)', fontSize: '12px', marginBottom: '14px', display: 'block', lineHeight: 1.5 }}>
-                    Xác lập mốc số ban đầu (mặt số thực tế trên đồng hồ tổng) khi đưa phần mềm vào vận hành, giúp nhân viên không bị chặn lỗi <em>"Số sau nhỏ hơn số trước"</em> khi ghi số ca đầu tiên.
-                  </small>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {supplyMeters.map((m) => {
                       const isElec = m.type === 'ELECTRICITY';
                       return (
                         <div
                           key={m.pointId}
-                          style={{
-                            padding: '14px 16px',
-                            borderRadius: '8px',
-                            backgroundColor: '#f8fafc',
-                            border: `1px solid ${isElec ? '#fde68a' : '#bfdbfe'}`,
-                            borderLeft: `4px solid ${isElec ? '#f59e0b' : '#3b82f6'}`,
-                          }}
+                          className={`rounded-lg border bg-card p-4 ${
+                            isElec
+                              ? 'border-amber-200 border-l-4 border-l-amber-500 dark:border-amber-800/60 dark:border-l-amber-500'
+                              : 'border-blue-200 border-l-4 border-l-blue-500 dark:border-blue-800/60 dark:border-l-blue-500'
+                          }`}
                         >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: isElec ? '#b45309' : '#1d4ed8' }}>
+                          <div className="mb-1 flex items-center justify-between gap-2">
+                            <span
+                              className={`text-[11px] font-bold ${
+                                isElec
+                                  ? 'text-amber-700 dark:text-amber-400'
+                                  : 'text-blue-700 dark:text-blue-400'
+                              }`}
+                            >
                               {isElec ? '⚡ TỔNG CẤP ĐIỆN' : '💧 TỔNG CẤP NƯỚC'} ({m.code})
                             </span>
-                            <span style={{ fontSize: '11px', color: '#64748b' }}>📍 {m.location}</span>
+                            <span className="text-[11px] text-muted-foreground">📍 {m.location}</span>
                           </div>
-                          <div style={{ fontWeight: 600, fontSize: '13px', color: '#0f172a', marginBottom: '4px' }}>
+                          <div className="mb-1 text-sm font-semibold text-foreground">
                             {m.name}
                           </div>
-                          <div style={{ fontSize: '11px', color: isElec ? '#b45309' : '#0369a1', marginBottom: '10px' }}>
+                          <div
+                            className={`mb-2.5 text-[11px] ${
+                              isElec
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : 'text-sky-700 dark:text-sky-400'
+                            }`}
+                          >
                             Mốc bắt đầu kỳ: <strong>{m.startDayLabel}</strong>
                           </div>
 
-                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
-                            <div>
-                              <label style={{ display: 'block', fontSize: '11px', color: '#475569', marginBottom: '3px', fontWeight: 600 }}>
+                          <div className="mb-2 grid grid-cols-2 gap-2">
+                            <div className="space-y-1">
+                              <Label className="text-[11px] font-semibold text-muted-foreground">
                                 1. Đầu kỳ ({m.unit}):
-                              </label>
-                              <input
+                              </Label>
+                              <Input
                                 type="number"
                                 inputMode="decimal"
                                 step="any"
-                                className="form-input"
-                                style={{ height: '34px', fontSize: '13.5px', fontWeight: 700, color: '#0f172a' }}
+                                className="h-8 text-sm font-bold"
                                 value={meterBaselines[m.pointId] ?? ''}
                                 onChange={(e) => setMeterBaselines({ ...meterBaselines, [m.pointId]: e.target.value })}
                               />
                             </div>
 
-                            <div>
-                              <label style={{ display: 'block', fontSize: '11px', color: '#047857', marginBottom: '3px', fontWeight: 600 }}>
+                            <div className="space-y-1">
+                              <Label className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                                 2. Hiện tại ({m.unit}):
-                              </label>
-                              <input
+                              </Label>
+                              <Input
                                 type="number"
                                 inputMode="decimal"
                                 step="any"
-                                className="form-input"
-                                style={{ height: '34px', fontSize: '13.5px', fontWeight: 700, color: '#047857', borderColor: '#86efac' }}
+                                className="h-8 border-emerald-300 text-sm font-bold text-emerald-700 dark:border-emerald-700 dark:text-emerald-400"
                                 value={meterCurrents[m.pointId] ?? ''}
                                 onChange={(e) => setMeterCurrents({ ...meterCurrents, [m.pointId]: e.target.value })}
                               />
                             </div>
                           </div>
 
-                          {/* Sản lượng phát sinh đến nay */}
                           {(() => {
                             const bVal = parseFloat(meterBaselines[m.pointId]);
                             const cVal = parseFloat(meterCurrents[m.pointId]);
                             if (!isNaN(bVal) && !isNaN(cVal) && cVal >= bVal) {
                               const diff = (cVal - bVal) * (m.multiplier || 1.0);
                               return (
-                                <div style={{ fontSize: '11.5px', padding: '4px 8px', borderRadius: '4px', backgroundColor: '#ecfdf5', color: '#065f46', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <div className="flex items-center justify-between rounded bg-emerald-500/10 px-2 py-1 text-[11.5px] text-emerald-700 dark:text-emerald-400">
                                   <span>Sản lượng từ đầu kỳ đến nay:</span>
                                   <strong>+{formatVN(diff)} {m.unit}</strong>
                                 </div>
@@ -441,188 +435,109 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
             )}
 
             {/* HỆ THỐNG THÔNG BÁO EMAIL DK PHARMA */}
-            <div style={{ height: '1px', backgroundColor: 'var(--border-color, #e2e8f0)' }} />
+            <div className="h-px bg-border" />
 
-            <div style={{ margin: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
-                <label className="form-label" style={{ fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', color: '#0f172a' }}>
-                  <Mail size={17} color="#0284c7" />
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="flex items-center gap-2 text-sm font-bold text-foreground">
+                  <Mail size={17} className="text-sky-600 dark:text-sky-400" />
                   Hệ thống Thông báo Email Tự động (DK Pharma Mail Service)
-                </label>
+                </Label>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="flex items-center gap-2">
                   {mailStatus ? (
                     mailStatus.success ? (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          padding: '3px 10px',
-                          borderRadius: '12px',
-                          backgroundColor: '#ecfdf5',
-                          color: '#065f46',
-                          border: '1px solid #a7f3d0',
-                        }}
-                      >
-                        <CheckCircle2 size={13} color="#059669" /> SMTP Sẵn sàng (Live Mode)
-                      </span>
+                      <Badge variant="outline" className="gap-1 border-emerald-300 bg-emerald-500/10 text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
+                        <CheckCircle2 size={13} /> SMTP Sẵn sàng (Live Mode)
+                      </Badge>
                     ) : (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          padding: '3px 10px',
-                          borderRadius: '12px',
-                          backgroundColor: '#fef3c7',
-                          color: '#92400e',
-                          border: '1px solid #fde68a',
-                        }}
+                      <Badge
+                        variant="outline"
+                        className="gap-1 border-amber-300 bg-amber-500/10 text-amber-700 dark:border-amber-800 dark:text-amber-400"
                         title={mailStatus.message}
                       >
-                        <AlertCircle size={13} color="#d97706" />{' '}
+                        <AlertCircle size={13} />
                         {mailStatus.mode === 'disabled'
                           ? 'Đang tắt gửi Email'
                           : mailStatus.mode === 'simulation'
                             ? 'Giả lập log (Simulation Mode)'
                             : 'Chưa kết nối được SMTP'}
-                      </span>
+                      </Badge>
                     )
                   ) : null}
 
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground"
                     onClick={checkMailConnection}
                     disabled={checkingMail}
-                    style={{
-                      border: 'none',
-                      background: 'transparent',
-                      cursor: 'pointer',
-                      color: 'var(--text-secondary)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      padding: '4px',
-                    }}
                     title="Kiểm tra lại kết nối SMTP"
                   >
                     <RefreshCw size={13} className={checkingMail ? 'animate-spin' : ''} />
-                  </button>
+                  </Button>
                 </div>
               </div>
 
-              <div
-                style={{
-                  padding: '16px 18px',
-                  borderRadius: '8px',
-                  backgroundColor: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderLeft: '4px solid #0284c7',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
-                  <p style={{ margin: 0, fontSize: '12.5px', color: '#334155', lineHeight: 1.5, flex: '1 1 320px' }}>
-                    Hệ thống tự động kích hoạt thông báo HTML nhận diện thương hiệu Dược Khoa theo <strong>Kiến trúc hướng sự kiện (EDA)</strong> cho 5 phân hệ nghiệp vụ:
+              <div className="rounded-lg border border-border border-l-4 border-l-sky-600 bg-muted/30 p-4">
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                  <p className="m-0 flex-1 text-xs leading-relaxed text-muted-foreground">
+                    Hệ thống tự động kích hoạt thông báo HTML nhận diện thương hiệu Dược Khoa theo <strong className="text-foreground">Kiến trúc hướng sự kiện (EDA)</strong> cho 5 phân hệ nghiệp vụ:
                     <em> Yêu cầu sự cố, Phiếu bảo trì &amp; QA, Gia công chế tạo, Bảo trì định kỳ và Cảnh báo tồn kho.</em>
                   </p>
                   {onNavigateTab && (
-                    <button
+                    <Button
                       type="button"
-                      className="btn btn-primary btn-sm"
+                      size="sm"
                       onClick={() => onNavigateTab('mail-settings')}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', whiteSpace: 'nowrap' }}
+                      className="gap-1.5 whitespace-nowrap"
                     >
-                      Cấu hình Gửi/Nhận &amp; Người dùng <ArrowRight size={14} />
-                    </button>
+                      Cấu hình Mail <ArrowRight size={14} />
+                    </Button>
                   )}
                 </div>
 
                 {mailStatus && !mailStatus.success && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '8px',
-                      padding: '8px 12px',
-                      borderRadius: '6px',
-                      backgroundColor: '#fffbeb',
-                      border: '1px solid #fef3c7',
-                      color: '#b45309',
-                      fontSize: '12px',
-                      marginBottom: '14px',
-                    }}
-                  >
-                    <Info size={15} style={{ flexShrink: 0, marginTop: '1px' }} />
+                  <div className="mb-3.5 flex items-start gap-2 rounded-md border border-amber-300/60 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/60 dark:text-amber-300">
+                    <Info size={15} className="mt-0.5 shrink-0" />
                     <span>
                       {mailStatus.message} Bạn có thể thiết lập trực tiếp thông số SMTP, quy tắc nhận và danh sách người dùng nhận email tại mục <strong>Cấu hình Email &amp; Nhận tin</strong>.
                     </span>
                   </div>
                 )}
 
-                {/* Test send email input */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <div style={{ flex: '1 1 280px', maxWidth: '400px' }}>
-                    <input
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="max-w-md flex-1 min-w-[240px]">
+                    <Input
                       type="email"
                       placeholder="Nhập email nhận thử nghiệm (VD: your.name@dkpharma.vn)"
-                      className="form-input"
-                      style={{ height: '36px', fontSize: '13px' }}
                       value={testEmail}
                       onChange={(e) => setTestEmail(e.target.value)}
                     />
                   </div>
-                  <button
+                  <Button
                     type="button"
-                    className="btn btn-secondary"
+                    variant="outline"
                     onClick={handleSendTestEmail}
                     disabled={sendingTestMail || !testEmail}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      height: '36px',
-                      padding: '0 16px',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      color: '#0284c7',
-                      borderColor: '#bae6fd',
-                    }}
+                    className="gap-1.5"
                   >
-                    {sendingTestMail ? (
-                      <RefreshCw size={14} className="animate-spin" />
-                    ) : (
-                      <Send size={14} />
-                    )}
-                    Gửi email thử nghiệm
-                  </button>
+                    {sendingTestMail ? <RefreshCw size={14} className="animate-spin" /> : <Send size={14} />}
+                    Gửi thử
+                  </Button>
                 </div>
               </div>
             </div>
 
             {/* Submit Button */}
-            <div
-              style={{
-                borderTop: '1px solid var(--border-color, #e2e8f0)',
-                paddingTop: '16px',
-                display: 'flex',
-                justifyContent: 'flex-end',
-              }}
-            >
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={saving}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '9px 20px', fontSize: '13.5px' }}
-              >
+            <div className="flex justify-end border-t border-border pt-4">
+              <Button type="submit" disabled={saving} className="gap-2">
                 {saving ? <RefreshCw size={15} className="animate-spin" /> : <Save size={15} />}
-                Lưu cấu hình hệ thống
-              </button>
+                Lưu cấu hình
+              </Button>
             </div>
-          </div>
+          </Card>
         </form>
       )}
     </div>

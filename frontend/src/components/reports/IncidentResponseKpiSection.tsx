@@ -1,7 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, CheckCircle2, AlertTriangle, ShieldAlert, Building2, Wrench, RefreshCw, Download } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { api } from '../../services/api';
 import { useToast } from '../common/Toast';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+
+const selectClassName =
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs font-medium text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 export const IncidentResponseKpiSection: React.FC = () => {
   const { showToast } = useToast();
@@ -44,78 +53,64 @@ export const IncidentResponseKpiSection: React.FC = () => {
 
   const getStatusBadge = (rate: number, target: number = 95) => {
     if (rate >= 98) {
-      return <span style={{ padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700, backgroundColor: '#dcfce7', color: '#15803d' }}>Xuất sắc (≥98%)</span>;
+      return (
+        <Badge variant="outline" className="border-emerald-300 bg-emerald-500/10 text-[11px] font-bold text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
+          Xuất sắc (≥98%)
+        </Badge>
+      );
     }
     if (rate >= target) {
-      return <span style={{ padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700, backgroundColor: '#dbeafe', color: '#1d4ed8' }}>Đạt chỉ tiêu (≥95%)</span>;
+      return (
+        <Badge variant="outline" className="border-primary/30 bg-primary/10 text-[11px] font-bold text-primary">
+          Đạt chỉ tiêu (≥95%)
+        </Badge>
+      );
     }
     if (rate >= 90) {
-      return <span style={{ padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700, backgroundColor: '#fef3c7', color: '#b45309' }}>Cảnh báo (90-95%)</span>;
+      return (
+        <Badge variant="outline" className="border-amber-300 bg-amber-500/10 text-[11px] font-bold text-amber-700 dark:border-amber-800 dark:text-amber-400">
+          Cảnh báo (90-95%)
+        </Badge>
+      );
     }
-    return <span style={{ padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700, backgroundColor: '#fee2e2', color: '#b91c1c' }}>Không đạt (&lt;90%)</span>;
+    return (
+      <Badge variant="outline" className="border-destructive/40 bg-destructive/10 text-[11px] font-bold text-destructive">
+        Không đạt (&lt;90%)
+      </Badge>
+    );
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div className="flex flex-col gap-5">
       {/* Header & Bộ lọc */}
-      <div className="card" style={{ padding: '18px 22px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
+      <Card className="p-5">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+            <h3 className="m-0 text-base font-extrabold text-foreground">
               🎯 KPI Phản hồi sự cố thiết bị trong 4 giờ làm việc
             </h3>
-            <p style={{ fontSize: '12.5px', color: '#64748b', margin: '3px 0 0 0' }}>
+            <p className="mb-0 mt-1 text-xs text-muted-foreground">
               Đo lường thời gian từ lúc giao việc cho KTV đến khi có mặt điền Form đánh giá sơ bộ trong khung giờ làm việc 8h00 - 17h00 (Mục tiêu: ≥ 95%)
             </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={loadKpiData}
-            disabled={loading}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 600 }}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={loadKpiData} disabled={loading} className="gap-1.5 font-semibold">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             Làm mới
-          </button>
+          </Button>
         </div>
 
-        {/* Filters */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-              Từ ngày
-            </label>
-            <input
-              type="date"
-              className="form-input"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              style={{ width: '100%', fontSize: '12.5px' }}
-            />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold text-muted-foreground">Từ ngày</Label>
+            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-9 text-xs" />
           </div>
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-              Đến ngày
-            </label>
-            <input
-              type="date"
-              className="form-input"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              style={{ width: '100%', fontSize: '12.5px' }}
-            />
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold text-muted-foreground">Đến ngày</Label>
+            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-9 text-xs" />
           </div>
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-              Bộ phận hỗ trợ
-            </label>
-            <select
-              className="form-input"
-              value={supportDept}
-              onChange={(e) => setSupportDept(e.target.value)}
-              style={{ width: '100%', fontSize: '12.5px' }}
-            >
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold text-muted-foreground">Bộ phận hỗ trợ</Label>
+            <select className={selectClassName} value={supportDept} onChange={(e) => setSupportDept(e.target.value)}>
               <option value="">Tất cả bộ phận hỗ trợ</option>
               <option value="Cơ điện">Xưởng Cơ điện</option>
               <option value="Bảo trì">Tổ Bảo trì</option>
@@ -124,163 +119,141 @@ export const IncidentResponseKpiSection: React.FC = () => {
             </select>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* KPI Cards Overview */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
-        {/* Tỉ lệ KPI % */}
-        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>Tỉ lệ phản hồi ≤ 4h (Chấm KPI)</div>
-          <div style={{ fontSize: '28px', fontWeight: 800, color: overall.responseRateWithin4h >= 95 ? '#15803d' : '#dc2626', margin: '4px 0' }}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <Card className="p-4">
+          <div className="text-xs font-semibold text-muted-foreground">Tỉ lệ phản hồi ≤ 4h (Chấm KPI)</div>
+          <div className={`my-1 text-2xl font-extrabold ${overall.responseRateWithin4h >= 95 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>
             {overall.responseRateWithin4h}%
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            {getStatusBadge(overall.responseRateWithin4h)}
-          </div>
-        </div>
+          <div className="flex items-center gap-1.5">{getStatusBadge(overall.responseRateWithin4h)}</div>
+        </Card>
 
-        {/* Tổng sự cố */}
-        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>Tổng sự cố phát sinh</div>
-          <div style={{ fontSize: '28px', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>
-            {overall.totalIncidents}
-          </div>
-          <div style={{ fontSize: '12px', color: '#64748b' }}>
-            Trong khoảng thời gian chọn
-          </div>
-        </div>
+        <Card className="p-4">
+          <div className="text-xs font-semibold text-muted-foreground">Tổng sự cố phát sinh</div>
+          <div className="my-1 text-2xl font-extrabold text-foreground">{overall.totalIncidents}</div>
+          <div className="text-xs text-muted-foreground">Trong khoảng thời gian chọn</div>
+        </Card>
 
-        {/* Phản hồi đúng hạn */}
-        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>Phản hồi đúng hạn (≤ 4h)</div>
-          <div style={{ fontSize: '28px', fontWeight: 800, color: '#15803d', margin: '4px 0' }}>
-            {overall.respondedWithin4hCount}
-          </div>
-          <div style={{ fontSize: '12px', color: '#15803d', fontWeight: 600 }}>
+        <Card className="p-4">
+          <div className="text-xs font-semibold text-muted-foreground">Phản hồi đúng hạn (≤ 4h)</div>
+          <div className="my-1 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">{overall.respondedWithin4hCount}</div>
+          <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
             {overall.totalIncidents > 0 ? Math.round((overall.respondedWithin4hCount / overall.totalIncidents) * 100) : 100}% tổng sự cố
           </div>
-        </div>
+        </Card>
 
-        {/* Trễ hạn / Quá 4h */}
-        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>Trễ hạn (&gt; 4h)</div>
-          <div style={{ fontSize: '28px', fontWeight: 800, color: '#dc2626', margin: '4px 0' }}>
-            {overall.overdueResponseCount}
-          </div>
-          <div style={{ fontSize: '12px', color: '#dc2626', fontWeight: 600 }}>
-            Cần giải trình trừ điểm KPI
-          </div>
-        </div>
+        <Card className="p-4">
+          <div className="text-xs font-semibold text-muted-foreground">Trễ hạn (&gt; 4h)</div>
+          <div className="my-1 text-2xl font-extrabold text-destructive">{overall.overdueResponseCount}</div>
+          <div className="text-xs font-semibold text-destructive">Cần giải trình trừ điểm KPI</div>
+        </Card>
 
-        {/* Thời gian TB */}
-        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>Thời gian phản hồi TB</div>
-          <div style={{ fontSize: '28px', fontWeight: 800, color: '#0284c7', margin: '4px 0' }}>
-            {overall.averageResponseHours}h
-          </div>
-          <div style={{ fontSize: '12px', color: '#64748b' }}>
-            Kể từ lúc xưởng gửi yêu cầu
-          </div>
-        </div>
+        <Card className="p-4">
+          <div className="text-xs font-semibold text-muted-foreground">Thời gian phản hồi TB</div>
+          <div className="my-1 text-2xl font-extrabold text-sky-600 dark:text-sky-400">{overall.averageResponseHours}h</div>
+          <div className="text-xs text-muted-foreground">Kể từ lúc xưởng gửi yêu cầu</div>
+        </Card>
       </div>
 
       {/* Bảng chấm điểm KPI theo Bộ phận hỗ trợ */}
-      <div className="card" style={{ padding: '20px 24px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-        <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a', marginBottom: '12px' }}>
+      <Card className="p-5">
+        <h4 className="mb-3 mt-0 text-sm font-extrabold text-foreground">
           📋 Bảng chấm điểm KPI theo Bộ phận hỗ trợ
         </h4>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="table" style={{ width: '100%', fontSize: '13px' }}>
-            <thead>
-              <tr style={{ backgroundColor: '#f8fafc', color: '#0f172a' }}>
-                <th style={{ textAlign: 'left' }}>Bộ phận hỗ trợ</th>
-                <th style={{ textAlign: 'center' }}>Tổng sự cố</th>
-                <th style={{ textAlign: 'center' }}>Đúng hạn (≤4h)</th>
-                <th style={{ textAlign: 'center' }}>Trễ hạn (&gt;4h)</th>
-                <th style={{ textAlign: 'center' }}>Tỉ lệ đúng hạn (%)</th>
-                <th style={{ textAlign: 'center' }}>TG phản hồi TB</th>
-                <th style={{ textAlign: 'center' }}>Đánh giá KPI (≥95%)</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead>Bộ phận hỗ trợ</TableHead>
+                <TableHead className="text-center">Tổng sự cố</TableHead>
+                <TableHead className="text-center">Đúng hạn (≤4h)</TableHead>
+                <TableHead className="text-center">Trễ hạn (&gt;4h)</TableHead>
+                <TableHead className="text-center">Tỉ lệ đúng hạn (%)</TableHead>
+                <TableHead className="text-center">TG phản hồi TB</TableHead>
+                <TableHead className="text-center">Đánh giá KPI (≥95%)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data?.bySupportDepartment?.length > 0 ? (
                 data.bySupportDepartment.map((dept: any) => (
-                  <tr key={dept.department}>
-                    <td style={{ fontWeight: 700, color: '#1e293b' }}>{dept.department}</td>
-                    <td style={{ textAlign: 'center', fontWeight: 600 }}>{dept.totalIncidents}</td>
-                    <td style={{ textAlign: 'center', color: '#15803d', fontWeight: 700 }}>{dept.respondedWithin4hCount}</td>
-                    <td style={{ textAlign: 'center', color: dept.overdueResponseCount > 0 ? '#dc2626' : '#64748b', fontWeight: 700 }}>
+                  <TableRow key={dept.department}>
+                    <TableCell className="font-bold text-foreground">{dept.department}</TableCell>
+                    <TableCell className="text-center font-semibold">{dept.totalIncidents}</TableCell>
+                    <TableCell className="text-center font-bold text-emerald-600 dark:text-emerald-400">{dept.respondedWithin4hCount}</TableCell>
+                    <TableCell className={`text-center font-bold ${dept.overdueResponseCount > 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
                       {dept.overdueResponseCount}
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <strong style={{ fontSize: '14px', color: dept.responseRateWithin4h >= 95 ? '#15803d' : '#dc2626' }}>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <strong className={`text-sm ${dept.responseRateWithin4h >= 95 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>
                         {dept.responseRateWithin4h}%
                       </strong>
-                    </td>
-                    <td style={{ textAlign: 'center' }}>{dept.averageResponseHours} giờ</td>
-                    <td style={{ textAlign: 'center' }}>
-                      {getStatusBadge(dept.responseRateWithin4h)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="text-center">{dept.averageResponseHours} giờ</TableCell>
+                    <TableCell className="text-center">{getStatusBadge(dept.responseRateWithin4h)}</TableCell>
+                  </TableRow>
                 ))
               ) : (
-                <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', color: '#94a3b8', padding: '20px' }}>
+                <TableRow>
+                  <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">
                     Chưa có dữ liệu sự cố trong khoảng thời gian này
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {/* Danh sách sự cố trễ hạn > 4h */}
       {data?.overdueIncidents?.length > 0 && (
-        <div className="card" style={{ padding: '20px 24px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #fee2e2' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-            <AlertTriangle size={18} color="#dc2626" />
-            <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#991b1b', margin: 0 }}>
+        <Card className="border-destructive/30 p-5">
+          <div className="mb-3 flex items-center gap-2">
+            <AlertTriangle size={18} className="text-destructive" />
+            <h4 className="m-0 text-sm font-extrabold text-destructive">
               ⚠️ Danh sách sự cố trễ hạn phản hồi (&gt; 4 giờ làm việc) — Cần đối soát giải trình
             </h4>
           </div>
-          <div style={{ overflowX: 'auto' }}>
-            <table className="table" style={{ width: '100%', fontSize: '12.5px' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#fef2f2', color: '#991b1b' }}>
-                  <th>Mã sự cố</th>
-                  <th>Thiết bị</th>
-                  <th>Xưởng báo</th>
-                  <th>Bộ phận hỗ trợ</th>
-                  <th>Thời điểm giao KTV</th>
-                  <th>Thời gian chờ</th>
-                  <th>Hiện trạng / Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody>
+          <div className="overflow-x-auto rounded-lg border border-destructive/20">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow className="bg-destructive/10">
+                  <TableHead>Mã sự cố</TableHead>
+                  <TableHead>Thiết bị</TableHead>
+                  <TableHead>Xưởng báo</TableHead>
+                  <TableHead>Bộ phận hỗ trợ</TableHead>
+                  <TableHead>Thời điểm giao KTV</TableHead>
+                  <TableHead>Thời gian chờ</TableHead>
+                  <TableHead>Hiện trạng / Trạng thái</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.overdueIncidents.map((inc: any) => (
-                  <tr key={inc.requestId}>
-                    <td style={{ fontWeight: 700, color: '#2563eb' }}>{inc.requestCode}</td>
-                    <td>
+                  <TableRow key={inc.requestId}>
+                    <TableCell className="font-bold text-primary">{inc.requestCode}</TableCell>
+                    <TableCell>
                       <strong>{inc.equipmentCode}</strong> - {inc.equipmentName}
-                    </td>
-                    <td>{inc.workshop}</td>
-                    <td><strong>{inc.supportDepartment}</strong></td>
-                    <td>{inc.assignedAt ? new Date(inc.assignedAt).toLocaleString('vi-VN') : new Date(inc.requestCreatedAt).toLocaleString('vi-VN')}</td>
-                    <td style={{ color: '#dc2626', fontWeight: 800 }}>{inc.hoursWaited} giờ làm việc</td>
-                    <td>
-                      <span style={{ padding: '2px 8px', borderRadius: '6px', fontSize: '11px', backgroundColor: '#fee2e2', color: '#991b1b', fontWeight: 600 }}>
+                    </TableCell>
+                    <TableCell>{inc.workshop}</TableCell>
+                    <TableCell className="font-semibold">{inc.supportDepartment}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {inc.assignedAt ? new Date(inc.assignedAt).toLocaleString('vi-VN') : new Date(inc.requestCreatedAt).toLocaleString('vi-VN')}
+                    </TableCell>
+                    <TableCell className="font-extrabold text-destructive">{inc.hoursWaited} giờ làm việc</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="border-destructive/40 bg-destructive/10 text-[11px] font-semibold text-destructive">
                         {inc.status}
-                      </span>
-                    </td>
-                  </tr>
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        </div>
+        </Card>
       )}
     </div>
   );
 };
-

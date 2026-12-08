@@ -666,7 +666,7 @@ export class MaintenanceOrdersService {
       comment: 'Bắt đầu thực hiện bảo trì',
       extraData: { actualStartDate: new Date() },
       executionLog: {
-        actionType: 'INITIAL_CHECK',
+        actionType: 'START',
         content: 'Bắt đầu thực hiện công việc bảo trì thiết bị.',
       },
     });
@@ -679,6 +679,39 @@ export class MaintenanceOrdersService {
         actionType: 'PAUSE',
         content: `Tạm dừng bảo trì: ${dto.reason}`,
         pauseReason: dto.reason,
+      },
+      onTx: async (tx, existing) => {
+        const now = new Date();
+        const activeSessions = await tx.maintenanceWorkSession.findMany({
+          where: { maintenanceOrderId: existing.id, status: 'IN_PROGRESS' },
+        });
+        for (const session of activeSessions) {
+          const mins = Math.max(1, Math.round((now.getTime() - new Date(session.startedAt).getTime()) / 60000));
+          const hrs = Number((mins / 60).toFixed(2));
+          await tx.maintenanceWorkSession.update({
+            where: { id: session.id },
+            data: {
+              endedAt: now,
+              durationMinutes: mins,
+              durationHours: hrs,
+              status: 'COMPLETED',
+              resultNotes: session.resultNotes || `Tạm dừng bảo trì: ${dto.reason}`,
+            },
+          });
+        }
+        if (activeSessions.length > 0) {
+          const allSessions = await tx.maintenanceWorkSession.findMany({
+            where: { maintenanceOrderId: existing.id, durationHours: { not: null } },
+            select: { durationHours: true },
+          });
+          const totalHours = Number(
+            allSessions.reduce((acc: number, s: any) => acc + (Number(s.durationHours) || 0), 0).toFixed(2),
+          );
+          await tx.maintenanceOrder.update({
+            where: { id: existing.id },
+            data: { actualHours: totalHours },
+          });
+        }
       },
     });
   }
@@ -772,7 +805,43 @@ export class MaintenanceOrdersService {
     }
   }
 
+  private async assertReadyForCompletionOrHandover(maintenanceOrderId: string) {
+    const openSession = await this.prisma.maintenanceWorkSession.findFirst({
+      where: { maintenanceOrderId, status: 'IN_PROGRESS' },
+      select: { id: true },
+    });
+    if (openSession) {
+      throw new BadRequestException(
+        'Vui lòng bấm Chốt phiên làm việc để chốt giờ làm trước khi gửi bàn giao.',
+      );
+    }
+
+    const [completedSession, manualWorkLog] = await Promise.all([
+      this.prisma.maintenanceWorkSession.findFirst({
+        where: {
+          maintenanceOrderId,
+          status: { in: ['COMPLETED', 'AUTO_CLOSED'] },
+        },
+        select: { id: true },
+      }),
+      this.prisma.maintenanceExecutionLog.findFirst({
+        where: {
+          maintenanceOrderId,
+          actionType: 'LOG',
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    if (!completedSession && !manualWorkLog) {
+      throw new BadRequestException(
+        'Chưa có ghi nhận bảo trì nào. Vui lòng bấm "Bắt đầu" và "Chốt phiên" làm việc (hoặc thêm nhật ký bảo trì) trước khi bàn giao.',
+      );
+    }
+  }
+
   async complete(id: string, dto: CompleteMaintenanceOrderDto, actor?: any) {
+    await this.assertReadyForCompletionOrHandover(id);
     const now = new Date();
     return this.transitionStatus(id, 'COMPLETED', dto.expectedVersion, 'COMPLETE', actor, {
       comment: dto.workDone || dto.summary || 'Hoàn thành công việc bảo trì',
@@ -798,6 +867,7 @@ export class MaintenanceOrdersService {
   }
 
   async submitHandover(id: string, dto: SubmitMaintenanceHandoverDto, actor?: any) {
+    await this.assertReadyForCompletionOrHandover(id);
     const now = new Date();
     return this.transitionStatus(id, 'COMPLETED', dto.expectedVersion, 'HANDOVER_SUBMIT', actor, {
       comment: dto.workDone,
@@ -847,7 +917,7 @@ export class MaintenanceOrdersService {
       comment: dto.comment || 'QA xác nhận hồ sơ bảo trì đạt yêu cầu GMP.',
       extraData: { verifiedAt: new Date() },
       executionLog: {
-        actionType: 'QA_VERIFY',
+        actionType: 'HANDOVER_ACCEPT',
         content: dto.comment || 'QA xác nhận đạt yêu cầu GMP.',
       },
     });
@@ -857,7 +927,7 @@ export class MaintenanceOrdersService {
     return this.transitionStatus(id, 'IN_PROGRESS', dto.expectedVersion, 'QA_REJECT', actor, {
       reason: dto.reason,
       executionLog: {
-        actionType: 'QA_REJECT',
+        actionType: 'HANDOVER_REJECT',
         content: `QA yêu cầu khắc phục lại: ${dto.reason}`,
       },
     });
@@ -963,19 +1033,18 @@ export class MaintenanceOrdersService {
     const user = await this.prisma.user.findUnique({ where: { id: actorId } });
 
     const allowedActionTypes = new Set([
-      'INITIAL_CHECK',
-      'WORK_LOG',
+      'START',
+      'LOG',
       'PAUSE',
       'RESUME',
       'ESCALATE',
       'COMPLETE',
+      'HANDOVER_SUBMIT',
       'HANDOVER_ACCEPT',
       'HANDOVER_REJECT',
-      'QA_VERIFY',
-      'QA_REJECT',
-      'ADJUSTMENT',
+      'CORRECTION',
     ]);
-    const actionType = dto.actionType && allowedActionTypes.has(dto.actionType) ? (dto.actionType as any) : 'WORK_LOG';
+    const actionType = dto.actionType && allowedActionTypes.has(dto.actionType) ? (dto.actionType as any) : 'LOG';
 
     const log = await this.prisma.maintenanceExecutionLog.create({
       data: {

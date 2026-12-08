@@ -1,6 +1,7 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { Modal } from '../common/Modal';
+import { Button } from '@/components/ui/button';
 
 interface RequestDeleteModalProps {
   request: any | null;
@@ -20,41 +21,47 @@ export const RequestDeleteModal: React.FC<RequestDeleteModalProps> = ({
   if (!request) return null;
 
   return (
-    <Modal isOpen onClose={onClose} title="Xác nhận xóa Yêu cầu sự cố">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', backgroundColor: '#fef2f2', borderRadius: '8px', border: '1px solid #fecaca' }}>
-          <AlertTriangle size={18} style={{ color: '#dc2626', flexShrink: 0 }} />
-          <div style={{ fontSize: '13px', color: '#991b1b', fontWeight: 500 }}>
+    <Modal isOpen onClose={onClose} title="Xác nhận xóa yêu cầu sự cố">
+      <div className="space-y-4">
+        <div className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="font-medium">
             Hành động này sẽ xóa vĩnh viễn yêu cầu sự cố và không thể hoàn tác.
-          </div>
+          </span>
         </div>
 
         {locked && (
-          <div style={{ padding: '8px 12px', backgroundColor: '#fffbeb', borderRadius: '6px', border: '1px solid #fef3c7', fontSize: '12px', color: '#b45309' }}>
-            Phiếu sửa chữa (Work Order) liên quan cũng sẽ được dọn dẹp đồng thời.
+          <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+            Phiếu sửa chữa liên quan cũng sẽ được xóa đồng thời.
           </div>
         )}
 
-        <div style={{ padding: '12px 16px', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', fontSize: '13px', border: '1px solid var(--border-color)' }}>
-          <div><strong>Mã yêu cầu:</strong> <span style={{ color: 'var(--primary)', fontWeight: 700 }}>{request.requestCode}</span></div>
-          <div style={{ marginTop: '4px' }}><strong>Tiêu đề:</strong> {request.title}</div>
-          <div style={{ marginTop: '4px' }}><strong>Thiết bị:</strong> {request.equipment?.name} ({request.equipment?.code})</div>
-          <div style={{ marginTop: '4px' }}><strong>Người báo:</strong> {request.reporterName}</div>
+        <div className="rounded-lg border border-border bg-muted/40 p-3.5 text-sm space-y-1">
+          <div>
+            <span className="text-muted-foreground">Mã yêu cầu:</span>{' '}
+            <strong className="font-mono text-primary">{request.requestCode}</strong>
+          </div>
+          <div>
+            <span className="text-muted-foreground">Tiêu đề:</span>{' '}
+            <span className="font-medium">{request.title}</span>
+          </div>
+          <div>
+            <span className="text-muted-foreground">Thiết bị:</span>{' '}
+            <span>{request.equipment?.name} ({request.equipment?.code})</span>
+          </div>
+          <div>
+            <span className="text-muted-foreground">Người báo:</span>{' '}
+            <span>{request.reporterName}</span>
+          </div>
         </div>
 
-        <div className="modal-footer" style={{ padding: 0, marginTop: '12px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={deleting}>
-            Hủy bỏ
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={onConfirm}
-            disabled={deleting}
-            style={{ backgroundColor: '#dc2626', color: '#fff', border: 'none' }}
-          >
+        <div className="modal-footer pt-2">
+          <Button type="button" variant="outline" onClick={onClose} disabled={deleting}>
+            Hủy
+          </Button>
+          <Button type="button" variant="destructive" onClick={onConfirm} disabled={deleting}>
             {deleting ? 'Đang xóa...' : 'Xóa vĩnh viễn'}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

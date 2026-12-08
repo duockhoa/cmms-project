@@ -1,14 +1,35 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Search, ClipboardCheck, RefreshCw, Calendar, Clock, CheckCircle2, AlertTriangle } from 'lucide-react';
+import {
+  Plus,
+  ClipboardCheck,
+  RefreshCw,
+  Calendar,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+} from 'lucide-react';
 import { api } from '../services/api';
 import { usePermissions } from '../hooks/usePermissions';
 import { useRealtimeSync } from '../hooks/useRealtimeSync';
-import { PageHeader } from '../components/common/PageHeader';
-import { StatusBadge } from '../components/common/Badge';
+import { PageHeader, FilterBar, SearchInput, EmptyState, KpiCard } from '../components/common';
+import { PriorityBadge, StatusBadge } from '../components/common/Badge';
+import { TableSkeleton } from '../components/common/Skeleton';
 import { useToast } from '../components/common/Toast';
 import { CreateMaintenanceOrderModal } from '../components/maintenance-orders/CreateMaintenanceOrderModal';
 import { MaintenanceOrderDetailView } from '../components/maintenance-orders/MaintenanceOrderDetailView';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 const MAINTENANCE_TYPE_LABELS: Record<string, string> = {
   PREVENTIVE: 'Định kỳ',
@@ -46,7 +67,6 @@ export const MaintenanceOrdersPage: React.FC = () => {
       const list = Array.isArray(res) ? res : res?.data || [];
       setOrders(list);
 
-      // If URL param ?id= contains an orderCode (e.g. PM-0001 / WO-MS-0004), resolve to real UUID
       const paramId = searchParams.get('id');
       if (paramId && !list.some((o: any) => o.id === paramId)) {
         const matched = list.find((o: any) => o.orderCode?.toUpperCase() === paramId.toUpperCase());
@@ -121,75 +141,60 @@ export const MaintenanceOrdersPage: React.FC = () => {
     );
   }
 
+  const hasFilters = Boolean(
+    searchText || statusFilter !== 'ALL' || typeFilter !== 'ALL' || priorityFilter !== 'ALL'
+  );
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="space-y-4">
       <PageHeader
-        title="Phiếu bảo trì (Maintenance Orders)"
-        subtitle="Quản lý độc lập các phiếu bảo trì định kỳ, kiểm tra, hiệu chuẩn và bảo dưỡng thiết bị"
-        actions={
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button className="btn btn-secondary" onClick={loadOrders} disabled={loading}>
-              <RefreshCw size={15} /> Làm mới
-            </button>
+        title="Phiếu bảo trì"
+        subtitle="Quản lý phiếu bảo trì định kỳ, kiểm tra, hiệu chuẩn và bảo dưỡng thiết bị"
+        actions={(
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={loadOrders} disabled={loading} className="gap-1.5">
+              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} /> Làm mới
+            </Button>
             {can('maintenance_orders:create') && (
-              <button className="btn btn-primary" onClick={() => setIsCreateOpen(true)}>
-                <Plus size={15} /> Tạo phiếu bảo trì
-              </button>
+              <Button onClick={() => setIsCreateOpen(true)} className="gap-1.5">
+                <Plus className="h-4 w-4" /> Tạo phiếu
+              </Button>
             )}
           </div>
-        }
+        )}
       />
 
       {/* KPI Strip */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
-        <div className="card" style={{ padding: '14px 16px' }}>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <ClipboardCheck size={14} color="#0d9488" /> Tổng phiếu bảo trì
-          </div>
-          <div style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px' }}>{stats.total}</div>
-        </div>
-        <div className="card" style={{ padding: '14px 16px' }}>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Clock size={14} color="#2563eb" /> Đang thực hiện / Chờ
-          </div>
-          <div style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px', color: '#2563eb' }}>{stats.active}</div>
-        </div>
-        <div className="card" style={{ padding: '14px 16px' }}>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Calendar size={14} color="#d97706" /> Chờ nghiệm thu / QA
-          </div>
-          <div style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px', color: '#d97706' }}>{stats.waitingVerify}</div>
-        </div>
-        <div className="card" style={{ padding: '14px 16px' }}>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <CheckCircle2 size={14} color="#16a34a" /> Hoàn tất / Đã đóng
-          </div>
-          <div style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px', color: '#16a34a' }}>{stats.done}</div>
-        </div>
-        <div className="card" style={{ padding: '14px 16px' }}>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <AlertTriangle size={14} color="#dc2626" /> Quá hạn định kỳ
-          </div>
-          <div style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px', color: stats.overdue > 0 ? '#dc2626' : 'var(--text-primary)' }}>
-            {stats.overdue}
-          </div>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
+        <KpiCard title="Tổng phiếu" value={stats.total} icon={ClipboardCheck} variant="primary" />
+        <KpiCard title="Đang thực hiện" value={stats.active} icon={Clock} variant="info" />
+        <KpiCard title="Chờ nghiệm thu" value={stats.waitingVerify} icon={Calendar} variant="warning" />
+        <KpiCard title="Hoàn tất" value={stats.done} icon={CheckCircle2} variant="success" />
+        <KpiCard title="Quá hạn định kỳ" value={stats.overdue} icon={AlertTriangle} variant="danger" />
       </div>
 
       {/* Filters */}
-      <div className="card" style={{ padding: '14px 16px', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ position: 'relative', flex: '1 1 240px' }}>
-          <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-          <input
-            type="text"
-            className="form-input"
-            style={{ paddingLeft: '32px' }}
-            placeholder="Tìm theo mã phiếu (PM-...), tên thiết bị, tiêu đề..."
+      <FilterBar
+        hasActiveFilters={hasFilters}
+        onReset={() => {
+          setSearchText('');
+          setStatusFilter('ALL');
+          setTypeFilter('ALL');
+          setPriorityFilter('ALL');
+        }}
+      >
+        <div className="w-full sm:w-[280px]">
+          <SearchInput
+            placeholder="Tìm theo mã phiếu (PM-...), thiết bị..."
             value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
+            onChange={setSearchText}
           />
         </div>
-        <select className="form-input" style={{ width: '185px' }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+        <select
+          className="form-select w-full sm:w-[190px]"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
           <option value="ALL">Tất cả trạng thái</option>
           <option value="PENDING">Chờ xử lý</option>
           <option value="ASSIGNED">Đã phân công</option>
@@ -201,51 +206,51 @@ export const MaintenanceOrdersPage: React.FC = () => {
           <option value="CLOSED">Đã đóng</option>
           <option value="CANCELLED">Đã hủy</option>
         </select>
-        <select className="form-input" style={{ width: '170px' }} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+        <select
+          className="form-select w-full sm:w-[175px]"
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+        >
           <option value="ALL">Tất cả loại bảo trì</option>
           <option value="PREVENTIVE">Bảo trì định kỳ</option>
           <option value="INSPECTION">Kiểm tra định kỳ</option>
           <option value="CALIBRATION">Hiệu chuẩn</option>
           <option value="ADHOC">Đột xuất</option>
         </select>
-        <select className="form-input" style={{ width: '150px' }} value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
+        <select
+          className="form-select w-full sm:w-[155px]"
+          value={priorityFilter}
+          onChange={(e) => setPriorityFilter(e.target.value)}
+        >
           <option value="ALL">Mọi ưu tiên</option>
           <option value="URGENT">Khẩn cấp</option>
           <option value="HIGH">Cao</option>
           <option value="MEDIUM">Trung bình</option>
           <option value="LOW">Thấp</option>
         </select>
-      </div>
+      </FilterBar>
 
       {/* Table */}
-      <div className="card" style={{ overflowX: 'auto' }}>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Mã phiếu</th>
-              <th>Tiêu đề & Kế hoạch</th>
-              <th>Loại</th>
-              <th>Thiết bị</th>
-              <th>Hạn bảo trì</th>
-              <th>Trạng thái</th>
-              <th>Ưu tiên</th>
-              <th>Phụ trách</th>
-              <th>Checklist</th>
-            </tr>
-          </thead>
-          <tbody>
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="w-[120px]">Mã phiếu</TableHead>
+              <TableHead>Tiêu đề & Kế hoạch</TableHead>
+              <TableHead>Loại</TableHead>
+              <TableHead>Thiết bị</TableHead>
+              <TableHead>Hạn bảo trì</TableHead>
+              <TableHead>Trạng thái</TableHead>
+              <TableHead>Ưu tiên</TableHead>
+              <TableHead>Phụ trách</TableHead>
+              <TableHead>Checklist</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loading ? (
-              <tr>
-                <td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-                  Đang tải danh sách phiếu bảo trì...
-                </td>
-              </tr>
+              <TableSkeleton columns={9} rows={6} />
             ) : orders.length === 0 ? (
-              <tr>
-                <td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-                  Chưa có phiếu bảo trì nào phù hợp với bộ lọc.
-                </td>
-              </tr>
+              <EmptyState colSpan={9} compact minHeight={160} title="Chưa có phiếu bảo trì phù hợp" />
             ) : (
               orders.map((order) => {
                 const isOverdue =
@@ -255,59 +260,65 @@ export const MaintenanceOrdersPage: React.FC = () => {
                 const latestCl = order.checklistExecutions?.[0];
 
                 return (
-                  <tr
+                  <TableRow
                     key={order.id}
                     onClick={() => handleOpenDetail(order.id)}
-                    style={{ cursor: 'pointer' }}
+                    className="cursor-pointer"
                   >
-                    <td>
-                      <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0f766e' }}>
-                        {order.orderCode}
-                      </span>
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{order.title}</div>
+                    <TableCell className="font-mono text-xs font-semibold text-teal-700 dark:text-teal-400">
+                      {order.orderCode}
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{order.title}</div>
                       {order.schedule && (
-                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        <div className="text-xs text-muted-foreground">
                           Lịch: {order.schedule.scheduleCode}
                         </div>
                       )}
-                    </td>
-                    <td>
-                      <span style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '999px', background: '#f0fdfa', color: '#0f766e', border: '1px solid #99f6e4' }}>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-400">
                         {MAINTENANCE_TYPE_LABELS[order.maintenanceType] || order.maintenanceType}
-                      </span>
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 500 }}>{order.equipment?.name || '—'}</div>
-                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{order.equipment?.code}</div>
-                    </td>
-                    <td>
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{order.equipment?.name || '—'}</div>
+                      <div className="text-xs font-mono text-muted-foreground">{order.equipment?.code}</div>
+                    </TableCell>
+                    <TableCell>
                       {order.scheduledDueDate ? (
-                        <span style={{ color: isOverdue ? '#dc2626' : 'inherit', fontWeight: isOverdue ? 700 : 400 }}>
+                        <span className={cn(isOverdue && 'font-semibold text-destructive')}>
                           {new Date(order.scheduledDueDate).toLocaleDateString('vi-VN')}
                         </span>
                       ) : (
-                        '—'
+                        <span className="text-muted-foreground">—</span>
                       )}
-                    </td>
-                    <td><StatusBadge status={order.status} /></td>
-                    <td><StatusBadge status={order.priority} /></td>
-                    <td>{order.technicianName || <span style={{ color: 'var(--text-muted)' }}>Chưa gán</span>}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={order.status} />
+                    </TableCell>
+                    <TableCell>
+                      <PriorityBadge priority={order.priority} />
+                    </TableCell>
+                    <TableCell>
+                      {order.technicianName || (
+                        <span className="text-xs italic text-muted-foreground">Chưa gán</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
                       {latestCl ? (
                         <StatusBadge status={latestCl.status} />
                       ) : (
-                        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Chưa có</span>
+                        <span className="text-xs text-muted-foreground">Chưa có</span>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
 
       <CreateMaintenanceOrderModal
         isOpen={isCreateOpen}

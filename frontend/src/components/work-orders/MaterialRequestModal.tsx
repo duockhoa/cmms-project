@@ -2,6 +2,18 @@ import React from 'react';
 import { RotateCcw } from 'lucide-react';
 import { EmptyState } from '../common';
 import { Modal } from '../common/Modal';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface MaterialRequestModalProps {
   workOrder: any | null;
@@ -19,53 +31,93 @@ export const MaterialRequestModal: React.FC<MaterialRequestModalProps> = ({
   onReturn,
 }) => (
   <Modal isOpen={Boolean(workOrder)} onClose={onClose} title={`Quản lý vật tư: ${workOrder?.orderCode || ''}`}>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <h4 style={{ fontSize: '14px', fontWeight: 700, marginBottom: '4px' }}>Danh mục phụ tùng liên kết bảo trì:</h4>
-      {loading ? (
-        <div>Đang tải thông tin...</div>
-      ) : (
-        <div className="table-wrapper">
-          <table className="custom-table" style={{ fontSize: '13px' }}>
-            <thead><tr><th>Tên vật tư</th><th>Số lượng định mức</th><th>Đơn giá</th><th style={{ textAlign: 'center' }}>Thao tác</th></tr></thead>
-            <tbody>
-              {(workOrder?.items || []).map((item: any) => (
-                <tr key={item.id}>
-                  <td style={{ fontWeight: 600 }}>{item.inventoryItem?.name}</td>
-                  <td>{item.quantity}</td>
-                  <td>{item.unitPrice ? `${item.unitPrice.toLocaleString('vi-VN')} ₫` : '---'}</td>
-                  <td style={{ textAlign: 'center' }}>
-                    <button className="btn btn-warning btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px 8px', fontSize: '12px' }} onClick={() => onReturn(item)}>
-                      <RotateCcw size={13} /> Trả vật tư
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <h4 className="text-sm font-semibold text-foreground">Danh mục phụ tùng liên kết</h4>
+        {loading ? (
+          <div className="py-4 text-center text-xs text-muted-foreground">Đang tải thông tin...</div>
+        ) : (
+          <div className="rounded-md border border-border overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead>Tên vật tư</TableHead>
+                  <TableHead>Số lượng</TableHead>
+                  <TableHead>Đơn giá</TableHead>
+                  <TableHead className="text-center">Thao tác</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(workOrder?.items || []).length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="h-16 text-center text-xs text-muted-foreground">
+                      Chưa có phụ tùng liên kết.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  (workOrder?.items || []).map((item: any) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium">{item.inventoryItem?.name}</TableCell>
+                      <TableCell>{item.quantity}</TableCell>
+                      <TableCell>{item.unitPrice ? `${item.unitPrice.toLocaleString('vi-VN')} ₫` : '---'}</TableCell>
+                      <TableCell className="text-center">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 gap-1 px-2 text-xs text-amber-700 dark:text-amber-400 border-amber-500/40"
+                          onClick={() => onReturn(item)}
+                        >
+                          <RotateCcw className="h-3 w-3" /> Trả vật tư
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
 
-      <h4 style={{ fontSize: '14px', fontWeight: 700, marginBottom: '10px' }}>Lịch sử Xuất / Trả vật tư:</h4>
-      {transactions.length === 0 ? (
-        <EmptyState compact minHeight={110} title="Chưa có giao dịch xuất/trả vật tư" />
-      ) : (
-        <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
-          <table className="custom-table" style={{ fontSize: '12px' }}>
-            <thead><tr><th>Thời gian</th><th>Loại</th><th>Vật tư</th><th>Số lượng</th><th>Lý do</th></tr></thead>
-            <tbody>
-              {transactions.map((transaction) => (
-                <tr key={transaction.id}>
-                  <td>{new Date(transaction.createdAt).toLocaleString('vi-VN')}</td>
-                  <td><span className={`badge ${transaction.transactionType === 'RETURN' ? 'badge-success' : 'badge-warning'}`}>{transaction.transactionType}</span></td>
-                  <td>{transaction.inventoryItem?.name || transaction.inventoryItemId}</td>
-                  <td style={{ fontWeight: 700 }}>{transaction.transactionType === 'RETURN' ? `+${transaction.quantity}` : `-${transaction.quantity}`}</td>
-                  <td>{transaction.reason || transaction.reference || '---'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className="space-y-2">
+        <h4 className="text-sm font-semibold text-foreground">Lịch sử Xuất / Trả vật tư</h4>
+        {transactions.length === 0 ? (
+          <EmptyState compact minHeight={100} title="Chưa có giao dịch xuất/trả vật tư" />
+        ) : (
+          <div className="max-h-52 overflow-y-auto rounded-md border border-border">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead>Thời gian</TableHead>
+                  <TableHead>Loại</TableHead>
+                  <TableHead>Vật tư</TableHead>
+                  <TableHead>SL</TableHead>
+                  <TableHead>Lý do</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {transactions.map((transaction) => (
+                  <TableRow key={transaction.id} className="text-xs">
+                    <TableCell>{new Date(transaction.createdAt).toLocaleString('vi-VN')}</TableCell>
+                    <TableCell>
+                      <Badge variant={transaction.transactionType === 'RETURN' ? 'success' : 'warning'}>
+                        {transaction.transactionType}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{transaction.inventoryItem?.name || transaction.inventoryItemId}</TableCell>
+                    <TableCell className="font-semibold">
+                      {transaction.transactionType === 'RETURN' ? `+${transaction.quantity}` : `-${transaction.quantity}`}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {transaction.reason || transaction.reference || '---'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
     </div>
   </Modal>
 );
@@ -90,27 +142,40 @@ export const ReturnMaterialModal: React.FC<ReturnMaterialModalProps> = ({
   onSubmit,
 }) => (
   <Modal isOpen={Boolean(target)} onClose={onClose} title={`Trả vật tư: ${target?.woItem?.inventoryItem?.name || ''}`}>
-    <form onSubmit={onSubmit}>
-      <p className="mb-4"><strong>Số lượng có thể trả tối đa:</strong> {target?.returnableQty}</p>
-      <div className="form-group">
-        <label className="form-label">Số lượng trả về kho *</label>
-        <input
+    <form onSubmit={onSubmit} className="space-y-4">
+      <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+        Số lượng có thể trả tối đa: <strong className="text-primary">{target?.returnableQty}</strong>
+      </div>
+      <div className="space-y-1.5">
+        <Label>Số lượng trả về kho <span className="text-destructive">*</span></Label>
+        <Input
           type="number"
           min="1"
           max={target?.returnableQty}
-          className="form-input"
           required
           value={quantity}
-          onChange={(event) => onQuantityChange(Math.min(target?.returnableQty || 1, Math.max(1, Number(event.target.value))))}
+          onChange={(event) =>
+            onQuantityChange(Math.min(target?.returnableQty || 1, Math.max(1, Number(event.target.value))))
+          }
         />
       </div>
-      <div className="form-group">
-        <label className="form-label">Lý do trả vật tư *</label>
-        <input type="text" className="form-input" required placeholder="Vật tư dư thừa sau khi sửa chữa..." value={reason} onChange={(event) => onReasonChange(event.target.value)} />
+      <div className="space-y-1.5">
+        <Label>Lý do trả vật tư <span className="text-destructive">*</span></Label>
+        <Input
+          type="text"
+          required
+          placeholder="Vật tư dư thừa sau khi sửa chữa..."
+          value={reason}
+          onChange={(event) => onReasonChange(event.target.value)}
+        />
       </div>
-      <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '12px' }}>
-        <button type="button" className="btn btn-secondary" onClick={onClose}>Hủy</button>
-        <button type="submit" className="btn btn-warning"><RotateCcw size={14} /> Xác nhận</button>
+      <div className="modal-footer pt-2">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Hủy
+        </Button>
+        <Button type="submit" className="gap-1.5">
+          <RotateCcw className="h-4 w-4" /> Xác nhận
+        </Button>
       </div>
     </form>
   </Modal>

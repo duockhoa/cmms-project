@@ -1,163 +1,130 @@
 import React from 'react';
 import { Copy } from 'lucide-react';
 import { Modal } from '../../common/Modal';
+import { Button } from '../../ui/button';
+import { Label } from '../../ui/label';
+import { Badge } from '../../ui/badge';
+
+const selectClassName =
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 export const FunctionalUnitCloneModal: React.FC<any> = ({
   allEquipments, cloning, equipmentCode, equipmentName, handleDeselectAllUnits, handleExecuteClone,
   handleSelectAllUnits, handleSelectSourceEquipment, handleToggleUnitSelect,
   isCloneModalOpen, loadingSourceUnits, selectedSourceEqId, selectedUnitIds,
   setIsCloneModalOpen, sourceUnits, units,
-}) => (
-  <>
-      {isCloneModalOpen && (
-        <Modal
-          isOpen={isCloneModalOpen}
-          onClose={() => !cloning && setIsCloneModalOpen(false)}
-          title="Sao chép cụm chức năng từ thiết bị khác"
-          maxWidth="600px"
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-              Chọn một thiết bị tương tự có sẵn để sao chép nhanh toàn bộ hoặc một số cụm chức năng sang <strong>{equipmentName || equipmentCode}</strong>.
-            </div>
+}) => {
+  if (!isCloneModalOpen) return null;
 
-            {/* Dropdown chọn thiết bị nguồn */}
-            <div className="form-group">
-              <label className="form-label" style={{ fontWeight: 700 }}>Chọn thiết bị nguồn *</label>
-              <select
-                className="form-select"
-                value={selectedSourceEqId}
-                onChange={(e) => handleSelectSourceEquipment(e.target.value)}
-                autoFocus
-              >
-                <option value="">-- Chọn thiết bị để sao chép cụm chức năng --</option>
-                {allEquipments.map((eq: any) => (
-                  <option key={eq.id} value={eq.id}>
-                    [{eq.code}] {eq.name} {eq.category ? `(${eq.category})` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
+  return (
+    <Modal
+      isOpen={isCloneModalOpen}
+      onClose={() => !cloning && setIsCloneModalOpen(false)}
+      title="Sao chép cụm chức năng từ thiết bị khác"
+      maxWidth="600px"
+    >
+      <div className="flex flex-col gap-4">
+        <div className="text-xs text-muted-foreground">
+          Chọn một thiết bị tương tự có sẵn để sao chép nhanh toàn bộ hoặc một số cụm chức năng sang <strong className="text-foreground">{equipmentName || equipmentCode}</strong>.
+        </div>
 
-            {/* Danh sách các cụm của thiết bị nguồn */}
-            {selectedSourceEqId && (
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <label className="form-label" style={{ fontWeight: 700, margin: 0 }}>
-                    Danh sách cụm chức năng ({sourceUnits.length})
-                  </label>
-                  {sourceUnits.length > 0 && (
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        style={{ fontSize: '11px', padding: '2px 8px' }}
-                        onClick={handleSelectAllUnits}
-                      >
-                        Chọn tất cả
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        style={{ fontSize: '11px', padding: '2px 8px' }}
-                        onClick={handleDeselectAllUnits}
-                      >
-                        Bỏ chọn
-                      </button>
-                    </div>
-                  )}
+        <div className="space-y-1.5">
+          <Label className="text-xs font-bold">Chọn thiết bị nguồn *</Label>
+          <select
+            className={selectClassName}
+            value={selectedSourceEqId}
+            onChange={(e) => handleSelectSourceEquipment(e.target.value)}
+            autoFocus
+          >
+            <option value="">-- Chọn thiết bị để sao chép cụm chức năng --</option>
+            {allEquipments.map((eq: any) => (
+              <option key={eq.id} value={eq.id}>
+                [{eq.code}] {eq.name} {eq.category ? `(${eq.category})` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {selectedSourceEqId && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-bold">Danh sách cụm chức năng ({sourceUnits.length})</Label>
+              {sourceUnits.length > 0 && (
+                <div className="flex gap-1.5">
+                  <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]" onClick={handleSelectAllUnits}>
+                    Chọn tất cả
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]" onClick={handleDeselectAllUnits}>
+                    Bỏ chọn
+                  </Button>
                 </div>
+              )}
+            </div>
 
-                {loadingSourceUnits ? (
-                  <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
-                    Đang tải danh sách cụm...
-                  </div>
-                ) : sourceUnits.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '20px', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                    Thiết bị này chưa có cụm chức năng nào để sao chép.
-                  </div>
-                ) : (
-                  <div style={{
-                    maxHeight: '220px',
-                    overflowY: 'auto',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: '8px',
-                    backgroundColor: 'var(--bg-secondary)',
-                    padding: '6px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '6px'
-                  }}>
-                    {sourceUnits.map((su) => {
-                      const currentNames = new Set(units.map(u => u.name.toLowerCase().trim()));
-                      const isAlreadyExists = currentNames.has(su.name.toLowerCase().trim());
-                      const isChecked = selectedUnitIds.includes(su.id);
+            {loadingSourceUnits ? (
+              <div className="py-6 text-center text-xs text-muted-foreground">Đang tải danh sách cụm...</div>
+            ) : sourceUnits.length === 0 ? (
+              <div className="rounded-md bg-muted/40 p-5 text-center text-xs text-muted-foreground">
+                Thiết bị này chưa có cụm chức năng nào để sao chép.
+              </div>
+            ) : (
+              <div className="flex max-h-[220px] flex-col gap-1.5 overflow-y-auto rounded-lg border border-border bg-muted/30 p-1.5">
+                {sourceUnits.map((su: any) => {
+                  const currentNames = new Set(units.map((u: any) => u.name.toLowerCase().trim()));
+                  const isAlreadyExists = currentNames.has(su.name.toLowerCase().trim());
+                  const isChecked = selectedUnitIds.includes(su.id);
 
-                      return (
-                        <div
-                          key={su.id}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '10px',
-                            padding: '8px 10px',
-                            borderRadius: '6px',
-                            backgroundColor: isAlreadyExists ? 'var(--bg-tertiary)' : (isChecked ? 'rgba(37, 99, 235, 0.08)' : 'var(--bg-primary)'),
-                            border: isChecked && !isAlreadyExists ? '1px solid #2563eb' : '1px solid var(--border-color)',
-                            opacity: isAlreadyExists ? 0.6 : 1,
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            disabled={isAlreadyExists}
-                            checked={isChecked && !isAlreadyExists}
-                            onChange={() => handleToggleUnitSelect(su.id)}
-                            style={{ cursor: isAlreadyExists ? 'not-allowed' : 'pointer', width: '16px', height: '16px' }}
-                          />
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
-                              {su.name} <span style={{ fontFamily: 'monospace', fontSize: '11px', color: 'var(--text-muted)' }}>({su.code})</span>
-                            </div>
-                            {su.description && (
-                              <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                                {su.description}
-                              </div>
-                            )}
-                          </div>
-                          {isAlreadyExists && (
-                            <span className="badge" style={{ fontSize: '11px', backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}>
-                              Đã có trên máy
-                            </span>
-                          )}
+                  return (
+                    <label
+                      key={su.id}
+                      className={`flex items-center gap-2.5 rounded-md border px-2.5 py-2 transition-colors ${
+                        isAlreadyExists
+                          ? 'cursor-not-allowed border-border bg-muted/50 opacity-60'
+                          : isChecked
+                            ? 'cursor-pointer border-primary bg-primary/10'
+                            : 'cursor-pointer border-border bg-card hover:bg-muted/40'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        disabled={isAlreadyExists}
+                        checked={isChecked && !isAlreadyExists}
+                        onChange={() => handleToggleUnitSelect(su.id)}
+                        className="h-4 w-4 accent-primary"
+                      />
+                      <div className="flex-1">
+                        <div className="text-xs font-semibold text-foreground">
+                          {su.name} <span className="font-mono text-[11px] font-normal text-muted-foreground">({su.code})</span>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
+                        {su.description && (
+                          <div className="text-[11px] text-muted-foreground">{su.description}</div>
+                        )}
+                      </div>
+                      {isAlreadyExists && (
+                        <Badge variant="secondary" className="text-[11px]">Đã có trên máy</Badge>
+                      )}
+                    </label>
+                  );
+                })}
               </div>
             )}
-
-            <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={cloning}
-                onClick={() => setIsCloneModalOpen(false)}
-              >
-                Hủy bỏ
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={cloning || selectedUnitIds.length === 0}
-                onClick={handleExecuteClone}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <Copy size={14} /> {cloning ? 'Đang sao chép...' : `Sao chép (${selectedUnitIds.length}) cụm`}
-              </button>
-            </div>
           </div>
-        </Modal>
-      )}
-  </>
-);
+        )}
+
+        <div className="flex justify-end gap-2 border-t border-border pt-3">
+          <Button type="button" variant="outline" disabled={cloning} onClick={() => setIsCloneModalOpen(false)}>
+            Hủy bỏ
+          </Button>
+          <Button
+            type="button"
+            disabled={cloning || selectedUnitIds.length === 0}
+            onClick={handleExecuteClone}
+            className="gap-1.5"
+          >
+            <Copy size={14} /> {cloning ? 'Đang sao chép...' : `Sao chép (${selectedUnitIds.length})`}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+};

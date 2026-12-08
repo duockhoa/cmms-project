@@ -79,7 +79,7 @@ routes('FabricationController', {
   'createProgressLog deleteProgressLog startSession stopSession': 'fabrication:edit', update: ['fabrication:edit', 'fabrication:assign', 'fabrication:close'], remove: 'fabrication:delete',
 });
 routes('InventoryController', {
-  'getInventoryReport findAllReceipts findReceiptOne findAll findOne getItemTransactions': 'inventory:view', create: 'inventory:create', update: 'inventory:edit',
+  'getInventoryReport findAllReceipts findReceiptOne getAllTransactions findAll findOne getItemTransactions': 'inventory:view', create: 'inventory:create', update: 'inventory:edit',
   createReceipt: 'inventory:in', directIssue: 'inventory:out', 'adjustStock adjustIn adjustOut': 'inventory:adjust', remove: 'inventory:delete',
 });
 routes('ChecklistTemplatesController', { 'findAll findOne': ['checklists:view', 'schedules:view'], create: 'checklists:create', 'update remove addItems removeItem reorderItems': 'checklists:edit' });

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export interface BreadcrumbItem {
   label: string;
@@ -25,57 +26,44 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`page-header ${className}`.trim()}>
-      <div>
+    <div className={cn('page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5', className)}>
+      <div className="min-w-0">
         {breadcrumb && breadcrumb.length > 0 && (
-          <nav
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontSize: '12px',
-              color: 'var(--text-muted)',
-              marginBottom: '6px',
-            }}
-            aria-label="Breadcrumb"
-          >
+          <nav className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1.5" aria-label="Breadcrumb">
             {breadcrumb.map((item, index) => {
               const isLast = index === breadcrumb.length - 1;
               return (
                 <React.Fragment key={index}>
                   {item.path && !isLast ? (
-                    <Link
-                      to={item.path}
-                      style={{
-                        color: 'var(--text-secondary)',
-                        textDecoration: 'none',
-                        transition: 'color 0.2s',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--primary)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
-                    >
+                    <Link to={item.path} className="hover:text-foreground no-underline text-muted-foreground transition-colors">
                       {item.label}
                     </Link>
                   ) : (
-                    <span style={{ color: isLast ? 'var(--text-primary)' : 'inherit', fontWeight: isLast ? 600 : 400 }}>
-                      {item.label}
-                    </span>
+                    <span className={isLast ? 'font-semibold text-foreground' : undefined}>{item.label}</span>
                   )}
-                  {!isLast && <ChevronRight size={12} style={{ opacity: 0.6 }} />}
+                  {!isLast && <ChevronRight size={13} className="opacity-60" />}
                 </React.Fragment>
               );
             })}
           </nav>
         )}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <h1 className="page-title">{title}</h1>
+
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <h1 className="page-title text-xl sm:text-[22px] font-bold tracking-tight text-foreground m-0">
+            {title}
+          </h1>
           {badge}
         </div>
-        {subtitle && <p className="page-subtitle">{subtitle}</p>}
+
+        {subtitle && (
+          <p className="page-subtitle text-[13px] text-muted-foreground mt-0.5 m-0">
+            {subtitle}
+          </p>
+        )}
       </div>
 
       {actions && (
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-initial">
           {actions}
         </div>
       )}

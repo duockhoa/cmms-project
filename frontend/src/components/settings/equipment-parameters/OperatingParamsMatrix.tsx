@@ -1,6 +1,19 @@
 import React from 'react';
 import type { EquipmentParameterAssignmentModel } from '../../../hooks/useEquipmentParameterAssignment';
 import { CheckCheck, RefreshCw, Search, XSquare } from 'lucide-react';
+import { Button } from '../../ui/button';
+import { Input } from '../../ui/input';
+import { Badge } from '../../ui/badge';
+import { Card } from '../../ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../../ui/table';
+import { cn } from '@/lib/utils';
 
 interface OperatingParamsMatrixProps {
   model: EquipmentParameterAssignmentModel;
@@ -13,244 +26,165 @@ export const OperatingParamsMatrix: React.FC<OperatingParamsMatrixProps> = ({ mo
     selectedOpCount, setOpFilterStatus, setOpSearch,
   } = model;
 
+  if (activeSubTab !== 'OPERATING_PARAMS') return null;
+
   return (
-    <>
-{activeSubTab === 'OPERATING_PARAMS' && (
-  <div>
-    {/* Toolbar inside Tab 2 */}
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: '12px',
-        flexWrap: 'wrap',
-        gap: '10px',
-      }}
-    >
-      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', width: '260px' }}>
-          <input
-            type="text"
-            className="form-input"
-            placeholder="Tìm tham số vận hành..."
-            value={opSearch}
-            onChange={(e) => setOpSearch(e.target.value)}
-            style={{ paddingLeft: '32px', height: '34px', fontSize: '12.5px' }}
-          />
-          <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-        </div>
+    <div className="space-y-3">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-[250px]">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Tìm tham số vận hành..."
+              value={opSearch}
+              onChange={(e) => setOpSearch(e.target.value)}
+              className="h-8 pl-8 text-xs"
+            />
+          </div>
 
-        {/* Quick Filters */}
-        <div style={{ display: 'flex', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-color, #e2e8f0)' }}>
-          <button
-            type="button"
-            onClick={() => setOpFilterStatus('ALL')}
-            style={{
-              padding: '6px 12px',
-              border: 'none',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backgroundColor: opFilterStatus === 'ALL' ? 'var(--accent-blue, #2563eb)' : '#ffffff',
-              color: opFilterStatus === 'ALL' ? '#ffffff' : 'var(--text-primary)',
-            }}
-          >
-            Tất cả ({opParamRows.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setOpFilterStatus('SELECTED')}
-            style={{
-              padding: '6px 12px',
-              border: 'none',
-              borderLeft: '1px solid var(--border-color, #e2e8f0)',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backgroundColor: opFilterStatus === 'SELECTED' ? 'var(--accent-blue, #2563eb)' : '#ffffff',
-              color: opFilterStatus === 'SELECTED' ? '#ffffff' : 'var(--text-primary)',
-            }}
-          >
-            Đã chọn ({selectedOpCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setOpFilterStatus('UNSELECTED')}
-            style={{
-              padding: '6px 12px',
-              border: 'none',
-              borderLeft: '1px solid var(--border-color, #e2e8f0)',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backgroundColor: opFilterStatus === 'UNSELECTED' ? 'var(--accent-blue, #2563eb)' : '#ffffff',
-              color: opFilterStatus === 'UNSELECTED' ? '#ffffff' : 'var(--text-primary)',
-            }}
-          >
-            Chưa chọn ({opParamRows.length - selectedOpCount})
-          </button>
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', gap: '6px' }}>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => handleSelectAllOp(true)}
-          style={{ fontSize: '12px' }}
-        >
-          <CheckCheck size={13} /> Chọn tất cả
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => handleSelectAllOp(false)}
-          style={{ fontSize: '12px' }}
-        >
-          <XSquare size={13} /> Bỏ chọn tất cả
-        </button>
-      </div>
-    </div>
-
-    {/* Direct Table */}
-    {dataLoading ? (
-      <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
-        <RefreshCw size={22} className="animate-spin" style={{ margin: '0 auto 8px auto' }} />
-        Đang tải danh mục tham số vận hành...
-      </div>
-    ) : (
-      <div style={{ border: '1px solid var(--border-color, #e2e8f0)', borderRadius: '8px', overflow: 'hidden', backgroundColor: '#ffffff' }}>
-        <table className="custom-table" style={{ margin: 0, width: '100%' }}>
-          <thead>
-            <tr>
-              <th style={{ width: '50px', textAlign: 'center' }}>Theo dõi</th>
-              <th style={{ minWidth: '180px' }}>Tên tham số vận hành</th>
-              <th style={{ width: '80px', textAlign: 'center' }}>Đơn vị</th>
-              <th style={{ width: '130px', textAlign: 'center' }}>Tiêu chuẩn Min</th>
-              <th style={{ width: '130px', textAlign: 'center' }}>Tiêu chuẩn Max</th>
-              <th style={{ width: '130px', textAlign: 'center' }}>Giá trị chuẩn</th>
-              <th style={{ width: '100px', textAlign: 'center' }}>Trạng thái</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredOpRows.map(({ row, fullIdx }) => (
-              <tr
-                key={row.standardId}
-                style={{
-                  backgroundColor: row.isSelected ? 'rgba(37, 99, 235, 0.03)' : 'transparent',
-                  opacity: row.isSelected ? 1 : 0.65,
-                  transition: 'all 0.15s ease',
-                }}
+          <div className="inline-flex overflow-hidden rounded-md border border-border bg-card">
+            {([
+              { id: 'ALL', label: `Tất cả (${opParamRows.length})` },
+              { id: 'SELECTED', label: `Đã chọn (${selectedOpCount})` },
+              { id: 'UNSELECTED', label: `Chưa chọn (${opParamRows.length - selectedOpCount})` },
+            ] as const).map((tab, idx) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setOpFilterStatus(tab.id)}
+                className={cn(
+                  'px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                  idx > 0 && 'border-l border-border',
+                  opFilterStatus === tab.id
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-card text-foreground hover:bg-muted',
+                )}
               >
-                <td style={{ textAlign: 'center' }}>
-                  <input
-                    type="checkbox"
-                    checked={row.isSelected}
-                    onChange={() => handleToggleOpParam(fullIdx)}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                  />
-                </td>
-                <td>
-                  <div
-                    onClick={() => handleToggleOpParam(fullIdx)}
-                    style={{
-                      fontWeight: row.isSelected ? 700 : 500,
-                      color: row.isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
-                      cursor: 'pointer',
-                      fontSize: '13px',
-                    }}
-                  >
-                    {row.name}
-                  </div>
-                  {row.description && (
-                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      {row.description}
-                    </div>
-                  )}
-                </td>
-                <td style={{ textAlign: 'center' }}>
-                  {row.unit ? (
-                    <span style={{ padding: '2px 6px', borderRadius: '4px', backgroundColor: '#f1f5f9', fontSize: '11.5px', fontWeight: 600 }}>
-                      {row.unit}
-                    </span>
-                  ) : '—'}
-                </td>
-                <td>
-                  <input
-                    type="number"
-                    step="any"
-                    className="form-input"
-                    placeholder="Min..."
-                    disabled={!row.isSelected}
-                    value={row.minSpec}
-                    onChange={(e) => handleOpParamValueChange(fullIdx, 'minSpec', e.target.value)}
-                    style={{
-                      height: '32px',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      textAlign: 'center',
-                      backgroundColor: row.isSelected ? '#ffffff' : '#f8fafc',
-                    }}
-                  />
-                </td>
-                <td>
-                  <input
-                    type="number"
-                    step="any"
-                    className="form-input"
-                    placeholder="Max..."
-                    disabled={!row.isSelected}
-                    value={row.maxSpec}
-                    onChange={(e) => handleOpParamValueChange(fullIdx, 'maxSpec', e.target.value)}
-                    style={{
-                      height: '32px',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      textAlign: 'center',
-                      backgroundColor: row.isSelected ? '#ffffff' : '#f8fafc',
-                    }}
-                  />
-                </td>
-                <td>
-                  <input
-                    type="number"
-                    step="any"
-                    className="form-input"
-                    placeholder="Chuẩn..."
-                    disabled={!row.isSelected}
-                    value={row.standardValue}
-                    onChange={(e) => handleOpParamValueChange(fullIdx, 'standardValue', e.target.value)}
-                    style={{
-                      height: '32px',
-                      fontSize: '13px',
-                      textAlign: 'center',
-                      backgroundColor: row.isSelected ? '#ffffff' : '#f8fafc',
-                    }}
-                  />
-                </td>
-                <td style={{ textAlign: 'center' }}>
-                  <span
-                    style={{
-                      padding: '2px 8px',
-                      borderRadius: '10px',
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      backgroundColor: row.isSelected ? '#dcfce7' : '#f1f5f9',
-                      color: row.isSelected ? '#16a34a' : '#94a3b8',
-                    }}
-                  >
-                    {row.isSelected ? 'Đang theo dõi' : 'Không dùng'}
-                  </span>
-                </td>
-              </tr>
+                {tab.label}
+              </button>
             ))}
-          </tbody>
-        </table>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <Button type="button" variant="outline" size="sm" onClick={() => handleSelectAllOp(true)} className="h-8 gap-1 text-xs">
+            <CheckCheck className="h-3.5 w-3.5" /> Chọn tất cả
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => handleSelectAllOp(false)} className="h-8 gap-1 text-xs">
+            <XSquare className="h-3.5 w-3.5" /> Bỏ chọn
+          </Button>
+        </div>
       </div>
-    )}
-  </div>
-)}
-    </>
+
+      {/* Direct Table */}
+      {dataLoading ? (
+        <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
+          <RefreshCw className="mb-2 h-5 w-5 animate-spin text-primary" />
+          <span className="text-xs">Đang tải danh mục tham số vận hành...</span>
+        </div>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="w-14 text-center">Theo dõi</TableHead>
+                  <TableHead className="min-w-[180px]">Tên tham số vận hành</TableHead>
+                  <TableHead className="w-20 text-center">Đơn vị</TableHead>
+                  <TableHead className="w-[125px] text-center">Tiêu chuẩn Min</TableHead>
+                  <TableHead className="w-[125px] text-center">Tiêu chuẩn Max</TableHead>
+                  <TableHead className="w-[125px] text-center">Giá trị chuẩn</TableHead>
+                  <TableHead className="w-[110px] text-center">Trạng thái</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredOpRows.map(({ row, fullIdx }) => (
+                  <TableRow
+                    key={row.standardId}
+                    className={cn(row.isSelected ? 'bg-primary/5' : 'opacity-65')}
+                  >
+                    <TableCell className="text-center">
+                      <input
+                        type="checkbox"
+                        checked={row.isSelected}
+                        onChange={() => handleToggleOpParam(fullIdx)}
+                        className="h-4 w-4 cursor-pointer accent-primary"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div
+                        onClick={() => handleToggleOpParam(fullIdx)}
+                        className={cn(
+                          'cursor-pointer text-[13px]',
+                          row.isSelected ? 'font-bold text-foreground' : 'font-medium text-muted-foreground',
+                        )}
+                      >
+                        {row.name}
+                      </div>
+                      {row.description && (
+                        <div className="mt-0.5 text-[11.5px] text-muted-foreground">{row.description}</div>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {row.unit ? (
+                        <Badge variant="secondary" className="text-[11px] font-semibold">
+                          {row.unit}
+                        </Badge>
+                      ) : '—'}
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        step="any"
+                        placeholder="Min..."
+                        disabled={!row.isSelected}
+                        value={row.minSpec}
+                        onChange={(e) => handleOpParamValueChange(fullIdx, 'minSpec', e.target.value)}
+                        className="h-8 text-center text-[13px] font-semibold"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        step="any"
+                        placeholder="Max..."
+                        disabled={!row.isSelected}
+                        value={row.maxSpec}
+                        onChange={(e) => handleOpParamValueChange(fullIdx, 'maxSpec', e.target.value)}
+                        className="h-8 text-center text-[13px] font-semibold"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        step="any"
+                        placeholder="Chuẩn..."
+                        disabled={!row.isSelected}
+                        value={row.standardValue}
+                        onChange={(e) => handleOpParamValueChange(fullIdx, 'standardValue', e.target.value)}
+                        className="h-8 text-center text-[13px]"
+                      />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {row.isSelected ? (
+                        <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-[11px] text-emerald-700 dark:text-emerald-400">
+                          Đang theo dõi
+                        </Badge>
+                      ) : (
+                        <Badge variant="secondary" className="text-[11px] text-muted-foreground">
+                          Không dùng
+                        </Badge>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      )}
+    </div>
   );
 };

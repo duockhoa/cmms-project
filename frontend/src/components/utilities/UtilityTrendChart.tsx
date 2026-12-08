@@ -4,6 +4,7 @@ import {
   Eye, EyeOff, Calendar 
 } from 'lucide-react';
 import { formatVN } from '../../utils/formatters';
+import { Button } from '../ui/button';
 import {
   calculateNiceScale,
   createAreaChartPath,
@@ -250,34 +251,40 @@ export const UtilityTrendChart: React.FC<UtilityTrendChartProps> = ({
     <div className="utility-trend-chart-root">
       {/* 1. Thanh Chuyển Đổi Dạng Biểu Đồ Con (Tab Bar) */}
       <div className="chart-header-bar">
-        <div className="chart-submode-pills">
-          <button
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
             type="button"
+            variant={chartSubMode === 'LINE' ? 'default' : 'outline'}
+            size="sm"
             onClick={() => setChartSubMode('LINE')}
-            className={`submode-btn ${chartSubMode === 'LINE' ? 'active' : ''}`}
+            className="h-8 gap-1.5 text-xs"
             title="Biểu đồ đường diễn biến theo thời gian"
           >
             <LineChart size={13} />
-            <span>Đường Diễn Biến</span>
-          </button>
-          <button
+            <span>Đường diễn biến</span>
+          </Button>
+          <Button
             type="button"
+            variant={chartSubMode === 'BAR' ? 'default' : 'outline'}
+            size="sm"
             onClick={() => setChartSubMode('BAR')}
-            className={`submode-btn ${chartSubMode === 'BAR' ? 'active' : ''}`}
+            className="h-8 gap-1.5 text-xs"
             title="Biểu đồ cột so sánh cấp vào và tiêu thụ"
           >
             <BarChart2 size={13} />
-            <span>Cột So Sánh</span>
-          </button>
-          <button
+            <span>Cột so sánh</span>
+          </Button>
+          <Button
             type="button"
+            variant={chartSubMode === 'DONUT' ? 'default' : 'outline'}
+            size="sm"
             onClick={() => setChartSubMode('DONUT')}
-            className={`submode-btn ${chartSubMode === 'DONUT' ? 'active' : ''}`}
+            className="h-8 gap-1.5 text-xs"
             title="Cơ cấu tỷ trọng tiêu thụ giữa các phân xưởng"
           >
             <PieChart size={13} />
-            <span>Cơ Cấu Tỷ Trọng</span>
-          </button>
+            <span>Cơ cấu tỷ trọng</span>
+          </Button>
         </div>
       </div>
 
@@ -543,9 +550,9 @@ export const UtilityTrendChart: React.FC<UtilityTrendChartProps> = ({
                         onMouseLeave={() => setHoveredPointId(null)}
                         className={`point-chip-btn ${visible ? 'active' : 'inactive'} ${isHovered ? 'hovered' : ''}`}
                         style={{
-                          borderColor: visible ? p.color : '#e2e8f0',
-                          backgroundColor: visible ? `${p.color}15` : '#f8fafc',
-                          color: visible ? '#0f172a' : '#94a3b8',
+                          borderColor: visible ? p.color : 'hsl(var(--border))',
+                          backgroundColor: visible ? `${p.color}18` : 'hsl(var(--muted))',
+                          color: visible ? 'hsl(var(--foreground))' : 'hsl(var(--muted-foreground))',
                         }}
                         title={`${p.name} - ${p.location}`}
                       >

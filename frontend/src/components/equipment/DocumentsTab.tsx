@@ -1,5 +1,7 @@
 import React from 'react';
-import { FileText, Eye, Download } from 'lucide-react';
+import { FileText, Eye, Download, Upload } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 interface DocumentsTabProps {
   attachmentsList: any[];
@@ -17,70 +19,73 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
   API_BASE,
 }) => {
   return (
-    <div style={{ padding: '24px 0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ width: '150px' }}>
-          <select className="form-select" style={{ height: '32px', fontSize: '12px' }}>
-            <option>Tất cả tài liệu</option>
-          </select>
-        </div>
-        <div>
-          <label className="btn btn-primary btn-sm" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            + Tải lên tài liệu
-            <input type="file" style={{ display: 'none' }} onChange={handleFileUpload} />
-          </label>
-        </div>
+    <div className="py-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <select className="form-select w-44 h-8 text-xs">
+          <option>Tất cả tài liệu</option>
+        </select>
+        <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground shadow hover:bg-primary/90">
+          <Upload className="h-3.5 w-3.5" /> Tải lên tài liệu
+          <input type="file" className="hidden" onChange={handleFileUpload} />
+        </label>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {attachmentsList.length === 0 ? (
-          <div className="card" style={{ padding: '24px', textAlign: 'center', gridColumn: '1 / -1', color: 'var(--text-muted)', fontSize: '13px' }}>
-            Không có tài liệu hoặc SOP nào được tải lên cho thiết bị này
+          <div className="col-span-full rounded-lg border border-dashed border-border py-10 text-center text-xs text-muted-foreground">
+            Chưa có tài liệu hoặc SOP nào được tải lên cho thiết bị này.
           </div>
-        ) : attachmentsList.map((doc: any, idx: number) => {
-          const sizeStr = doc.fileSize > 1024 * 1024 
-            ? (doc.fileSize / (1024 * 1024)).toFixed(1) + ' MB' 
-            : (doc.fileSize / 1024).toFixed(0) + ' KB';
-          const downloadUrl = `${API_BASE}/api/v1/attachments/${doc.id}/download`;
-          const viewUrl = `${API_BASE}/api/v1/attachments/${doc.id}/view`;
+        ) : (
+          attachmentsList.map((doc: any, idx: number) => {
+            const sizeStr =
+              doc.fileSize > 1024 * 1024
+                ? `${(doc.fileSize / (1024 * 1024)).toFixed(1)} MB`
+                : `${(doc.fileSize / 1024).toFixed(0)} KB`;
+            const downloadUrl = `${API_BASE}/api/v1/attachments/${doc.id}/download`;
+            const viewUrl = `${API_BASE}/api/v1/attachments/${doc.id}/view`;
 
-          return (
-            <div key={doc.id || idx} className="card" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                <div style={{
-                  width: '36px', height: '36px', borderRadius: '6px',
-                  backgroundColor: '#f0fdf4',
-                  color: '#16a34a',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center'
-                }}>
-                  <FileText size={18} />
-                </div>
-                <div>
-                  <h4 style={{ fontSize: '13px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>{doc.originalName}</h4>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
-                    <span className="badge badge-secondary" style={{ fontSize: '9px', padding: '1px 6px' }}>{doc.description || 'SOP'}</span>
-                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{sizeStr}</span>
+            return (
+              <div
+                key={doc.id || idx}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3.5"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    <FileText className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium text-foreground">{doc.originalName}</div>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <Badge variant="secondary" className="text-[10px]">
+                        {doc.description || 'SOP'}
+                      </Badge>
+                      <span className="text-[11px] text-muted-foreground">{sizeStr}</span>
+                    </div>
                   </div>
                 </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    title="Xem trực tiếp"
+                    onClick={() => {
+                      setPreviewFileUrl(viewUrl);
+                      setPreviewFileName(doc.originalName);
+                    }}
+                  >
+                    <Eye className="h-4 w-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" title="Tải về" asChild>
+                    <a href={downloadUrl} target="_blank" rel="noreferrer">
+                      <Download className="h-4 w-4" />
+                    </a>
+                  </Button>
+                </div>
               </div>
-              <div style={{ display: 'flex', gap: '6px' }}>
-                <button 
-                  className="btn btn-secondary btn-sm" 
-                  title="Xem trực tiếp"
-                  onClick={() => {
-                    setPreviewFileUrl(viewUrl);
-                    setPreviewFileName(doc.originalName);
-                  }}
-                >
-                  <Eye size={14} />
-                </button>
-                <a href={downloadUrl} className="btn btn-secondary btn-sm" title="Tải về" target="_blank" rel="noreferrer">
-                  <Download size={14} />
-                </a>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
     </div>
   );

@@ -3,6 +3,9 @@ import { Upload, Download, FileSpreadsheet, CheckCircle2, AlertCircle, X } from 
 import { Modal } from '../common/Modal';
 import { api } from '../../services/api';
 import { useToast } from '../common/Toast';
+import { Button } from '../ui/button';
+import { Badge } from '../ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 interface FixedEquipmentInfo {
   id: string;
@@ -324,175 +327,122 @@ export const FunctionalUnitImportModal: React.FC<FunctionalUnitImportModalProps>
       }
       maxWidth="900px"
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-            padding: '14px 16px',
-            borderRadius: '10px',
-            backgroundColor: 'var(--bg-secondary, #f8fafc)',
-            border: '1px solid var(--border-color, #e2e8f0)',
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-primary)' }}>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-4">
+          <div className="space-y-1">
+            <div className="text-sm font-semibold text-foreground">
               Bước 1: Tải biểu mẫu cụm chức năng theo thiết bị
             </div>
-            <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+            <div className="text-xs text-muted-foreground">
               {fixedEquipment
                 ? 'Có thể điền nhiều cụm chức năng cho thiết bị này (hỗ trợ .xlsx, .xls, .csv).'
                 : 'Khớp thiết bị theo Mã hệ thống (EQ-xxxx), Mã cũ (TBNC...), Mã kế toán hoặc Tên thiết bị.'}
             </div>
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={handleDownloadTemplate}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={handleDownloadTemplate} className="gap-1.5">
             <Download size={15} />
-            <span>Tải biểu mẫu (.xlsx)</span>
-          </button>
+            <span>Tải biểu mẫu</span>
+          </Button>
         </div>
 
         <div
           onClick={() => fileInputRef.current?.click()}
-          style={{
-            border: '2px dashed var(--border-color, #cbd5e1)',
-            borderRadius: '10px',
-            padding: '22px 16px',
-            textAlign: 'center',
-            cursor: 'pointer',
-            backgroundColor: 'var(--bg-primary, #ffffff)',
-          }}
+          className="cursor-pointer rounded-lg border-2 border-dashed border-border bg-background p-6 text-center transition-colors hover:border-primary/60 hover:bg-muted/30"
         >
           <input
             ref={fileInputRef}
             type="file"
             accept=".xlsx,.xls,.csv"
             onChange={handleFileChange}
-            style={{ display: 'none' }}
+            className="hidden"
           />
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-            <FileSpreadsheet size={28} color="#2563eb" />
+          <div className="flex flex-col items-center gap-2">
+            <FileSpreadsheet size={28} className="text-primary" />
             {fileName ? (
-              <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+              <div className="text-sm font-semibold text-foreground">
                 Đã chọn: {fileName} ({parsedRows.length} dòng dữ liệu)
               </div>
             ) : (
-              <div style={{ fontSize: '13.5px', fontWeight: 500, color: 'var(--text-primary)' }}>
+              <div className="text-sm font-medium text-foreground">
                 Nhấn để chọn file Excel cụm chức năng cần import
               </div>
             )}
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+            <div className="text-xs text-muted-foreground">
               Định dạng hỗ trợ: .xlsx, .xls, .csv (tối đa 1000 dòng/lần)
             </div>
           </div>
         </div>
 
         {parsedRows.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              <span style={{ fontSize: '12.5px', padding: '4px 10px', borderRadius: '999px', backgroundColor: '#eff6ff', color: '#1d4ed8', fontWeight: 600 }}>
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="outline" className="border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                 Tổng dòng: {parsedRows.length}
-              </span>
-              <span style={{ fontSize: '12.5px', padding: '4px 10px', borderRadius: '999px', backgroundColor: '#dcfce7', color: '#15803d', fontWeight: 600 }}>
+              </Badge>
+              <Badge variant="outline" className="border-emerald-300 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
                 Hợp lệ: {validRows.length}
-              </span>
+              </Badge>
               {clientErrorRows.length > 0 && (
-                <span style={{ fontSize: '12.5px', padding: '4px 10px', borderRadius: '999px', backgroundColor: '#fee2e2', color: '#b91c1c', fontWeight: 600 }}>
+                <Badge variant="outline" className="border-destructive/40 bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">
                   Lỗi kiểm tra: {clientErrorRows.length}
-                </span>
+                </Badge>
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={resetState}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                fontSize: '12.5px',
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-secondary)',
-                cursor: 'pointer',
-              }}
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={resetState} className="gap-1 text-xs text-muted-foreground">
               <X size={14} /> Chọn file khác
-            </button>
+            </Button>
           </div>
         )}
 
         {parsedRows.length > 0 && !importResult && (
-          <div style={{ maxHeight: '300px', overflow: 'auto', border: '1px solid var(--border-color, #e2e8f0)', borderRadius: '8px' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
-              <thead style={{ position: 'sticky', top: 0, backgroundColor: 'var(--bg-secondary, #f8fafc)', zIndex: 1 }}>
-                <tr>
-                  <th style={{ padding: '8px 10px', textAlign: 'left', borderBottom: '1px solid var(--border-color, #e2e8f0)' }}>Dòng</th>
-                  <th style={{ padding: '8px 10px', textAlign: 'left', borderBottom: '1px solid var(--border-color, #e2e8f0)' }}>Mã / Tên thiết bị</th>
-                  <th style={{ padding: '8px 10px', textAlign: 'left', borderBottom: '1px solid var(--border-color, #e2e8f0)' }}>Tên cụm chức năng</th>
-                  <th style={{ padding: '8px 10px', textAlign: 'left', borderBottom: '1px solid var(--border-color, #e2e8f0)' }}>Mã cụm</th>
-                  <th style={{ padding: '8px 10px', textAlign: 'left', borderBottom: '1px solid var(--border-color, #e2e8f0)' }}>Nhóm</th>
-                  <th style={{ padding: '8px 10px', textAlign: 'left', borderBottom: '1px solid var(--border-color, #e2e8f0)' }}>Kiểm tra</th>
-                </tr>
-              </thead>
-              <tbody>
+          <div className="max-h-[300px] overflow-auto rounded-lg border border-border">
+            <Table className="text-xs">
+              <TableHeader className="sticky top-0 z-10 bg-muted/90 backdrop-blur-sm">
+                <TableRow>
+                  <TableHead>Dòng</TableHead>
+                  <TableHead>Mã / Tên thiết bị</TableHead>
+                  <TableHead>Tên cụm chức năng</TableHead>
+                  <TableHead>Mã cụm</TableHead>
+                  <TableHead>Nhóm</TableHead>
+                  <TableHead>Kiểm tra</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {parsedRows.map((row) => (
-                  <tr
-                    key={row.rowNumber}
-                    style={{
-                      backgroundColor: row.clientError ? '#fef2f2' : 'transparent',
-                      borderBottom: '1px solid var(--border-color, #f1f5f9)',
-                    }}
-                  >
-                    <td style={{ padding: '7px 10px', fontWeight: 600 }}>{row.rowNumber}</td>
-                    <td style={{ padding: '7px 10px' }}>{row.equipmentKey || <span style={{ color: '#dc2626' }}>(Trống)</span>}</td>
-                    <td style={{ padding: '7px 10px' }}>{row.name || <span style={{ color: '#dc2626' }}>(Trống)</span>}</td>
-                    <td style={{ padding: '7px 10px' }}>{row.code || '(Tự sinh)'}</td>
-                    <td style={{ padding: '7px 10px' }}>{row.category || '-'}</td>
-                    <td style={{ padding: '7px 10px' }}>
+                  <TableRow key={row.rowNumber} className={row.clientError ? 'bg-destructive/5' : undefined}>
+                    <TableCell className="font-semibold">{row.rowNumber}</TableCell>
+                    <TableCell>{row.equipmentKey || <span className="text-destructive">(Trống)</span>}</TableCell>
+                    <TableCell>{row.name || <span className="text-destructive">(Trống)</span>}</TableCell>
+                    <TableCell>{row.code || '(Tự sinh)'}</TableCell>
+                    <TableCell>{row.category || '-'}</TableCell>
+                    <TableCell>
                       {row.clientError ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#dc2626', fontWeight: 500 }}>
+                        <span className="inline-flex items-center gap-1 font-medium text-destructive">
                           <AlertCircle size={13} /> {row.clientError}
                         </span>
                       ) : (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#16a34a', fontWeight: 500 }}>
+                        <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
                           <CheckCircle2 size={13} /> Hợp lệ
                         </span>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 
         {importResult && (
-          <div
-            style={{
-              padding: '14px 16px',
-              borderRadius: '8px',
-              border: '1px solid var(--border-color, #e2e8f0)',
-              backgroundColor: 'var(--bg-secondary, #f8fafc)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-            }}
-          >
-            <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-primary)' }}>
+          <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/40 p-4">
+            <div className="text-sm font-semibold text-foreground">
               Kết quả Import: Đã thêm {importResult.createdCount}/{importResult.totalRows} cụm chức năng
               {importResult.skippedCount > 0 ? ` (${importResult.skippedCount} dòng bỏ qua)` : ''}
             </div>
 
             {importResult.errors.length > 0 && (
-              <div style={{ maxHeight: '180px', overflowY: 'auto', fontSize: '12.5px', color: '#b91c1c', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div className="flex max-h-[180px] flex-col gap-1 overflow-y-auto text-xs text-destructive">
                 {importResult.errors.map((err, i) => (
                   <div key={i}>
                     • Dòng {err.rowNumber} {err.equipmentKey ? `[${err.equipmentKey}] ` : ''}{err.name ? `(${err.name})` : ''}: {err.reason}
@@ -503,25 +453,24 @@ export const FunctionalUnitImportModal: React.FC<FunctionalUnitImportModalProps>
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '8px', borderTop: '1px solid var(--border-color, #e2e8f0)' }}>
-          <button type="button" className="btn btn-secondary" onClick={handleClose} disabled={isImporting}>
+        <div className="flex justify-end gap-2.5 border-t border-border pt-3">
+          <Button type="button" variant="outline" onClick={handleClose} disabled={isImporting}>
             {importResult ? 'Đóng' : 'Hủy'}
-          </button>
+          </Button>
           {!importResult && (
-            <button
+            <Button
               type="button"
-              className="btn btn-primary"
               onClick={handleConfirmImport}
               disabled={isImporting || validRows.length === 0}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+              className="gap-1.5"
             >
               <Upload size={15} />
               <span>
                 {isImporting
                   ? `Đang import${importProgress ? ` (${importProgress.done}/${importProgress.total})` : '...'}`
-                  : `Xác nhận Import (${validRows.length} cụm)`}
+                  : `Import (${validRows.length})`}
               </span>
-            </button>
+            </Button>
           )}
         </div>
       </div>

@@ -1,16 +1,50 @@
-import React from 'react';
-import { Loader2, Users, Check, Plus, X, Building2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Loader2, Users, Check, Plus, X, Building2, Search } from 'lucide-react';
 import { Modal } from '../../common/Modal';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+
+const normalizeVi = (value?: string | null) =>
+  (value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
 
 export const WorkOrderDispatchModals: React.FC<any> = ({
-  actionLoading, assignableUsers, assignedExecutorId, assignedExecutorIds = [],
-  availableDepartments = [], selectedDepartment = '', handleDepartmentChange,
-  classificationNotes, classificationResult, escalateReason, handleAssignExecutorSubmit,
-  handleClassifySubmit, handleEscalateSubmit, isAssignExecutorOpen,
-  isClassifyOpen, isEscalateOpen, setAssignedExecutorId, setAssignedExecutorIds,
-  setClassificationNotes, setClassificationResult, setEscalateReason,
-  setIsAssignExecutorOpen, setIsClassifyOpen, setIsEscalateOpen, targetDeptLabel,
+  actionLoading,
+  assignableUsers,
+  assignedExecutorId,
+  assignedExecutorIds = [],
+  availableDepartments = [],
+  selectedDepartment = '',
+  handleDepartmentChange,
+  classificationNotes,
+  classificationResult,
+  escalateReason,
+  handleAssignExecutorSubmit,
+  handleClassifySubmit,
+  handleEscalateSubmit,
+  isAssignExecutorOpen,
+  isClassifyOpen,
+  isEscalateOpen,
+  setAssignedExecutorId,
+  setAssignedExecutorIds,
+  setClassificationNotes,
+  setClassificationResult,
+  setEscalateReason,
+  setIsAssignExecutorOpen,
+  setIsClassifyOpen,
+  setIsEscalateOpen,
+  targetDeptLabel,
 }) => {
+  const [userSearch, setUserSearch] = useState('');
+
   const activeDept = selectedDepartment || targetDeptLabel || '';
   const isDeptChanged = Boolean(
     activeDept &&
@@ -18,9 +52,21 @@ export const WorkOrderDispatchModals: React.FC<any> = ({
     activeDept.trim().toLowerCase() !== targetDeptLabel.trim().toLowerCase()
   );
 
-  const currentSelectedIds: string[] = Array.isArray(assignedExecutorIds) && assignedExecutorIds.length > 0
-    ? assignedExecutorIds
-    : (assignedExecutorId ? [assignedExecutorId] : []);
+  const filteredAssignableUsers = useMemo(() => {
+    const q = normalizeVi(userSearch);
+    const list = Array.isArray(assignableUsers) ? assignableUsers : [];
+    if (!q) return list;
+    return list.filter((t: any) =>
+      normalizeVi([t.name, t.department, t.specialty, t.employeeCode, t.email].filter(Boolean).join(' ')).includes(q),
+    );
+  }, [assignableUsers, userSearch]);
+
+  const currentSelectedIds: string[] =
+    Array.isArray(assignedExecutorIds) && assignedExecutorIds.length > 0
+      ? assignedExecutorIds
+      : assignedExecutorId
+        ? [assignedExecutorId]
+        : [];
 
   const handleToggleUser = (userId: string) => {
     const nextIds = currentSelectedIds.includes(userId)
@@ -32,14 +78,18 @@ export const WorkOrderDispatchModals: React.FC<any> = ({
 
   return (
     <>
-      {/* 4. Modal Yêu cầu hỗ trợ kỹ thuật */}
+      {/* Yêu cầu hỗ trợ kỹ thuật */}
       {isEscalateOpen && (
-        <Modal isOpen={isEscalateOpen} onClose={() => setIsEscalateOpen(false)} title="Yêu cầu hỗ trợ kỹ thuật" maxWidth="480px">
-          <form onSubmit={handleEscalateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Lý do yêu cầu hỗ trợ *</label>
-              <textarea
-                className="form-input"
+        <Modal
+          isOpen={isEscalateOpen}
+          onClose={() => setIsEscalateOpen(false)}
+          title="Yêu cầu hỗ trợ kỹ thuật"
+          maxWidth="480px"
+        >
+          <form onSubmit={handleEscalateSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Lý do yêu cầu hỗ trợ <span className="text-destructive">*</span></Label>
+              <Textarea
                 rows={3}
                 required
                 placeholder="Nhập tình trạng cần hỗ trợ kỹ thuật..."
@@ -48,50 +98,59 @@ export const WorkOrderDispatchModals: React.FC<any> = ({
               />
             </div>
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsEscalateOpen(false)}>Hủy</button>
-              <button type="submit" className="btn btn-danger" disabled={actionLoading}>
-                {actionLoading ? <Loader2 className="animate-spin" size={15} /> : 'Xác nhận'}
-              </button>
+            <div className="modal-footer pt-2">
+              <Button type="button" variant="outline" onClick={() => setIsEscalateOpen(false)}>
+                Hủy
+              </Button>
+              <Button type="submit" variant="destructive" disabled={actionLoading}>
+                {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </form>
         </Modal>
       )}
 
-      {/* 5. Modal Phân loại phương án xử lý */}
+      {/* Phân loại phương án xử lý */}
       {isClassifyOpen && (
-        <Modal isOpen={isClassifyOpen} onClose={() => setIsClassifyOpen(false)} title="Phân loại xử lý sự cố" maxWidth="500px">
-          <form onSubmit={handleClassifySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Phương án xử lý *</label>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', padding: '10px 12px', border: classificationResult === 'WORKSHOP_CONTINUE' ? '2px solid #2563eb' : '1px solid var(--border-color)', borderRadius: '8px', backgroundColor: classificationResult === 'WORKSHOP_CONTINUE' ? 'rgba(37, 99, 235, 0.05)' : 'transparent', fontWeight: 600, fontSize: '13.5px' }}>
-                  <input
-                    type="radio"
-                    name="classificationResult"
-                    value="WORKSHOP_CONTINUE"
-                    checked={classificationResult === 'WORKSHOP_CONTINUE'}
-                    onChange={(e) => setClassificationResult(e.target.value)}
-                  />
-                  <span>Tự xử lý nội bộ tại xưởng</span>
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', padding: '10px 12px', border: classificationResult === 'MAINTENANCE_REQUIRED' ? '2px solid #2563eb' : '1px solid var(--border-color)', borderRadius: '8px', backgroundColor: classificationResult === 'MAINTENANCE_REQUIRED' ? 'rgba(37, 99, 235, 0.05)' : 'transparent', fontWeight: 600, fontSize: '13.5px' }}>
-                  <input
-                    type="radio"
-                    name="classificationResult"
-                    value="MAINTENANCE_REQUIRED"
-                    checked={classificationResult === 'MAINTENANCE_REQUIRED'}
-                    onChange={(e) => setClassificationResult(e.target.value)}
-                  />
-                  <span>Chuyển Cơ điện / Kỹ thuật hỗ trợ</span>
-                </label>
+        <Modal
+          isOpen={isClassifyOpen}
+          onClose={() => setIsClassifyOpen(false)}
+          title="Phân loại xử lý sự cố"
+          maxWidth="500px"
+        >
+          <form onSubmit={handleClassifySubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Phương án xử lý <span className="text-destructive">*</span></Label>
+              <div className="space-y-2">
+                {[
+                  { value: 'WORKSHOP_CONTINUE', label: 'Tự xử lý nội bộ tại xưởng' },
+                  { value: 'MAINTENANCE_REQUIRED', label: 'Chuyển Cơ điện / Kỹ thuật hỗ trợ' },
+                ].map((opt) => (
+                  <label
+                    key={opt.value}
+                    className={cn(
+                      'flex cursor-pointer items-center gap-2.5 rounded-lg border p-3 text-sm font-medium transition-colors',
+                      classificationResult === opt.value
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border bg-card text-foreground hover:bg-accent'
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="classificationResult"
+                      value={opt.value}
+                      checked={classificationResult === opt.value}
+                      onChange={(e) => setClassificationResult(e.target.value)}
+                    />
+                    <span>{opt.label}</span>
+                  </label>
+                ))}
               </div>
             </div>
 
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Ghi chú kỹ thuật</label>
-              <textarea
-                className="form-input"
+            <div className="space-y-1.5">
+              <Label>Ghi chú kỹ thuật</Label>
+              <Textarea
                 rows={2}
                 placeholder="Nhận định sơ bộ..."
                 value={classificationNotes}
@@ -99,17 +158,19 @@ export const WorkOrderDispatchModals: React.FC<any> = ({
               />
             </div>
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsClassifyOpen(false)}>Hủy</button>
-              <button type="submit" className="btn btn-primary" disabled={actionLoading || !classificationResult}>
-                {actionLoading ? <Loader2 className="animate-spin" size={15} /> : 'Xác nhận'}
-              </button>
+            <div className="modal-footer pt-2">
+              <Button type="button" variant="outline" onClick={() => setIsClassifyOpen(false)}>
+                Hủy
+              </Button>
+              <Button type="submit" disabled={actionLoading || !classificationResult}>
+                {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </form>
         </Modal>
       )}
 
-      {/* 6. Modal Phân công / Đổi bộ phận & nhân sự phụ trách */}
+      {/* Phân công / Đổi bộ phận & nhân sự phụ trách */}
       {isAssignExecutorOpen && (
         <Modal
           isOpen={isAssignExecutorOpen}
@@ -117,24 +178,23 @@ export const WorkOrderDispatchModals: React.FC<any> = ({
           title="Phân công nhân sự"
           maxWidth="560px"
         >
-          <form onSubmit={handleAssignExecutorSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <label className="form-label" style={{ marginBottom: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Building2 size={15} color="#2563eb" /> Bộ phận phụ trách *
-                </label>
+          <form onSubmit={handleAssignExecutorSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label className="flex items-center gap-1.5">
+                  <Building2 className="h-4 w-4 text-primary" /> Bộ phận phụ trách <span className="text-destructive">*</span>
+                </Label>
                 {isDeptChanged && targetDeptLabel && (
-                  <span style={{ fontSize: '12px', color: '#2563eb', fontWeight: 600 }}>
+                  <span className="text-xs font-semibold text-primary">
                     {targetDeptLabel} → {activeDept}
                   </span>
                 )}
               </div>
 
               <select
-                className="form-select"
+                className="form-select font-medium"
                 value={activeDept}
                 onChange={(e) => handleDepartmentChange && handleDepartmentChange(e.target.value)}
-                style={{ fontWeight: 600 }}
               >
                 {availableDepartments.map((dept: string) => (
                   <option key={dept} value={dept}>{dept}</option>
@@ -145,113 +205,116 @@ export const WorkOrderDispatchModals: React.FC<any> = ({
               </select>
             </div>
 
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <label className="form-label" style={{ marginBottom: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Users size={15} color="#2563eb" /> Nhân sự thực hiện {!isDeptChanged && '*'}
-                </label>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label className="flex items-center gap-1.5">
+                  <Users className="h-4 w-4 text-primary" /> Nhân sự thực hiện {!isDeptChanged && <span className="text-destructive">*</span>}
+                </Label>
                 {currentSelectedIds.length > 0 && (
-                  <button
+                  <Button
                     type="button"
-                    className="btn btn-secondary btn-sm"
-                    style={{ padding: '2px 8px', fontSize: '11px' }}
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-xs"
                     onClick={() => {
                       if (setAssignedExecutorIds) setAssignedExecutorIds([]);
                       if (setAssignedExecutorId) setAssignedExecutorId('');
                     }}
                   >
                     Bỏ chọn ({currentSelectedIds.length})
-                  </button>
+                  </Button>
                 )}
               </div>
 
               {currentSelectedIds.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
+                <div className="flex flex-wrap gap-1.5">
                   {currentSelectedIds.map((userId) => {
                     const u = assignableUsers.find((t: any) => t.id === userId);
                     return (
-                      <span
-                        key={userId}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          fontSize: '12px',
-                          backgroundColor: '#eff6ff',
-                          color: '#1d4ed8',
-                          border: '1px solid #bfdbfe',
-                          fontWeight: 600,
-                        }}
-                      >
+                      <Badge key={userId} variant="info" className="gap-1 pr-1">
                         {u ? u.name : userId}
                         <button
                           type="button"
                           onClick={() => handleToggleUser(userId)}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', color: '#1d4ed8' }}
+                          className="rounded-sm hover:bg-primary/20 p-0.5"
                         >
-                          <X size={13} />
+                          <X className="h-3 w-3" />
                         </button>
-                      </span>
+                      </Badge>
                     );
                   })}
                 </div>
               )}
 
               {assignableUsers.length > 0 ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '6px',
-                    maxHeight: '180px',
-                    overflowY: 'auto',
-                    padding: '8px',
-                    backgroundColor: '#f8fafc',
-                    borderRadius: '8px',
-                    border: '1px solid #e2e8f0',
-                  }}
-                >
-                  {assignableUsers.map((t: any) => {
-                    const isSelected = currentSelectedIds.includes(t.id);
-                    return (
+                <div className="space-y-2">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      type="text"
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      placeholder="Tìm theo tên, chuyên môn..."
+                      className="h-8 bg-card pl-8 pr-7 text-xs"
+                    />
+                    {userSearch && (
                       <button
-                        key={t.id}
                         type="button"
-                        onClick={() => handleToggleUser(t.id)}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          padding: '6px 10px',
-                          borderRadius: '6px',
-                          fontSize: '12.5px',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          border: isSelected ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                          backgroundColor: isSelected ? '#eff6ff' : '#ffffff',
-                          color: isSelected ? '#1d4ed8' : '#334155',
-                        }}
+                        onClick={() => setUserSearch('')}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                        title="Xóa từ khóa"
                       >
-                        {isSelected ? <Check size={13} color="#2563eb" /> : <Plus size={13} color="#94a3b8" />}
-                        <span>{t.name}</span>
+                        <X className="h-3 w-3" />
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
+
+                  <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-muted/30 p-2.5">
+                    {filteredAssignableUsers.length > 0 ? (
+                      filteredAssignableUsers.map((t: any) => {
+                        const isSelected = currentSelectedIds.includes(t.id);
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => handleToggleUser(t.id)}
+                            className={cn(
+                              'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors',
+                              isSelected
+                                ? 'border-primary bg-primary/10 text-primary'
+                                : 'border-border bg-card text-foreground hover:bg-accent'
+                            )}
+                          >
+                            {isSelected ? <Check className="h-3 w-3 text-primary" /> : <Plus className="h-3 w-3 text-muted-foreground" />}
+                            <span>{t.name}</span>
+                            {t.specialty && <span className="text-[10px] text-muted-foreground">({t.specialty})</span>}
+                          </button>
+                        );
+                      })
+                    ) : (
+                      <span className="text-xs italic text-muted-foreground">
+                        Không tìm thấy nhân sự phù hợp &quot;{userSearch}&quot;.
+                      </span>
+                    )}
+                  </div>
                 </div>
               ) : (
-                <div style={{ fontSize: '12.5px', color: '#b45309', padding: '8px 10px', backgroundColor: '#fffbeb', borderRadius: '6px', border: '1px solid #fef3c7' }}>
+                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
                   Chưa có nhân sự thuộc "{activeDept}".
                 </div>
               )}
             </div>
 
-            <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setIsAssignExecutorOpen(false)}>Hủy</button>
-              <button type="submit" className="btn btn-primary" disabled={actionLoading || (currentSelectedIds.length === 0 && !isDeptChanged)}>
-                {actionLoading ? <Loader2 className="animate-spin" size={15} /> : 'Xác nhận'}
-              </button>
+            <div className="modal-footer pt-2">
+              <Button type="button" variant="outline" onClick={() => setIsAssignExecutorOpen(false)}>
+                Hủy
+              </Button>
+              <Button
+                type="submit"
+                disabled={actionLoading || (currentSelectedIds.length === 0 && !isDeptChanged)}
+              >
+                {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Xác nhận'}
+              </Button>
             </div>
           </form>
         </Modal>

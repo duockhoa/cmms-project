@@ -51,8 +51,8 @@ export class EquipmentController {
 
   @ApiStandardResponse({ summary: 'Lấy chi tiết thiết bị theo ID', method: 'GET', path: '/equipment/{id}' })
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.equipmentService.findOne(id);
+  findOne(@Param('id') id: string, @Req() req: any) {
+    return this.equipmentService.findOne(id, req.user);
   }
 
   @ApiStandardResponse({ summary: 'Lấy danh mục phụ tùng BOM của thiết bị', method: 'GET', path: '/equipment/{id}/spare-parts' })

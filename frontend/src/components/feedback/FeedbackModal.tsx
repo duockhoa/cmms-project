@@ -3,6 +3,10 @@ import { Modal } from '../common/Modal';
 import { api } from '../../services/api';
 import { useToast } from '../common/Toast';
 import { MessageSquarePlus, Upload, X, Loader2, Bug, Lightbulb, Sparkles, HelpCircle } from 'lucide-react';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -88,8 +92,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, o
 
       const res = await api.createFeedback(payload);
       toast.success('Gửi thành công', `Đã ghi nhận yêu cầu mã [${res.code}]. Chúng tôi sẽ phản hồi sớm nhất!`);
-      
-      // Reset form
+
       setTitle('');
       setDescription('');
       setType('BUG');
@@ -107,18 +110,18 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, o
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Góp ý & Báo lỗi Ứng dụng DK.QLTB" maxWidth="580px">
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {/* Type selector */}
-        <div>
-          <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>
-            Phân loại yêu cầu <span style={{ color: 'var(--danger)' }}>*</span>
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+        <div className="space-y-1.5">
+          <Label className="text-xs font-semibold">
+            Phân loại yêu cầu <span className="text-destructive">*</span>
+          </Label>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
-              { id: 'BUG', label: 'Báo lỗi', icon: Bug, color: '#dc2626', bg: '#fee2e2' },
-              { id: 'FEATURE', label: 'Tính năng mới', icon: Sparkles, color: '#2563eb', bg: '#dbeafe' },
-              { id: 'IMPROVEMENT', label: 'Cải tiến', icon: Lightbulb, color: '#d97706', bg: '#fef3c7' },
-              { id: 'OTHER', label: 'Khác', icon: HelpCircle, color: '#4b5563', bg: '#f3f4f6' },
+              { id: 'BUG', label: 'Báo lỗi', icon: Bug, activeClass: 'border-destructive bg-destructive/10 text-destructive' },
+              { id: 'FEATURE', label: 'Tính năng mới', icon: Sparkles, activeClass: 'border-primary bg-primary/10 text-primary' },
+              { id: 'IMPROVEMENT', label: 'Cải tiến', icon: Lightbulb, activeClass: 'border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400' },
+              { id: 'OTHER', label: 'Khác', icon: HelpCircle, activeClass: 'border-muted-foreground bg-muted text-foreground' },
             ].map(item => {
               const Icon = item.icon;
               const isSelected = type === item.id;
@@ -127,21 +130,11 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, o
                   key={item.id}
                   type="button"
                   onClick={() => setType(item.id)}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '4px',
-                    padding: '8px 4px',
-                    borderRadius: '8px',
-                    border: isSelected ? `2px solid ${item.color}` : '1px solid var(--border-color)',
-                    backgroundColor: isSelected ? item.bg : 'var(--bg-card)',
-                    color: isSelected ? item.color : 'var(--text-primary)',
-                    cursor: 'pointer',
-                    fontWeight: isSelected ? 700 : 500,
-                    fontSize: '12px',
-                    transition: 'all 0.15s ease',
-                  }}
+                  className={`flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 px-1 py-2 text-xs transition-all ${
+                    isSelected
+                      ? `${item.activeClass} font-bold`
+                      : 'border-border bg-card font-medium text-muted-foreground hover:bg-muted/40'
+                  }`}
                 >
                   <Icon size={16} />
                   <span>{item.label}</span>
@@ -152,13 +145,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, o
         </div>
 
         {/* Title */}
-        <div>
-          <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-            Nội dung tóm tắt <span style={{ color: 'var(--danger)' }}>*</span>
-          </label>
-          <input
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold">
+            Nội dung tóm tắt <span className="text-destructive">*</span>
+          </Label>
+          <Input
             type="text"
-            className="form-input"
             placeholder="VD: Không xuất được báo cáo PDF, lỗi nút lưu..."
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -167,42 +159,34 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, o
         </div>
 
         {/* Description */}
-        <div>
-          <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-            Mô tả chi tiết yêu cầu / Lỗi gặp phải <span style={{ color: 'var(--danger)' }}>*</span>
-          </label>
-          <textarea
-            className="form-input"
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold">
+            Mô tả chi tiết yêu cầu / Lỗi gặp phải <span className="text-destructive">*</span>
+          </Label>
+          <Textarea
             rows={4}
             placeholder="Mô tả cụ thể các bước dẫn tới lỗi hoặc mong muốn điều chỉnh hệ thống..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             required
-            style={{ resize: 'vertical' }}
           />
         </div>
 
         {/* Two-column: Requester & Department */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          <div>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-              Người yêu cầu
-            </label>
-            <input
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Người yêu cầu</Label>
+            <Input
               type="text"
-              className="form-input"
               value={requesterName}
               onChange={(e) => setRequesterName(e.target.value)}
               placeholder="Tên người gửi"
             />
           </div>
-          <div>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-              Bộ phận / Phòng ban
-            </label>
-            <input
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Bộ phận / Phòng ban</Label>
+            <Input
               type="text"
-              className="form-input"
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
               placeholder="VD: Xưởng Hoàn thiện"
@@ -211,13 +195,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, o
         </div>
 
         {/* Phone */}
-        <div>
-          <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-            Số điện thoại liên hệ (nếu có)
-          </label>
-          <input
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold">Số điện thoại liên hệ (nếu có)</Label>
+          <Input
             type="text"
-            className="form-input"
             placeholder="VD: 0988xxxxxx"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -225,38 +206,33 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, o
         </div>
 
         {/* Image Attachments */}
-        <div>
-          <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>
-            Hình ảnh minh họa / Đính kèm
-          </label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+        <div className="space-y-1.5">
+          <Label className="text-xs font-semibold">Hình ảnh minh họa / Đính kèm</Label>
+          <div className="flex flex-wrap items-center gap-2">
             {attachments.map((url, idx) => (
-              <div key={idx} style={{ position: 'relative', width: '64px', height: '64px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
-                <img src={url} alt={`attach-${idx}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <div key={idx} className="relative h-16 w-16 overflow-hidden rounded-md border border-border">
+                <img src={url} alt={`attach-${idx}`} className="h-full w-full object-cover" />
                 <button
                   type="button"
                   onClick={() => handleRemoveAttachment(idx)}
-                  style={{
-                    position: 'absolute', top: 2, right: 2, background: 'rgba(0,0,0,0.6)', color: '#fff',
-                    border: 'none', borderRadius: '50%', width: '18px', height: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0
-                  }}
+                  className="absolute right-0.5 top-0.5 flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-full border-0 bg-black/60 p-0 text-white"
                 >
                   <X size={12} />
                 </button>
               </div>
             ))}
 
-            <label style={{
-              width: '64px', height: '64px', borderRadius: '6px', border: '1.5px dashed var(--border-color)',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-              cursor: uploading ? 'not-allowed' : 'pointer', backgroundColor: 'var(--bg-secondary)', color: 'var(--text-secondary)'
-            }}>
+            <label
+              className={`flex h-16 w-16 flex-col items-center justify-center rounded-md border border-dashed border-border bg-muted/40 text-muted-foreground transition-colors hover:bg-muted ${
+                uploading ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+              }`}
+            >
               {uploading ? (
                 <Loader2 size={16} className="animate-spin" />
               ) : (
                 <>
                   <Upload size={16} />
-                  <span style={{ fontSize: '9px', marginTop: '2px' }}>Tải ảnh</span>
+                  <span className="mt-0.5 text-[9px]">Tải ảnh</span>
                 </>
               )}
               <input
@@ -264,21 +240,21 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, o
                 accept="image/*"
                 onChange={handleFileUpload}
                 disabled={uploading}
-                style={{ display: 'none' }}
+                className="hidden"
               />
             </label>
           </div>
         </div>
 
         {/* Submit Buttons */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '12px' }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>
+        <div className="flex justify-end gap-2 border-t border-border pt-3">
+          <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
             Hủy
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={loading || !title.trim() || !description.trim()} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          </Button>
+          <Button type="submit" disabled={loading || !title.trim() || !description.trim()} className="gap-1.5">
             {loading ? <Loader2 size={15} className="animate-spin" /> : <MessageSquarePlus size={15} />}
             Gửi yêu cầu
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

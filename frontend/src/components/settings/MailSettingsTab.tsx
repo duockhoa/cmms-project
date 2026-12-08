@@ -21,6 +21,16 @@ import {
   Check,
   X,
 } from 'lucide-react';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+
+const selectClassName =
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
 
 type MailEventCategory = 'REQUEST' | 'WORK_ORDER' | 'FABRICATION' | 'SCHEDULE' | 'INVENTORY';
 type AdminDeliveryMode = 'cc' | 'bcc' | 'to';
@@ -554,153 +564,94 @@ export const MailSettingsTab: React.FC = () => {
     if (!mailStatus) return null;
     if (mailStatus.success) {
       return (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '5px',
-            fontSize: '12px',
-            fontWeight: 600,
-            padding: '4px 11px',
-            borderRadius: '999px',
-            backgroundColor: '#ecfdf5',
-            color: '#065f46',
-            border: '1px solid #a7f3d0',
-          }}
+        <Badge
+          variant="outline"
+          className="gap-1.5 border-emerald-300 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:text-emerald-400"
           title={mailStatus.message}
         >
-          <CheckCircle2 size={13} color="#059669" /> SMTP Sẵn sàng (Live Mode)
-        </span>
+          <CheckCircle2 size={13} /> SMTP Sẵn sàng (Live Mode)
+        </Badge>
       );
     }
     if (mailStatus.mode === 'disabled') {
       return (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '5px',
-            fontSize: '12px',
-            fontWeight: 600,
-            padding: '4px 11px',
-            borderRadius: '999px',
-            backgroundColor: '#f1f5f9',
-            color: '#475569',
-            border: '1px solid #cbd5e1',
-          }}
-          title={mailStatus.message}
-        >
+        <Badge variant="secondary" className="gap-1.5 px-2.5 py-1 text-xs font-semibold" title={mailStatus.message}>
           <X size={13} /> Đang tắt gửi Email
-        </span>
+        </Badge>
       );
     }
     if (mailStatus.mode === 'simulation') {
       return (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '5px',
-            fontSize: '12px',
-            fontWeight: 600,
-            padding: '4px 11px',
-            borderRadius: '999px',
-            backgroundColor: '#fef3c7',
-            color: '#92400e',
-            border: '1px solid #fde68a',
-          }}
+        <Badge
+          variant="outline"
+          className="gap-1.5 border-amber-300 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:border-amber-800 dark:text-amber-400"
           title={mailStatus.message}
         >
-          <AlertCircle size={13} color="#d97706" /> Chế độ Giả lập (Simulation)
-        </span>
+          <AlertCircle size={13} /> Chế độ Giả lập (Simulation)
+        </Badge>
       );
     }
     return (
-      <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '5px',
-          fontSize: '12px',
-          fontWeight: 600,
-          padding: '4px 11px',
-          borderRadius: '999px',
-          backgroundColor: '#fef2f2',
-          color: '#b91c1c',
-          border: '1px solid #fecaca',
-        }}
+      <Badge
+        variant="outline"
+        className="gap-1.5 border-destructive/40 bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive"
         title={mailStatus.message}
       >
-        <AlertCircle size={13} color="#dc2626" /> Chưa kết nối được SMTP
-      </span>
+        <AlertCircle size={13} /> Chưa kết nối được SMTP
+      </Badge>
     );
   };
 
   if (loading) {
     return (
-      <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-secondary)' }}>
-        <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px auto' }} />
-        <div style={{ fontSize: '13.5px' }}>Đang tải cấu hình Email & Người nhận...</div>
+      <div className="py-12 text-center text-muted-foreground">
+        <RefreshCw size={24} className="mx-auto mb-3 animate-spin" />
+        <div className="text-sm">Đang tải cấu hình Email &amp; Người nhận...</div>
       </div>
     );
   }
 
   return (
-    <div>
+    <div className="space-y-5">
       {/* Top Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          marginBottom: '18px',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Mail size={20} style={{ color: '#0284c7' }} />
-            Cấu hình Email & Quản lý Người nhận
+          <h3 className="m-0 flex items-center gap-2 text-base font-bold text-foreground">
+            <Mail size={20} className="text-primary" />
+            Cấu hình Email &amp; Quản lý Người nhận
           </h3>
-          <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '4px', marginBottom: 0 }}>
+          <p className="mb-0 mt-1 text-xs text-muted-foreground">
             Thiết lập máy chủ gửi SMTP, quy tắc gửi nhận theo từng sự kiện nghiệp vụ và tùy chọn nhận email cho từng người dùng.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="flex flex-wrap items-center gap-2">
           {renderStatusBadge()}
-          <button
+          <Button
             type="button"
-            className="btn btn-secondary"
+            variant="outline"
+            size="sm"
             onClick={() => handleVerifySmtp(false)}
             disabled={verifyingSmtp}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px' }}
+            className="gap-1.5"
           >
             <RefreshCw size={13} className={verifyingSmtp ? 'animate-spin' : ''} /> Kiểm tra SMTP
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="btn btn-secondary"
+            variant="outline"
+            size="sm"
             onClick={loadAll}
             disabled={loading}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px' }}
+            className="gap-1.5"
           >
             <RefreshCw size={13} /> Tải lại
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Sub-tabs */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '8px',
-          borderBottom: '1px solid var(--border-color, #e2e8f0)',
-          marginBottom: '20px',
-          flexWrap: 'wrap',
-        }}
-      >
+      <div className="flex flex-wrap gap-2 border-b border-border">
         {[
           { id: 'send' as const, label: '1. Cấu hình gửi (SMTP)', icon: Server },
           { id: 'receive' as const, label: `2. Cấu hình nhận & Sự kiện (${eventCatalog.length})`, icon: Sliders },
@@ -717,20 +668,11 @@ export const MailSettingsTab: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setSubTab(tab.id)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '7px',
-                padding: '10px 16px',
-                fontSize: '13px',
-                fontWeight: active ? 700 : 500,
-                color: active ? '#0284c7' : 'var(--text-secondary)',
-                background: 'transparent',
-                border: 'none',
-                borderBottom: active ? '2px solid #0284c7' : '2px solid transparent',
-                cursor: 'pointer',
-                marginBottom: '-1px',
-              }}
+              className={`-mb-px inline-flex cursor-pointer items-center gap-1.5 border-0 border-b-2 bg-transparent px-4 py-2.5 text-sm transition-colors ${
+                active
+                  ? 'border-primary font-bold text-primary'
+                  : 'border-transparent font-medium text-muted-foreground hover:text-foreground'
+              }`}
             >
               <Icon size={15} />
               {tab.label}
@@ -739,113 +681,88 @@ export const MailSettingsTab: React.FC = () => {
         })}
       </div>
 
-      {/* ═══════════════════════════════════════════════════════════════════════
-          SUB-TAB 1: CẤU HÌNH GỬI (SMTP)
-         ═══════════════════════════════════════════════════════════════════════ */}
+      {/* SUB-TAB 1: CẤU HÌNH GỬI (SMTP) */}
       {subTab === 'send' && (
-        <form onSubmit={(e) => handleSaveSendConfig(e, false)} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          {/* Status Detail Banner */}
+        <form onSubmit={(e) => handleSaveSendConfig(e, false)} className="flex flex-col gap-4">
           {mailStatus && !mailStatus.success && (
             <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '10px',
-                padding: '12px 14px',
-                borderRadius: '8px',
-                backgroundColor: mailStatus.mode === 'disabled' ? '#f8fafc' : '#fffbeb',
-                border: `1px solid ${mailStatus.mode === 'disabled' ? '#cbd5e1' : '#fde68a'}`,
-                color: mailStatus.mode === 'disabled' ? '#475569' : '#92400e',
-                fontSize: '12.5px',
-              }}
+              className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-xs ${
+                mailStatus.mode === 'disabled'
+                  ? 'border-border bg-muted/50 text-muted-foreground'
+                  : 'border-amber-300/60 bg-amber-500/10 text-amber-800 dark:border-amber-800/60 dark:text-amber-300'
+              }`}
             >
-              <Info size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
+              <Info size={16} className="mt-0.5 shrink-0" />
               <span>{mailStatus.message}</span>
             </div>
           )}
 
           {/* Global Switches */}
-          <div
-            style={{
-              padding: '16px 18px',
-              borderRadius: '8px',
-              border: '1px solid var(--border-color, #e2e8f0)',
-              backgroundColor: '#f8fafc',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-              gap: '14px',
-            }}
-          >
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+          <Card className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
+            <label className="flex cursor-pointer items-start gap-2.5">
               <input
                 type="checkbox"
                 checked={sendConfig.enabled}
                 onChange={(e) => setSendConfig({ ...sendConfig, enabled: e.target.checked })}
-                style={{ width: 17, height: 17, marginTop: '2px' }}
+                className="mt-0.5 h-4 w-4 accent-primary"
               />
               <div>
-                <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#0f172a' }}>Bật hệ thống gửi Email tự động</div>
-                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                <div className="text-sm font-bold text-foreground">Bật hệ thống gửi Email tự động</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">
                   Công tắc tổng. Khi tắt, toàn bộ luồng nghiệp vụ sẽ không gửi email ra ngoài.
                 </div>
               </div>
             </label>
 
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+            <label className="flex cursor-pointer items-start gap-2.5">
               <input
                 type="checkbox"
                 checked={sendConfig.simulationMode}
                 onChange={(e) => setSendConfig({ ...sendConfig, simulationMode: e.target.checked })}
-                style={{ width: 17, height: 17, marginTop: '2px' }}
+                className="mt-0.5 h-4 w-4 accent-primary"
               />
               <div>
-                <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#0f172a' }}>Chế độ Giả lập (Simulation Mode)</div>
-                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                <div className="text-sm font-bold text-foreground">Chế độ Giả lập (Simulation Mode)</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">
                   Chỉ ghi nội dung gửi vào log server, không kết nối SMTP thật (phù hợp môi trường dev/test).
                 </div>
               </div>
             </label>
-          </div>
+          </Card>
 
           {/* SMTP Server Settings */}
-          <div
-            style={{
-              padding: '20px',
-              borderRadius: '8px',
-              border: '1px solid var(--border-color, #e2e8f0)',
-              backgroundColor: 'var(--bg-secondary, #ffffff)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
-              <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Server size={16} color="#0284c7" /> Thông số máy chủ SMTP
+          <Card className="space-y-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="m-0 flex items-center gap-1.5 text-sm font-bold text-foreground">
+                <Server size={16} className="text-primary" /> Thông số máy chủ SMTP
               </h4>
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                <button
+              <div className="flex flex-wrap gap-1.5">
+                <Button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2.5 text-xs"
                   onClick={() => setSendConfig({ ...sendConfig, host: 'smtp.gmail.com', port: 587, secure: false })}
-                  style={{ fontSize: '11.5px', padding: '4px 10px' }}
                 >
                   Mẫu Gmail STARTTLS (587)
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2.5 text-xs"
                   onClick={() => setSendConfig({ ...sendConfig, host: 'smtp.gmail.com', port: 465, secure: true })}
-                  style={{ fontSize: '11.5px', padding: '4px 10px' }}
                 >
                   Mẫu Gmail SSL (465)
-                </button>
+                </Button>
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
-              <div>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>SMTP Host *</label>
-                <input
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">SMTP Host *</Label>
+                <Input
                   type="text"
-                  className="form-input"
                   value={sendConfig.host}
                   onChange={(e) => setSendConfig({ ...sendConfig, host: e.target.value })}
                   placeholder="smtp.gmail.com"
@@ -853,13 +770,12 @@ export const MailSettingsTab: React.FC = () => {
                 />
               </div>
 
-              <div>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>SMTP Port *</label>
-                <input
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">SMTP Port *</Label>
+                <Input
                   type="number"
                   min={1}
                   max={65535}
-                  className="form-input"
                   value={sendConfig.port}
                   onChange={(e) => {
                     const p = parseInt(e.target.value || '587', 10);
@@ -869,37 +785,34 @@ export const MailSettingsTab: React.FC = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'flex-end', paddingBottom: '6px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px' }}>
+              <div className="flex items-end pb-2">
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
                   <input
                     type="checkbox"
                     checked={sendConfig.secure}
                     onChange={(e) => setSendConfig({ ...sendConfig, secure: e.target.checked })}
-                    style={{ width: 16, height: 16 }}
+                    className="h-4 w-4 accent-primary"
                   />
                   <span>Dùng SSL/TLS trực tiếp (Port 465)</span>
                 </label>
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px', marginTop: '14px' }}>
-              <div>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>Tài khoản SMTP (Username)</label>
-                <input
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Tài khoản SMTP (Username)</Label>
+                <Input
                   type="text"
-                  className="form-input"
                   value={sendConfig.user}
                   onChange={(e) => setSendConfig({ ...sendConfig, user: e.target.value })}
                   placeholder="cmms.dkpharma@gmail.com"
                 />
               </div>
 
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px', margin: 0 }}>
-                    Mật khẩu SMTP / App Password
-                  </label>
-                  <span style={{ fontSize: '11px', color: hasPassword ? '#047857' : '#b45309', fontWeight: 600 }}>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-semibold">Mật khẩu SMTP / App Password</Label>
+                  <span className={`text-[11px] font-semibold ${hasPassword ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                     {passwordSource === 'database'
                       ? 'Đã lưu mã hóa trong CSDL'
                       : passwordSource === 'env'
@@ -907,115 +820,93 @@ export const MailSettingsTab: React.FC = () => {
                         : 'Chưa có mật khẩu'}
                   </span>
                 </div>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <div style={{ position: 'relative', flex: 1 }}>
-                    <input
+                <div className="flex gap-1.5">
+                  <div className="relative flex-1">
+                    <Input
                       type={showPassword ? 'text' : 'password'}
-                      className="form-input"
                       value={smtpPasswordInput}
                       onChange={(e) => setSmtpPasswordInput(e.target.value)}
                       placeholder={hasPassword ? 'Để trống để giữ nguyên mật khẩu hiện tại' : 'Nhập mật khẩu ứng dụng SMTP'}
-                      style={{ paddingRight: '34px' }}
+                      className="pr-9"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      style={{
-                        position: 'absolute',
-                        right: '8px',
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        border: 'none',
-                        background: 'transparent',
-                        cursor: 'pointer',
-                        color: 'var(--text-secondary)',
-                        display: 'flex',
-                      }}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer border-0 bg-transparent p-0 text-muted-foreground hover:text-foreground"
                       title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                     >
                       {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
                   {passwordSource === 'database' && (
-                    <button
+                    <Button
                       type="button"
-                      className="btn btn-secondary"
+                      variant="outline"
+                      size="sm"
                       onClick={(e) => handleSaveSendConfig(e as any, true)}
                       disabled={savingConfig}
-                      style={{ fontSize: '12px', whiteSpace: 'nowrap' }}
+                      className="whitespace-nowrap text-xs"
                       title="Xóa mật khẩu lưu trong CSDL để quay về biến môi trường .env"
                     >
                       Dùng .env
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
             </div>
-          </div>
+          </Card>
 
           {/* Sender Identity & Safety Redirect */}
-          <div
-            style={{
-              padding: '20px',
-              borderRadius: '8px',
-              border: '1px solid var(--border-color, #e2e8f0)',
-              backgroundColor: 'var(--bg-secondary, #ffffff)',
-            }}
-          >
-            <h4 style={{ margin: '0 0 14px 0', fontSize: '14px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Mail size={16} color="#0284c7" /> Định danh người gửi & Đường dẫn hệ thống
+          <Card className="space-y-4 p-5">
+            <h4 className="m-0 flex items-center gap-1.5 text-sm font-bold text-foreground">
+              <Mail size={16} className="text-primary" /> Định danh người gửi &amp; Đường dẫn hệ thống
             </h4>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
-              <div>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>Tên người gửi (From Name)</label>
-                <input
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Tên người gửi (From Name)</Label>
+                <Input
                   type="text"
-                  className="form-input"
                   value={sendConfig.fromName}
                   onChange={(e) => setSendConfig({ ...sendConfig, fromName: e.target.value })}
                   placeholder="DK Pharma - Quản Lý Thiết Bị"
                 />
               </div>
 
-              <div>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>Email người gửi (From Email)</label>
-                <input
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Email người gửi (From Email)</Label>
+                <Input
                   type="email"
-                  className="form-input"
                   value={sendConfig.fromEmail}
                   onChange={(e) => setSendConfig({ ...sendConfig, fromEmail: e.target.value })}
                   placeholder="cmms.dkpharma@gmail.com"
                 />
               </div>
 
-              <div>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>Email nhận phản hồi (Reply-To)</label>
-                <input
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Email nhận phản hồi (Reply-To)</Label>
+                <Input
                   type="email"
-                  className="form-input"
                   value={sendConfig.replyTo}
                   onChange={(e) => setSendConfig({ ...sendConfig, replyTo: e.target.value })}
                   placeholder="Tùy chọn (VD: kythuat@dkpharma.vn)"
                 />
               </div>
 
-              <div>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>Tiền tố tiêu đề (Subject Prefix)</label>
-                <input
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Tiền tố tiêu đề (Subject Prefix)</Label>
+                <Input
                   type="text"
-                  className="form-input"
                   value={sendConfig.subjectPrefix}
                   onChange={(e) => setSendConfig({ ...sendConfig, subjectPrefix: e.target.value })}
                   placeholder="[CMMS]"
                 />
               </div>
 
-              <div>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>URL giao diện Web (Link nút bấm Email)</label>
-                <input
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">URL giao diện Web (Link nút bấm Email)</Label>
+                <Input
                   type="url"
-                  className="form-input"
                   value={sendConfig.appFrontendUrl}
                   onChange={(e) => setSendConfig({ ...sendConfig, appFrontendUrl: e.target.value })}
                   placeholder="https://qltb.dkpharma.io.vn"
@@ -1024,141 +915,107 @@ export const MailSettingsTab: React.FC = () => {
             </div>
 
             {/* Safe Test Redirect */}
-            <div
-              style={{
-                marginTop: '16px',
-                padding: '12px 14px',
-                borderRadius: '8px',
-                backgroundColor: '#fffbeb',
-                border: '1px solid #fde68a',
-              }}
-            >
-              <label className="form-label" style={{ fontWeight: 700, fontSize: '12.5px', color: '#92400e', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div className="rounded-lg border border-amber-300/60 bg-amber-500/10 p-3.5">
+              <Label className="flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
                 <ShieldAlert size={15} /> Chuyển hướng toàn bộ email về 1 địa chỉ kiểm thử (Tùy chọn)
-              </label>
-              <input
+              </Label>
+              <Input
                 type="email"
-                className="form-input"
-                style={{ maxWidth: '420px', marginTop: '4px' }}
+                className="mt-1.5 max-w-md bg-background"
                 value={sendConfig.testRedirectEmail}
                 onChange={(e) => setSendConfig({ ...sendConfig, testRedirectEmail: e.target.value })}
                 placeholder="Để trống khi vận hành thật. Nhập email test để chặn gửi tới nhân viên."
               />
-              <small style={{ display: 'block', marginTop: '5px', fontSize: '11.5px', color: '#b45309' }}>
+              <p className="mb-0 mt-1.5 text-[11.5px] text-amber-800/90 dark:text-amber-300/90">
                 Khi có giá trị, mọi email nghiệp vụ tự động sẽ chỉ chuyển về địa chỉ này (tiêu đề thêm <code>[REDIRECT]</code>) để kiểm thử an toàn mà không làm phiền các bộ phận khác.
-              </small>
+              </p>
             </div>
-          </div>
+          </Card>
 
           {/* Save & Verify Row */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
-            <button
+          <div className="flex flex-wrap justify-end gap-2.5">
+            <Button
               type="button"
-              className="btn btn-secondary"
+              variant="outline"
               onClick={() => handleVerifySmtp(true)}
               disabled={verifyingSmtp || savingConfig}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              className="gap-1.5"
             >
               <RefreshCw size={14} className={verifyingSmtp ? 'animate-spin' : ''} />
-              Thử kết nối thông số đang nhập
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={savingConfig}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}
-            >
+              Thử kết nối
+            </Button>
+            <Button type="submit" disabled={savingConfig} className="gap-1.5">
               {savingConfig ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
-              Lưu cấu hình gửi Email
-            </button>
+              Lưu cấu hình
+            </Button>
           </div>
 
           {/* Test Send Box */}
-          <div
-            style={{
-              padding: '18px 20px',
-              borderRadius: '8px',
-              backgroundColor: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              borderLeft: '4px solid #0284c7',
-            }}
-          >
-            <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#0f172a', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Send size={15} color="#0284c7" /> Gửi Email thử nghiệm (theo cấu hình đã lưu)
+          <Card className="border-l-4 border-l-primary p-5">
+            <div className="mb-1 flex items-center gap-1.5 text-sm font-bold text-foreground">
+              <Send size={15} className="text-primary" /> Gửi Email thử nghiệm (theo cấu hình đã lưu)
             </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 12px 0' }}>
+            <p className="mb-3 mt-0 text-xs text-muted-foreground">
               Kiểm tra trực tiếp việc gửi mẫu HTML thương hiệu DK Pharma về hòm thư của bạn.
             </p>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <input
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Input
                 type="email"
-                className="form-input"
-                style={{ flex: '1 1 260px', maxWidth: '340px', height: '36px' }}
+                className="max-w-xs flex-1 min-w-[220px]"
                 placeholder="Email nhận thử nghiệm (VD: ban@dkpharma.vn)"
                 value={testEmail}
                 onChange={(e) => setTestEmail(e.target.value)}
               />
-              <input
+              <Input
                 type="text"
-                className="form-input"
-                style={{ flex: '1 1 180px', maxWidth: '240px', height: '36px' }}
+                className="max-w-[220px] flex-1 min-w-[160px]"
                 placeholder="Tên người nhận (tùy chọn)"
                 value={testName}
                 onChange={(e) => setTestName(e.target.value)}
               />
-              <button
+              <Button
                 type="button"
-                className="btn btn-primary"
                 onClick={handleTestSend}
                 disabled={sendingTest || !testEmail.trim()}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '36px' }}
+                className="gap-1.5"
               >
                 {sendingTest ? <RefreshCw size={14} className="animate-spin" /> : <Send size={14} />}
-                Gửi thử nghiệm
-              </button>
+                Gửi thử
+              </Button>
             </div>
-          </div>
+          </Card>
         </form>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════════════════
-          SUB-TAB 2: CẤU HÌNH NHẬN & LUỒNG SỰ KIỆN
-         ═══════════════════════════════════════════════════════════════════════ */}
+      {/* SUB-TAB 2: CẤU HÌNH NHẬN & LUỒNG SỰ KIỆN */}
       {subTab === 'receive' && (
-        <form onSubmit={handleSaveReceiveConfig} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <form onSubmit={handleSaveReceiveConfig} className="flex flex-col gap-4">
           {/* Global Receive Defaults */}
-          <div
-            style={{
-              padding: '20px',
-              borderRadius: '8px',
-              border: '1px solid var(--border-color, #e2e8f0)',
-              backgroundColor: '#f8fafc',
-            }}
-          >
-            <h4 style={{ margin: '0 0 14px 0', fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+          <Card className="space-y-4 p-5">
+            <h4 className="m-0 text-sm font-bold text-foreground">
               Quy tắc nhận chung toàn hệ thống
             </h4>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: '14px' }}>
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="flex cursor-pointer items-start gap-2.5">
                 <input
                   type="checkbox"
                   checked={receiveConfig.includeAdmins}
                   onChange={(e) => setReceiveConfig({ ...receiveConfig, includeAdmins: e.target.checked })}
-                  style={{ width: 17, height: 17, marginTop: '2px' }}
+                  className="mt-0.5 h-4 w-4 accent-primary"
                 />
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '13px', color: '#0f172a' }}>Tự động gửi kèm Quản trị viên (ADMIN)</div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                  <div className="text-sm font-bold text-foreground">Tự động gửi kèm Quản trị viên (ADMIN)</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
                     Chỉ áp dụng với các Admin đang bật nhận email ở tab <em>Người dùng nhận Email</em>.
                   </div>
                 </div>
               </label>
 
-              <div>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>Hình thức gửi cho Quản trị viên</label>
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Hình thức gửi cho Quản trị viên</Label>
                 <select
-                  className="form-input"
+                  className={selectClassName}
                   value={receiveConfig.adminDeliveryMode}
                   onChange={(e) => setReceiveConfig({ ...receiveConfig, adminDeliveryMode: e.target.value as AdminDeliveryMode })}
                   disabled={!receiveConfig.includeAdmins}
@@ -1170,36 +1027,34 @@ export const MailSettingsTab: React.FC = () => {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
-              <div>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">
                   Danh sách Email luôn nhận CC (phân cách bởi dấu phẩy hoặc xuống dòng)
-                </label>
-                <textarea
-                  className="form-input"
+                </Label>
+                <Textarea
                   rows={2}
                   value={globalCcText}
                   onChange={(e) => setGlobalCcText(e.target.value)}
                   placeholder="VD: codien@dkpharma.vn, quanly@dkpharma.vn"
-                  style={{ resize: 'vertical', fontSize: '12.5px' }}
+                  className="text-xs"
                 />
               </div>
 
-              <div>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '12.5px' }}>
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">
                   Danh sách Email luôn nhận BCC (lưu trữ / giám sát ẩn)
-                </label>
-                <textarea
-                  className="form-input"
+                </Label>
+                <Textarea
                   rows={2}
                   value={globalBccText}
                   onChange={(e) => setGlobalBccText(e.target.value)}
                   placeholder="VD: audit-cmms@dkpharma.vn"
-                  style={{ resize: 'vertical', fontSize: '12.5px' }}
+                  className="text-xs"
                 />
               </div>
             </div>
-          </div>
+          </Card>
 
           {/* Per-Category & Per-Event Rules */}
           {categories.map((cat) => {
@@ -1207,58 +1062,41 @@ export const MailSettingsTab: React.FC = () => {
             const enabledCount = catEvents.filter((e) => receiveConfig.events[e.key]?.enabled !== false).length;
 
             return (
-              <div
-                key={cat.key}
-                style={{
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-color, #e2e8f0)',
-                  overflow: 'hidden',
-                  backgroundColor: 'var(--bg-secondary, #ffffff)',
-                }}
-              >
-                <div
-                  style={{
-                    padding: '12px 16px',
-                    backgroundColor: '#f8fafc',
-                    borderBottom: '1px solid var(--border-color, #e2e8f0)',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '8px',
-                  }}
-                >
+              <Card key={cat.key} className="overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-3">
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#0f172a' }}>
+                    <div className="text-sm font-bold text-foreground">
                       {cat.label}{' '}
-                      <span style={{ fontWeight: 500, fontSize: '12px', color: '#0284c7' }}>
+                      <span className="text-xs font-medium text-primary">
                         ({enabledCount}/{catEvents.length} đang bật)
                       </span>
                     </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{cat.description}</div>
+                    <div className="text-xs text-muted-foreground">{cat.description}</div>
                   </div>
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    <button
+                  <div className="flex gap-1.5">
+                    <Button
                       type="button"
-                      className="btn btn-secondary btn-sm"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2.5 text-xs"
                       onClick={() => toggleCategoryEvents(cat.key, true)}
-                      style={{ fontSize: '11.5px', padding: '4px 10px' }}
                     >
                       Bật tất cả
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="btn btn-secondary btn-sm"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2.5 text-xs"
                       onClick={() => toggleCategoryEvents(cat.key, false)}
-                      style={{ fontSize: '11.5px', padding: '4px 10px' }}
                     >
                       Tắt tất cả
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
-                <div>
-                  {catEvents.map((ev, idx) => {
+                <div className="divide-y divide-border">
+                  {catEvents.map((ev) => {
                     const rule: MailEventRule = receiveConfig.events[ev.key] || {
                       enabled: true,
                       useDynamicRecipients: true,
@@ -1271,112 +1109,79 @@ export const MailSettingsTab: React.FC = () => {
                     const extrasTotal = (rule.extraUserIds?.length || 0) + extraEmailsCount;
 
                     return (
-                      <div
-                        key={ev.key}
-                        style={{
-                          padding: '12px 16px',
-                          borderBottom: idx < catEvents.length - 1 ? '1px solid var(--border-color, #e2e8f0)' : 'none',
-                          opacity: rule.enabled ? 1 : 0.6,
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', flex: '1 1 280px' }}>
+                      <div key={ev.key} className={`px-4 py-3 ${rule.enabled ? '' : 'opacity-60'}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex flex-1 min-w-[260px] items-start gap-2.5">
                             <input
                               type="checkbox"
                               checked={rule.enabled}
                               onChange={(e) => updateEventRule(ev.key, { enabled: e.target.checked })}
-                              style={{ width: 16, height: 16, marginTop: '3px', cursor: 'pointer' }}
+                              className="mt-1 h-4 w-4 cursor-pointer accent-primary"
                             />
                             <div>
-                              <div style={{ fontWeight: 600, fontSize: '13px', color: '#0f172a' }}>{ev.label}</div>
-                              <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                                {ev.description}
-                              </div>
-                              <div style={{ fontSize: '11px', color: '#0369a1', marginTop: '3px' }}>
+                              <div className="text-sm font-semibold text-foreground">{ev.label}</div>
+                              <div className="mt-0.5 text-xs text-muted-foreground">{ev.description}</div>
+                              <div className="mt-0.5 text-[11px] text-primary">
                                 Mặc định gửi: <strong>{ev.defaultDynamicTarget}</strong>
                               </div>
                             </div>
                           </div>
 
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', cursor: 'pointer' }}>
+                          <div className="flex flex-wrap items-center gap-3">
+                            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-foreground">
                               <input
                                 type="checkbox"
                                 checked={rule.useDynamicRecipients}
                                 disabled={!rule.enabled}
                                 onChange={(e) => updateEventRule(ev.key, { useDynamicRecipients: e.target.checked })}
+                                className="h-3.5 w-3.5 accent-primary"
                               />
                               Người liên quan
                             </label>
 
-                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', cursor: 'pointer' }}>
+                            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-foreground">
                               <input
                                 type="checkbox"
                                 checked={rule.includeAdmins}
                                 disabled={!rule.enabled || !receiveConfig.includeAdmins}
                                 onChange={(e) => updateEventRule(ev.key, { includeAdmins: e.target.checked })}
+                                className="h-3.5 w-3.5 accent-primary"
                               />
                               Kèm Admin
                             </label>
 
-                            <button
+                            <Button
                               type="button"
-                              className="btn btn-secondary btn-sm"
+                              variant="outline"
+                              size="sm"
                               onClick={() => {
                                 setExpandedEventKey(isExpanded ? null : ev.key);
                                 setEventUserSearch('');
                               }}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                fontSize: '11.5px',
-                                padding: '4px 10px',
-                                borderColor: extrasTotal > 0 ? '#93c5fd' : undefined,
-                                color: extrasTotal > 0 ? '#1d4ed8' : undefined,
-                              }}
+                              className={`h-7 gap-1 px-2.5 text-xs ${
+                                extrasTotal > 0 ? 'border-primary/50 text-primary' : ''
+                              }`}
                             >
                               Người nhận bổ sung{extrasTotal > 0 ? ` (${extrasTotal})` : ''}
                               {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                            </button>
+                            </Button>
                           </div>
                         </div>
 
                         {isExpanded && (
-                          <div
-                            style={{
-                              marginTop: '12px',
-                              padding: '12px 14px',
-                              borderRadius: '6px',
-                              backgroundColor: '#f8fafc',
-                              border: '1px solid #e2e8f0',
-                              display: 'grid',
-                              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                              gap: '14px',
-                            }}
-                          >
-                            <div>
-                              <div style={{ fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#0f172a' }}>
+                          <div className="mt-3 grid grid-cols-1 gap-3.5 rounded-md border border-border bg-muted/30 p-3.5 md:grid-cols-2">
+                            <div className="space-y-1.5">
+                              <div className="text-xs font-semibold text-foreground">
                                 Chọn người dùng hệ thống luôn nhận email sự kiện này ({rule.extraUserIds.length})
                               </div>
-                              <input
+                              <Input
                                 type="text"
-                                className="form-input"
                                 placeholder="Tìm nhanh người dùng..."
                                 value={eventUserSearch}
                                 onChange={(e) => setEventUserSearch(e.target.value)}
-                                style={{ height: '30px', fontSize: '12px', marginBottom: '6px' }}
+                                className="h-8 text-xs"
                               />
-                              <div
-                                style={{
-                                  maxHeight: '160px',
-                                  overflowY: 'auto',
-                                  border: '1px solid #e2e8f0',
-                                  borderRadius: '6px',
-                                  backgroundColor: '#ffffff',
-                                  padding: '4px',
-                                }}
-                              >
+                              <div className="max-h-40 overflow-y-auto rounded-md border border-border bg-card p-1">
                                 {activeUsers
                                   .filter((u) => {
                                     const q = eventUserSearch.trim().toLowerCase();
@@ -1392,24 +1197,18 @@ export const MailSettingsTab: React.FC = () => {
                                     return (
                                       <label
                                         key={u.id}
-                                        style={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: '8px',
-                                          padding: '5px 8px',
-                                          borderRadius: '4px',
-                                          cursor: 'pointer',
-                                          fontSize: '12px',
-                                          backgroundColor: checked ? '#eff6ff' : 'transparent',
-                                        }}
+                                        className={`flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs ${
+                                          checked ? 'bg-primary/10 font-semibold text-foreground' : 'text-foreground hover:bg-muted/50'
+                                        }`}
                                       >
                                         <input
                                           type="checkbox"
                                           checked={checked}
                                           onChange={() => toggleExtraUserOnEvent(ev.key, u.id)}
+                                          className="h-3.5 w-3.5 accent-primary"
                                         />
-                                        <span style={{ fontWeight: checked ? 600 : 400 }}>{u.name}</span>
-                                        <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+                                        <span>{u.name}</span>
+                                        <span className="text-[11px] font-normal text-muted-foreground">
                                           ({u.department || ROLE_LABELS[u.role] || u.role})
                                         </span>
                                       </label>
@@ -1418,23 +1217,22 @@ export const MailSettingsTab: React.FC = () => {
                               </div>
                             </div>
 
-                            <div>
-                              <div style={{ fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#0f172a' }}>
+                            <div className="space-y-1.5">
+                              <div className="text-xs font-semibold text-foreground">
                                 Email bổ sung ngoài hệ thống (VD: group mail bộ phận)
                               </div>
-                              <textarea
-                                className="form-input"
+                              <Textarea
                                 rows={4}
                                 value={eventExtraEmailDrafts[ev.key] ?? ''}
                                 onChange={(e) =>
                                   setEventExtraEmailDrafts((prev) => ({ ...prev, [ev.key]: e.target.value }))
                                 }
                                 placeholder="VD: nhom-baotri@dkpharma.vn, qa@dkpharma.vn"
-                                style={{ fontSize: '12px', resize: 'vertical' }}
+                                className="text-xs"
                               />
-                              <small style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                              <p className="m-0 text-[11px] text-muted-foreground">
                                 Nhập nhiều email phân cách bởi dấu phẩy hoặc xuống dòng.
-                              </small>
+                              </p>
                             </div>
                           </div>
                         )}
@@ -1442,78 +1240,59 @@ export const MailSettingsTab: React.FC = () => {
                     );
                   })}
                 </div>
-              </div>
+              </Card>
             );
           })}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={savingConfig}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}
-            >
+          <div className="flex justify-end">
+            <Button type="submit" disabled={savingConfig} className="gap-1.5">
               {savingConfig ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
-              Lưu cấu hình nhận & Quy tắc sự kiện
-            </button>
+              Lưu cấu hình
+            </Button>
           </div>
         </form>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════════════════
-          SUB-TAB 3: NGƯỜI DÙNG NHẬN EMAIL
-         ═══════════════════════════════════════════════════════════════════════ */}
+      {/* SUB-TAB 3: NGƯỜI DÙNG NHẬN EMAIL */}
       {subTab === 'users' && (
-        <div>
+        <div className="space-y-4">
           {/* Summary Strip */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-              gap: '10px',
-              marginBottom: '16px',
-            }}
-          >
-            <div style={{ padding: '12px 14px', borderRadius: '8px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>Tổng tài khoản</div>
-              <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>{userStats.total}</div>
-            </div>
-            <div style={{ padding: '12px 14px', borderRadius: '8px', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0' }}>
-              <div style={{ fontSize: '11.5px', color: '#047857' }}>Đang bật nhận Email</div>
-              <div style={{ fontSize: '18px', fontWeight: 700, color: '#065f46' }}>{userStats.enabled}</div>
-            </div>
-            <div style={{ padding: '12px 14px', borderRadius: '8px', backgroundColor: '#fef2f2', border: '1px solid #fecaca' }}>
-              <div style={{ fontSize: '11.5px', color: '#b91c1c' }}>Đang tắt nhận Email</div>
-              <div style={{ fontSize: '18px', fontWeight: 700, color: '#991b1b' }}>{userStats.disabled}</div>
-            </div>
-            <div style={{ padding: '12px 14px', borderRadius: '8px', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe' }}>
-              <div style={{ fontSize: '11.5px', color: '#1d4ed8' }}>Có Email thay thế</div>
-              <div style={{ fontSize: '18px', fontWeight: 700, color: '#1e40af' }}>{userStats.overridden}</div>
-            </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <Card className="p-3.5">
+              <div className="text-xs text-muted-foreground">Tổng tài khoản</div>
+              <div className="mt-0.5 text-lg font-bold text-foreground">{userStats.total}</div>
+            </Card>
+            <Card className="border-emerald-300/60 bg-emerald-500/10 p-3.5 dark:border-emerald-800/60">
+              <div className="text-xs text-emerald-700 dark:text-emerald-400">Đang bật nhận Email</div>
+              <div className="mt-0.5 text-lg font-bold text-emerald-800 dark:text-emerald-300">{userStats.enabled}</div>
+            </Card>
+            <Card className="border-destructive/30 bg-destructive/10 p-3.5">
+              <div className="text-xs text-destructive">Đang tắt nhận Email</div>
+              <div className="mt-0.5 text-lg font-bold text-destructive">{userStats.disabled}</div>
+            </Card>
+            <Card className="border-primary/30 bg-primary/10 p-3.5">
+              <div className="text-xs text-primary">Có Email thay thế</div>
+              <div className="mt-0.5 text-lg font-bold text-primary">{userStats.overridden}</div>
+            </Card>
           </div>
 
           {/* Filters & Bulk Save */}
-          <div style={{ display: 'flex', gap: '10px', marginBottom: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <div style={{ position: 'relative', width: '260px' }}>
-              <input
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative w-full sm:w-64">
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
                 type="text"
-                className="form-input"
                 placeholder="Tìm theo tên, email, phòng ban..."
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
-                style={{ paddingLeft: '32px', height: '36px', fontSize: '13px' }}
-              />
-              <Search
-                size={15}
-                style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
+                className="h-9 pl-9 text-xs"
               />
             </div>
 
             <select
-              className="form-input"
+              className={`${selectClassName} w-40 text-xs`}
               value={userRoleFilter}
               onChange={(e) => setUserRoleFilter(e.target.value)}
-              style={{ width: '160px', height: '36px', fontSize: '13px' }}
             >
               <option value="">Tất cả vai trò</option>
               <option value="ADMIN">Quản trị viên</option>
@@ -1524,189 +1303,164 @@ export const MailSettingsTab: React.FC = () => {
             </select>
 
             <select
-              className="form-input"
+              className={`${selectClassName} w-44 text-xs`}
               value={userMailFilter}
               onChange={(e) => setUserMailFilter(e.target.value as any)}
-              style={{ width: '170px', height: '36px', fontSize: '13px' }}
             >
               <option value="all">Tất cả trạng thái mail</option>
               <option value="enabled">Đang bật nhận mail</option>
               <option value="disabled">Đang tắt nhận mail</option>
             </select>
 
-            <div style={{ display: 'flex', gap: '6px', marginLeft: 'auto', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => handleBulkToggleFiltered(true)}
-                style={{ fontSize: '12px' }}
-              >
+            <div className="ml-auto flex flex-wrap gap-1.5">
+              <Button type="button" variant="outline" size="sm" onClick={() => handleBulkToggleFiltered(true)}>
                 Bật theo bộ lọc
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => handleBulkToggleFiltered(false)}
-                style={{ fontSize: '12px' }}
-              >
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => handleBulkToggleFiltered(false)}>
                 Tắt theo bộ lọc
-              </button>
+              </Button>
               {modifiedUsers.length > 0 && (
-                <button
+                <Button
                   type="button"
-                  className="btn btn-primary"
+                  size="sm"
                   onClick={handleSaveAllUsers}
                   disabled={savingAllUsers}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px' }}
+                  className="gap-1.5"
                 >
                   {savingAllUsers ? <RefreshCw size={13} className="animate-spin" /> : <Save size={13} />}
                   Lưu tất cả ({modifiedUsers.length})
-                </button>
+                </Button>
               )}
             </div>
           </div>
 
           {/* Users Mail Table */}
-          <div className="table-wrapper">
-            <table className="custom-table">
-              <thead>
-                <tr>
-                  <th>Người dùng</th>
-                  <th>Email nhận thông báo</th>
-                  <th style={{ textAlign: 'center', width: '110px' }}>Nhận Email</th>
-                  <th>Nhóm sự kiện được nhận</th>
-                  <th style={{ textAlign: 'center', width: '90px' }}>Lưu</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.map((u) => {
-                  const draft = getUserDraft(u);
-                  const modified = isUserModified(u);
-                  const isBlockedOrInactive = !u.isActive || u.accessBlocked;
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/50">
+                    <TableHead>Người dùng</TableHead>
+                    <TableHead>Email nhận thông báo</TableHead>
+                    <TableHead className="w-[110px] text-center">Nhận Email</TableHead>
+                    <TableHead>Nhóm sự kiện được nhận</TableHead>
+                    <TableHead className="w-[90px] text-center">Lưu</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredUsers.map((u) => {
+                    const draft = getUserDraft(u);
+                    const modified = isUserModified(u);
+                    const isBlockedOrInactive = !u.isActive || u.accessBlocked;
 
-                  return (
-                    <tr
-                      key={u.id}
-                      style={{
-                        backgroundColor: modified ? 'rgba(37, 99, 235, 0.04)' : undefined,
-                        opacity: isBlockedOrInactive ? 0.55 : 1,
-                      }}
-                    >
-                      <td>
-                        <div style={{ fontWeight: 600, fontSize: '13px' }}>
-                          {u.name}
-                          {isBlockedOrInactive && (
-                            <span style={{ marginLeft: '6px', fontSize: '10.5px', color: '#dc2626', fontWeight: 600 }}>
-                              (Khóa)
-                            </span>
-                          )}
-                        </div>
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                          {ROLE_LABELS[u.role] || u.role}
-                          {u.department ? ` • ${u.department}` : ''}
-                        </div>
-                      </td>
+                    return (
+                      <TableRow
+                        key={u.id}
+                        className={`${modified ? 'bg-primary/5' : ''} ${isBlockedOrInactive ? 'opacity-55' : ''}`}
+                      >
+                        <TableCell>
+                          <div className="text-sm font-semibold text-foreground">
+                            {u.name}
+                            {isBlockedOrInactive && (
+                              <span className="ml-1.5 text-[10.5px] font-semibold text-destructive">
+                                (Khóa)
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {ROLE_LABELS[u.role] || u.role}
+                            {u.department ? ` • ${u.department}` : ''}
+                          </div>
+                        </TableCell>
 
-                      <td>
-                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                          Mặc định: <strong>{u.email || '(Chưa có)'}</strong>
-                        </div>
-                        <input
-                          type="email"
-                          className="form-input"
-                          placeholder="Email nhận thay thế (để trống = dùng mặc định)"
-                          value={draft.overrideEmail}
-                          disabled={isBlockedOrInactive}
-                          onChange={(e) => setUserDraft(u, { overrideEmail: e.target.value })}
-                          style={{ height: '30px', fontSize: '12px', minWidth: '210px' }}
-                        />
-                      </td>
-
-                      <td style={{ textAlign: 'center' }}>
-                        <label
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            cursor: isBlockedOrInactive ? 'not-allowed' : 'pointer',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            color: draft.enabled ? '#059669' : '#dc2626',
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={draft.enabled}
+                        <TableCell>
+                          <div className="mb-1 text-xs text-muted-foreground">
+                            Mặc định: <strong className="text-foreground">{u.email || '(Chưa có)'}</strong>
+                          </div>
+                          <Input
+                            type="email"
+                            placeholder="Email nhận thay thế (để trống = dùng mặc định)"
+                            value={draft.overrideEmail}
                             disabled={isBlockedOrInactive}
-                            onChange={(e) => setUserDraft(u, { enabled: e.target.checked })}
-                            style={{ width: 16, height: 16 }}
+                            onChange={(e) => setUserDraft(u, { overrideEmail: e.target.value })}
+                            className="h-8 min-w-[210px] text-xs"
                           />
-                          {draft.enabled ? 'Bật' : 'Tắt'}
-                        </label>
-                      </td>
+                        </TableCell>
 
-                      <td>
-                        <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
-                          {ALL_CATEGORIES.map((cat) => {
-                            const active = draft.enabled && !draft.disabledCategories.includes(cat);
-                            return (
-                              <button
-                                key={cat}
-                                type="button"
-                                disabled={!draft.enabled || isBlockedOrInactive}
-                                onClick={() => toggleUserCategory(u, cat)}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '3px',
-                                  padding: '3px 8px',
-                                  fontSize: '11px',
-                                  fontWeight: 600,
-                                  borderRadius: '999px',
-                                  cursor: !draft.enabled || isBlockedOrInactive ? 'not-allowed' : 'pointer',
-                                  border: active ? '1px solid #93c5fd' : '1px solid #cbd5e1',
-                                  backgroundColor: active ? '#eff6ff' : '#f8fafc',
-                                  color: active ? '#1d4ed8' : '#94a3b8',
-                                }}
-                                title={active ? `Đang nhận nhóm ${SHORT_CATEGORY_LABELS[cat]}` : `Đã tắt nhóm ${SHORT_CATEGORY_LABELS[cat]}`}
-                              >
-                                {active ? <Check size={10} /> : <X size={10} />}
-                                {SHORT_CATEGORY_LABELS[cat]}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </td>
-
-                      <td style={{ textAlign: 'center' }}>
-                        {modified ? (
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
-                            onClick={() => handleSaveSingleUser(u)}
-                            disabled={savingUserId === u.id}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', padding: '4px 10px' }}
+                        <TableCell className="text-center">
+                          <label
+                            className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                              isBlockedOrInactive ? 'cursor-not-allowed' : 'cursor-pointer'
+                            } ${draft.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}
                           >
-                            {savingUserId === u.id ? <RefreshCw size={12} className="animate-spin" /> : <Save size={12} />}
-                            Lưu
-                          </button>
-                        ) : (
-                          <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>Đã lưu</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {filteredUsers.length === 0 && (
-                  <tr>
-                    <td colSpan={5} style={{ textAlign: 'center', padding: '28px', color: 'var(--text-muted)' }}>
-                      Không tìm thấy người dùng phù hợp.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                            <input
+                              type="checkbox"
+                              checked={draft.enabled}
+                              disabled={isBlockedOrInactive}
+                              onChange={(e) => setUserDraft(u, { enabled: e.target.checked })}
+                              className="h-4 w-4 accent-primary"
+                            />
+                            {draft.enabled ? 'Bật' : 'Tắt'}
+                          </label>
+                        </TableCell>
+
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1.5">
+                            {ALL_CATEGORIES.map((cat) => {
+                              const active = draft.enabled && !draft.disabledCategories.includes(cat);
+                              return (
+                                <button
+                                  key={cat}
+                                  type="button"
+                                  disabled={!draft.enabled || isBlockedOrInactive}
+                                  onClick={() => toggleUserCategory(u, cat)}
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                                    !draft.enabled || isBlockedOrInactive ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                                  } ${
+                                    active
+                                      ? 'border-primary/40 bg-primary/10 text-primary'
+                                      : 'border-border bg-muted/40 text-muted-foreground'
+                                  }`}
+                                  title={active ? `Đang nhận nhóm ${SHORT_CATEGORY_LABELS[cat]}` : `Đã tắt nhóm ${SHORT_CATEGORY_LABELS[cat]}`}
+                                >
+                                  {active ? <Check size={10} /> : <X size={10} />}
+                                  {SHORT_CATEGORY_LABELS[cat]}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </TableCell>
+
+                        <TableCell className="text-center">
+                          {modified ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => handleSaveSingleUser(u)}
+                              disabled={savingUserId === u.id}
+                              className="h-7 gap-1 px-2.5 text-xs"
+                            >
+                              {savingUserId === u.id ? <RefreshCw size={12} className="animate-spin" /> : <Save size={12} />}
+                              Lưu
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">Đã lưu</span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {filteredUsers.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="py-7 text-center text-muted-foreground">
+                        Không tìm thấy người dùng phù hợp.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
         </div>
       )}
     </div>

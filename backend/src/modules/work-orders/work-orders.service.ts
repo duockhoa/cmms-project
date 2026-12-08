@@ -996,9 +996,12 @@ export class WorkOrdersService implements OnModuleInit {
       where: { id },
       select: { status: true },
     });
-    const targetStatus = (currentWo?.status === 'ON_HOLD' || currentWo?.status === 'IN_PROGRESS')
-      ? currentWo.status
-      : 'IN_PROGRESS';
+    if (!currentWo) {
+      throw new NotFoundException('Không tìm thấy phiếu bảo trì');
+    }
+    // Đánh giá sơ bộ (SLA 4h) chỉ ghi nhận khảo sát ban đầu, giữ nguyên trạng thái hiện tại
+    // (không tự chuyển sang IN_PROGRESS trước khi KTV thực sự bấm Bắt đầu sửa chữa)
+    const targetStatus = currentWo.status as WorkOrderStatus;
 
     return this.updateStatusTransaction(
       id,
@@ -1006,7 +1009,6 @@ export class WorkOrdersService implements OnModuleInit {
       targetStatus,
       {
         initialRespondedAt: assessedAt,
-        ...(targetStatus === 'IN_PROGRESS' ? { actualStartDate: assessedAt } : {}),
       },
       'INITIAL_ASSESSMENT',
       `KTV đánh giá sơ bộ: ${dto.preliminaryCause} - ${dto.proposedSolution}`,
@@ -1156,6 +1158,31 @@ export class WorkOrdersService implements OnModuleInit {
     );
   }
 
+  private async assertHasRepairRecord(client: any, workOrderId: string) {
+    const [completedSession, manualRepairLog] = await Promise.all([
+      client.workOrderWorkSession.findFirst({
+        where: {
+          workOrderId,
+          status: { in: ['COMPLETED', 'AUTO_CLOSED'] },
+        },
+        select: { id: true },
+      }),
+      client.workOrderExecutionLog.findFirst({
+        where: {
+          workOrderId,
+          actionType: ExecutionLogActionType.LOG,
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    if (!completedSession && !manualRepairLog) {
+      throw new BadRequestException(
+        'Chưa có ghi nhận sửa chữa nào. Vui lòng bấm "Bắt đầu" và "Chốt phiên" làm việc (hoặc thêm nhật ký sửa chữa) trước khi bàn giao.'
+      );
+    }
+  }
+
   async complete(id: string, dto: CompleteWorkOrderDto, actorContext?: { id: string; role: string }) {
     const extraOperations = async (tx: any, wo: any) => {
       const openSession = await tx.workOrderWorkSession.findFirst({
@@ -1164,6 +1191,8 @@ export class WorkOrdersService implements OnModuleInit {
       if (openSession) {
         throw new BadRequestException('Vui lòng bấm Kết thúc phiên làm việc để chốt giờ làm trước khi gửi bàn giao.');
       }
+
+      await this.assertHasRepairRecord(tx, id);
 
       const neededQuantities: Record<string, { required: number; name: string; itemCode: string; available: number; unitPrice: number }> = {};
       for (const item of wo.items) {
@@ -1323,6 +1352,8 @@ export class WorkOrdersService implements OnModuleInit {
     if (openSession) {
       throw new BadRequestException('Vui lòng bấm Kết thúc phiên làm việc để chốt giờ làm trước khi gửi bàn giao.');
     }
+
+    await this.assertHasRepairRecord(this.prisma, id);
 
     return this.updateStatusTransaction(
       id,

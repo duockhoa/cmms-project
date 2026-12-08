@@ -2,11 +2,14 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { api } from '../../services/api';
 import { useToast } from '../common/Toast';
 import { Modal } from '../common/Modal';
-import { 
-  Shield, ShieldCheck, Search, Key, CheckSquare, Square, Info, ChevronRight, Check,
+import {
+  Shield, Search, Key, CheckSquare, Square,
   Zap, Cpu, AlertTriangle, ClipboardList, BookOpen, Package, Calendar, Settings, MessageSquare, Layers, Hammer
 } from 'lucide-react';
 import { PERMISSIONS_REGISTRY, ALL_PERMISSION_CODES } from '../../constants/permissions.registry';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Badge } from '../ui/badge';
 
 const MODULE_ICONS: Record<string, React.FC<any>> = {
   utilities: Zap,
@@ -41,7 +44,6 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
   const [customPerms, setCustomPerms] = useState<string[]>([]);
   const [selectedModuleId, setSelectedModuleId] = useState<string>('utilities');
 
-  // Quyền kế thừa từ Vai trò (CustomRole)
   const rolePermissions: string[] = useMemo(() => {
     if (!user || !user.customRole) return [];
     try {
@@ -52,7 +54,6 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
     return [];
   }, [user]);
 
-  // Khởi tạo custom permissions của user khi mở modal
   useEffect(() => {
     if (user) {
       try {
@@ -72,7 +73,6 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
   }, [user]);
 
   const toggleCustomPermission = (code: string) => {
-    // Nếu quyền đã thuộc vai trò thì không cần bật/tắt quyền riêng (đã có sẵn)
     if (rolePermissions.includes(code)) return;
 
     setCustomPerms(prev => {
@@ -148,134 +148,82 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
       title={`Cài đặt Quyền riêng: ${user.name}`}
       maxWidth="1080px"
     >
-      <div>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '12px 16px',
-            backgroundColor: 'var(--bg-subtle, #f8fafc)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '8px',
-            marginBottom: '12px',
-            flexWrap: 'wrap',
-            gap: '12px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: '50%',
-                backgroundColor: 'var(--primary)',
-                color: '#fff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: '15px',
-                flexShrink: 0,
-              }}
-            >
+      <div className="space-y-3">
+        {/* User Summary Banner */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
               {user.name.charAt(0).toUpperCase()}
             </div>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontWeight: 700, fontSize: '14.5px', color: 'var(--text-primary)' }}>
-                  {user.name}
-                </span>
-                <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                  (@{user.username})
-                </span>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-foreground">{user.name}</span>
+                <span className="text-xs text-muted-foreground">(@{user.username})</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                  Vai trò chính:
-                </span>
-                <span
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    color: '#2563eb',
-                    backgroundColor: '#dbeafe',
-                    padding: '1px 7px',
-                    borderRadius: '4px',
-                  }}
-                >
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">Vai trò chính:</span>
+                <Badge variant="outline" className="border-primary/30 bg-primary/10 px-1.5 py-0 text-[11px] font-semibold text-primary">
                   {user.customRole?.name || 'Chưa gán vai trò'}
-                </span>
+                </Badge>
                 {user.role && (
-                  <span className="badge badge-neutral" style={{ fontSize: '10px' }}>
+                  <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
                     {user.role}
-                  </span>
+                  </Badge>
                 )}
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Quyền kế thừa từ vai trò</div>
-              <div style={{ fontWeight: 700, fontSize: '13px', color: '#15803d' }}>
+          <div className="flex items-center gap-4">
+            <div className="text-right">
+              <div className="text-[11px] text-muted-foreground">Quyền kế thừa từ vai trò</div>
+              <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
                 {rolePermissions.includes('ALL') ? 'Toàn quyền (ALL)' : `${rolePermissions.length} quyền`}
               </div>
             </div>
-            <div style={{ width: '1px', height: '28px', backgroundColor: 'var(--border-color)' }} />
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Quyền riêng bổ sung</div>
-              <div style={{ fontWeight: 700, fontSize: '13px', color: '#2563eb' }}>
+            <div className="h-7 w-px bg-border" />
+            <div className="text-right">
+              <div className="text-[11px] text-muted-foreground">Quyền riêng bổ sung</div>
+              <div className="text-xs font-bold text-primary">
                 +{customPerms.length} quyền riêng
               </div>
             </div>
           </div>
         </div>
 
-        <div style={{ 
-          border: '1px solid var(--border-color)', 
-          borderRadius: '8px', 
-          overflow: 'hidden', 
-          display: 'flex', 
-          height: '520px', 
-          backgroundColor: 'var(--surface)' 
-        }}>
-          <div style={{ 
-            width: '270px', 
-            flexShrink: 0, 
-            borderRight: '1px solid var(--border-color)', 
-            backgroundColor: 'var(--bg-subtle, #f8fafc)',
-            display: 'flex', 
-            flexDirection: 'column' 
-          }}>
-            <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--border-color)' }}>
-              <div style={{ position: 'relative', marginBottom: '8px' }}>
-                <input
+        {/* Master-Detail Permissions Panel */}
+        <div className="flex h-[520px] overflow-hidden rounded-lg border border-border bg-card">
+          {/* Left Sidebar */}
+          <div className="flex w-[270px] shrink-0 flex-col border-r border-border bg-muted/30">
+            <div className="border-b border-border p-3">
+              <div className="relative mb-2">
+                <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input
                   type="text"
-                  className="form-input"
                   placeholder="Tìm kiếm quyền cấp..."
                   value={permSearch}
                   onChange={e => setPermSearch(e.target.value)}
-                  style={{ paddingLeft: '28px', height: '32px', fontSize: '12px' }}
+                  className="h-8 pl-7 text-xs"
                 />
-                <Search size={13} style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-secondary)' }}>
-                <span>Đã có: <strong style={{ color: 'var(--primary)' }}>{totalEffectivePerms}</strong>/{ALL_PERMISSION_CODES.length}</span>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <button 
-                    type="button" 
-                    onClick={handleSelectAllAvailable} 
-                    style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', padding: 0, fontSize: '11px', fontWeight: 600 }}
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                <span>
+                  Đã có: <strong className="text-primary">{totalEffectivePerms}</strong>/{ALL_PERMISSION_CODES.length}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleSelectAllAvailable}
+                    className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-semibold text-primary hover:underline"
                     title="Cấp toàn bộ các quyền còn lại cho người dùng"
                   >
                     Cấp hết
                   </button>
                   <span>•</span>
-                  <button 
-                    type="button" 
-                    onClick={handleClearCustomPerms} 
-                    style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 0, fontSize: '11px', fontWeight: 600 }}
+                  <button
+                    type="button"
+                    onClick={handleClearCustomPerms}
+                    className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-semibold text-destructive hover:underline"
                     title="Xóa toàn bộ các quyền riêng bổ sung"
                   >
                     Xóa riêng
@@ -284,45 +232,36 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
               </div>
             </div>
 
-            <div style={{ flex: 1, overflowY: 'auto', padding: '6px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', padding: '6px 8px 4px 8px', letterSpacing: '0.5px' }}>
+            <div className="flex-1 overflow-y-auto p-1.5">
+              <div className="px-2 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 Danh sách Phân hệ
               </div>
 
-              <div
+              <button
+                type="button"
                 onClick={() => setSelectedModuleId('all')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '8px 10px',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  marginBottom: '4px',
-                  backgroundColor: selectedModuleId === 'all' ? 'var(--primary, #2563eb)' : 'transparent',
-                  color: selectedModuleId === 'all' ? '#ffffff' : 'var(--text-primary)',
-                  fontWeight: selectedModuleId === 'all' ? 700 : 500,
-                  fontSize: '12.5px',
-                  transition: 'all 0.15s ease'
-                }}
+                className={`mb-1 flex w-full cursor-pointer items-center justify-between rounded-md border-0 px-2.5 py-2 text-left text-xs transition-colors ${
+                  selectedModuleId === 'all'
+                    ? 'bg-primary font-bold text-primary-foreground'
+                    : 'bg-transparent font-medium text-foreground hover:bg-muted'
+                }`}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="flex items-center gap-2">
                   <Layers size={15} />
                   <span>Tất cả phân hệ</span>
                 </div>
-                <span style={{ 
-                  fontSize: '10.5px',
-                  padding: '1px 6px',
-                  borderRadius: '10px',
-                  backgroundColor: selectedModuleId === 'all' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
-                  color: selectedModuleId === 'all' ? '#ffffff' : 'var(--text-secondary)',
-                  fontWeight: 600
-                }}>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold ${
+                    selectedModuleId === 'all'
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
+                      : 'bg-muted text-muted-foreground'
+                  }`}
+                >
                   {totalEffectivePerms}/{ALL_PERMISSION_CODES.length}
                 </span>
-              </div>
+              </button>
 
-              <div style={{ height: '1px', backgroundColor: 'var(--border-color)', margin: '4px 0 6px 0' }} />
+              <div className="my-1.5 h-px bg-border" />
 
               {filteredRegistry.map(m => {
                 const Icon = MODULE_ICONS[m.id] || Shield;
@@ -334,72 +273,53 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
                 const isAll = totalInModule === moduleCodes.length && moduleCodes.length > 0;
 
                 return (
-                  <div
+                  <button
                     key={m.id}
+                    type="button"
                     onClick={() => setSelectedModuleId(m.id)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 10px',
-                      borderRadius: '6px',
-                      cursor: 'pointer',
-                      marginBottom: '3px',
-                      backgroundColor: isSelected ? 'var(--primary, #2563eb)' : 'transparent',
-                      color: isSelected ? '#ffffff' : 'var(--text-primary)',
-                      fontWeight: isSelected ? 700 : 500,
-                      fontSize: '12.5px',
-                      transition: 'all 0.15s ease'
-                    }}
+                    className={`mb-0.5 flex w-full cursor-pointer items-center justify-between rounded-md border-0 px-2.5 py-2 text-left text-xs transition-colors ${
+                      isSelected
+                        ? 'bg-primary font-bold text-primary-foreground'
+                        : 'bg-transparent font-medium text-foreground hover:bg-muted'
+                    }`}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, overflow: 'hidden' }}>
-                      <Icon size={15} style={{ flexShrink: 0 }} />
-                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {m.name}
-                      </span>
+                    <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+                      <Icon size={15} className="shrink-0" />
+                      <span className="truncate">{m.name}</span>
                     </div>
-                    <span style={{ 
-                      fontSize: '10.5px',
-                      padding: '1px 6px',
-                      borderRadius: '10px',
-                      flexShrink: 0,
-                      backgroundColor: isSelected 
-                        ? 'rgba(255,255,255,0.25)' 
-                        : isAll 
-                          ? '#dcfce7' 
-                          : customCount > 0 
-                            ? '#dbeafe' 
-                            : '#f1f5f9',
-                      color: isSelected 
-                        ? '#ffffff' 
-                        : isAll 
-                          ? '#15803d' 
-                          : customCount > 0 
-                            ? '#1d4ed8' 
-                            : '#64748b',
-                      fontWeight: 600
-                    }}>
+                    <span
+                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold ${
+                        isSelected
+                          ? 'bg-primary-foreground/20 text-primary-foreground'
+                          : isAll
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                            : customCount > 0
+                              ? 'bg-primary/15 text-primary'
+                              : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
                       {totalInModule}/{m.permissions.length}
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#ffffff' }}>
+          {/* Right Detail Pane */}
+          <div className="flex flex-1 flex-col overflow-hidden bg-card">
             {selectedModuleId === 'all' ? (
-              <div style={{ flex: 1, overflowY: 'auto', padding: '14px' }}>
-                <div style={{ marginBottom: '12px', paddingBottom: '10px', borderBottom: '1px solid var(--border-color)' }}>
-                  <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              <div className="flex-1 overflow-y-auto p-3.5">
+                <div className="mb-3 border-b border-border pb-2.5">
+                  <h4 className="m-0 text-sm font-bold text-foreground">
                     Tất cả quyền trong hệ thống ({ALL_PERMISSION_CODES.length} quyền)
                   </h4>
-                  <p style={{ margin: '3px 0 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                    Quyền màu xanh lá đã kế thừa từ vai trò. Quyền màu xanh lam là quyền riêng đã cấp thêm.
+                  <p className="mb-0 mt-0.5 text-xs text-muted-foreground">
+                    Quyền màu xanh lá đã kế thừa từ vai trò. Quyền màu thương hiệu là quyền riêng đã cấp thêm.
                   </p>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="flex flex-col gap-4">
                   {filteredRegistry.map(m => {
                     const Icon = MODULE_ICONS[m.id] || Shield;
                     const moduleCodes = m.permissions.map(p => p.code);
@@ -409,46 +329,34 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
                     const allAvailableSelected = availableInModule.length > 0 && availableInModule.every(c => customPerms.includes(c));
 
                     return (
-                      <div key={m.id} style={{ border: '1px solid var(--border-color)', borderRadius: '6px', overflow: 'hidden' }}>
-                        <div style={{ 
-                          display: 'flex', 
-                          justifyContent: 'space-between', 
-                          alignItems: 'center', 
-                          padding: '8px 12px', 
-                          backgroundColor: 'var(--bg-subtle, #f8fafc)',
-                          borderBottom: '1px solid var(--border-color)'
-                        }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <Icon size={16} color="var(--primary)" />
-                            <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{m.name}</strong>
-                            <span className="badge" style={{ fontSize: '10.5px' }}>
+                      <div key={m.id} className="overflow-hidden rounded-md border border-border">
+                        <div className="flex items-center justify-between border-b border-border bg-muted/40 px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <Icon size={16} className="text-primary" />
+                            <strong className="text-xs text-foreground">{m.name}</strong>
+                            <Badge variant="secondary" className="text-[10.5px]">
                               {inheritedCount + customCount}/{m.permissions.length} đã có
-                            </span>
+                            </Badge>
                             {customCount > 0 && (
-                              <span style={{ fontSize: '10.5px', color: '#1d4ed8', backgroundColor: '#dbeafe', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
+                              <Badge variant="outline" className="border-primary/30 bg-primary/10 px-1.5 py-0 text-[10.5px] text-primary">
                                 +{customCount} quyền riêng
-                              </span>
+                              </Badge>
                             )}
                           </div>
                           {availableInModule.length > 0 && (
-                            <button
+                            <Button
                               type="button"
-                              className="btn btn-secondary btn-sm"
+                              variant="outline"
+                              size="sm"
                               onClick={() => handleSelectAllModule(moduleCodes)}
-                              style={{ fontSize: '11px', padding: '3px 8px' }}
+                              className="h-7 px-2 text-[11px]"
                             >
-                              {allAvailableSelected ? 'Bỏ quyền riêng phân hệ' : 'Cấp hết phân hệ'}
-                            </button>
+                              {allAvailableSelected ? 'Bỏ quyền riêng' : 'Cấp hết phân hệ'}
+                            </Button>
                           )}
                         </div>
 
-                        <div style={{ 
-                          padding: '10px 12px', 
-                          display: 'grid', 
-                          gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', 
-                          gap: '8px',
-                          backgroundColor: '#ffffff'
-                        }}>
+                        <div className="grid grid-cols-1 gap-2 bg-card p-3 sm:grid-cols-2">
                           {m.permissions.map(p => {
                             const isInherited = rolePermissions.includes(p.code);
                             const isCustom = customPerms.includes(p.code);
@@ -457,48 +365,37 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
                             return (
                               <label
                                 key={p.code}
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'flex-start',
-                                  gap: '8px',
-                                  padding: '8px 10px',
-                                  borderRadius: '6px',
-                                  border: `1px solid ${isCustom ? '#93c5fd' : isInherited ? '#86efac' : 'var(--border-color)'}`,
-                                  backgroundColor: isCustom ? '#f0f7ff' : isInherited ? '#f0fdf4' : 'transparent',
-                                  cursor: isInherited ? 'default' : 'pointer',
-                                  transition: 'all 0.15s ease',
-                                  opacity: isInherited ? 0.9 : 1,
-                                }}
+                                className={`flex items-start gap-2 rounded-md border p-2.5 transition-colors ${
+                                  isCustom
+                                    ? 'cursor-pointer border-primary/60 bg-primary/5'
+                                    : isInherited
+                                      ? 'cursor-default border-emerald-400/60 bg-emerald-500/10 opacity-90'
+                                      : 'cursor-pointer border-border bg-background hover:bg-muted/40'
+                                }`}
                               >
                                 <input
                                   type="checkbox"
                                   checked={isEffective}
                                   disabled={isInherited}
                                   onChange={() => toggleCustomPermission(p.code)}
-                                  style={{ width: 15, height: 15, marginTop: '2px', cursor: isInherited ? 'default' : 'pointer', flexShrink: 0 }}
+                                  className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
                                 />
-                                <div style={{ minWidth: 0, flex: 1 }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                    <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                                      {p.name}
-                                    </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-xs font-semibold text-foreground">{p.name}</span>
                                     {isInherited && (
-                                      <span style={{ fontSize: '9.5px', fontWeight: 700, color: '#15803d', backgroundColor: '#dcfce7', padding: '1px 5px', borderRadius: '4px' }}>
+                                      <Badge variant="outline" className="border-emerald-300 bg-emerald-500/15 px-1.5 py-0 text-[9.5px] font-bold text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
                                         Từ vai trò
-                                      </span>
+                                      </Badge>
                                     )}
                                     {isCustom && (
-                                      <span style={{ fontSize: '9.5px', fontWeight: 700, color: '#1d4ed8', backgroundColor: '#dbeafe', padding: '1px 5px', borderRadius: '4px' }}>
+                                      <Badge variant="outline" className="border-primary/40 bg-primary/15 px-1.5 py-0 text-[9.5px] font-bold text-primary">
                                         Quyền riêng
-                                      </span>
+                                      </Badge>
                                     )}
                                   </div>
-                                  <div style={{ fontSize: '10px', fontFamily: 'monospace', color: 'var(--text-muted)', marginTop: '1px' }}>
-                                    {p.code}
-                                  </div>
-                                  <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.3 }}>
-                                    {p.description}
-                                  </div>
+                                  <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">{p.code}</div>
+                                  <div className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{p.description}</div>
                                 </div>
                               </label>
                             );
@@ -510,12 +407,11 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
                 </div>
               </div>
             ) : (
-              // View selected single module
               (() => {
                 const currentModule = PERMISSIONS_REGISTRY.find(m => m.id === selectedModuleId);
                 if (!currentModule) {
                   return (
-                    <div style={{ padding: '30px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                    <div className="p-8 text-center text-sm text-muted-foreground">
                       Vui lòng chọn một phân hệ từ danh sách bên trái
                     </div>
                   );
@@ -529,8 +425,8 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
                 const availableInModule = moduleCodes.filter(c => !rolePermissions.includes(c));
                 const allAvailableSelected = availableInModule.length > 0 && availableInModule.every(c => customPerms.includes(c));
 
-                const filteredPerms = permSearch.trim() 
-                  ? currentModule.permissions.filter(p => 
+                const filteredPerms = permSearch.trim()
+                  ? currentModule.permissions.filter(p =>
                       p.name.toLowerCase().includes(permSearch.toLowerCase()) ||
                       p.code.toLowerCase().includes(permSearch.toLowerCase()) ||
                       p.description.toLowerCase().includes(permSearch.toLowerCase())
@@ -538,77 +434,46 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
                   : currentModule.permissions;
 
                 return (
-                  <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-                    {/* Active Module Header */}
-                    <div style={{ 
-                      padding: '12px 16px', 
-                      borderBottom: '1px solid var(--border-color)', 
-                      backgroundColor: 'var(--bg-subtle, #f8fafc)',
-                      display: 'flex', 
-                      justifyContent: 'space-between', 
-                      alignItems: 'center' 
-                    }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div style={{ 
-                          width: 34, 
-                          height: 34, 
-                          borderRadius: '8px', 
-                          backgroundColor: '#dbeafe', 
-                          color: 'var(--primary)', 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          justifyContent: 'center' 
-                        }}>
+                  <div className="flex h-full flex-col">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                           <Icon size={18} />
                         </div>
                         <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                              {currentModule.name}
-                            </h4>
-                            <span 
-                              className="badge" 
-                              style={{ 
-                                fontSize: '11px', 
-                                backgroundColor: totalInModule > 0 ? '#dbeafe' : '#f1f5f9',
-                                color: totalInModule > 0 ? '#1d4ed8' : '#64748b',
-                                fontWeight: 600
-                              }}
-                            >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="m-0 text-sm font-bold text-foreground">{currentModule.name}</h4>
+                            <Badge variant="secondary" className="text-[11px]">
                               Đã có: {totalInModule}/{currentModule.permissions.length} quyền
-                            </span>
+                            </Badge>
                             {customCount > 0 && (
-                              <span style={{ fontSize: '10.5px', color: '#1d4ed8', backgroundColor: '#dbeafe', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
+                              <Badge variant="outline" className="border-primary/30 bg-primary/10 text-[10.5px] text-primary">
                                 +{customCount} quyền riêng
-                              </span>
+                              </Badge>
                             )}
                           </div>
-                          <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                          <div className="mt-0.5 text-[11.5px] text-muted-foreground">
                             Bấm tích từng quyền để cấp thêm hoặc gỡ quyền riêng lẻ cho tài khoản này.
                           </div>
                         </div>
                       </div>
 
                       {availableInModule.length > 0 && (
-                        <button
+                        <Button
                           type="button"
-                          className="btn btn-secondary btn-sm"
+                          variant="outline"
+                          size="sm"
                           onClick={() => handleSelectAllModule(moduleCodes)}
-                          style={{ fontSize: '12px', padding: '5px 12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                          className="gap-1.5 text-xs"
                         >
-                          {allAvailableSelected ? <CheckSquare size={14} color="var(--primary)" /> : <Square size={14} />}
-                          {allAvailableSelected ? 'Bỏ quyền riêng phân hệ này' : 'Cấp hết phân hệ này'}
-                        </button>
+                          {allAvailableSelected ? <CheckSquare size={14} className="text-primary" /> : <Square size={14} />}
+                          {allAvailableSelected ? 'Bỏ quyền riêng' : 'Cấp hết phân hệ'}
+                        </Button>
                       )}
                     </div>
 
-                    {/* Permissions List Grid */}
-                    <div style={{ flex: 1, overflowY: 'auto', padding: '14px' }}>
-                      <div style={{ 
-                        display: 'grid', 
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', 
-                        gap: '10px' 
-                      }}>
+                    <div className="flex-1 overflow-y-auto p-3.5">
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         {filteredPerms.map(p => {
                           const isInherited = rolePermissions.includes(p.code);
                           const isCustom = customPerms.includes(p.code);
@@ -617,49 +482,37 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
                           return (
                             <label
                               key={p.code}
-                              style={{
-                                display: 'flex',
-                                alignItems: 'flex-start',
-                                gap: '10px',
-                                padding: '10px 12px',
-                                borderRadius: '8px',
-                                border: `1.5px solid ${isCustom ? '#3b82f6' : isInherited ? '#86efac' : 'var(--border-color, #e2e8f0)'}`,
-                                backgroundColor: isCustom ? '#f0f7ff' : isInherited ? '#f0fdf4' : '#ffffff',
-                                cursor: isInherited ? 'default' : 'pointer',
-                                transition: 'all 0.15s ease',
-                                opacity: isInherited ? 0.9 : 1,
-                                boxShadow: isCustom ? '0 1px 3px rgba(37,99,235,0.1)' : 'none'
-                              }}
+                              className={`flex items-start gap-2.5 rounded-lg border p-3 transition-all ${
+                                isCustom
+                                  ? 'cursor-pointer border-primary bg-primary/5 shadow-sm'
+                                  : isInherited
+                                    ? 'cursor-default border-emerald-400/60 bg-emerald-500/10 opacity-90'
+                                    : 'cursor-pointer border-border bg-background hover:bg-muted/40'
+                              }`}
                             >
                               <input
                                 type="checkbox"
                                 checked={isEffective}
                                 disabled={isInherited}
                                 onChange={() => toggleCustomPermission(p.code)}
-                                style={{ width: 17, height: 17, marginTop: '2px', cursor: isInherited ? 'default' : 'pointer', flexShrink: 0 }}
+                                className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
                               />
-                              <div style={{ minWidth: 0, flex: 1 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                                  <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                                    {p.name}
-                                  </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <span className="text-xs font-semibold text-foreground">{p.name}</span>
                                   {isInherited && (
-                                    <span style={{ fontSize: '10px', fontWeight: 700, color: '#15803d', backgroundColor: '#dcfce7', padding: '1px 5px', borderRadius: '4px' }}>
+                                    <Badge variant="outline" className="border-emerald-300 bg-emerald-500/15 px-1.5 py-0 text-[10px] font-bold text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
                                       Từ vai trò
-                                    </span>
+                                    </Badge>
                                   )}
                                   {isCustom && (
-                                    <span style={{ fontSize: '10px', fontWeight: 700, color: '#1d4ed8', backgroundColor: '#dbeafe', padding: '1px 5px', borderRadius: '4px' }}>
+                                    <Badge variant="outline" className="border-primary/40 bg-primary/15 px-1.5 py-0 text-[10px] font-bold text-primary">
                                       Quyền riêng
-                                    </span>
+                                    </Badge>
                                   )}
                                 </div>
-                                <div style={{ fontSize: '10.5px', fontFamily: 'monospace', color: 'var(--text-muted)', marginTop: '2px' }}>
-                                  {p.code}
-                                </div>
-                                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '3px', lineHeight: 1.35 }}>
-                                  {p.description}
-                                </div>
+                                <div className="mt-0.5 font-mono text-[10.5px] text-muted-foreground">{p.code}</div>
+                                <div className="mt-1 text-[11.5px] leading-snug text-muted-foreground">{p.description}</div>
                               </div>
                             </label>
                           );
@@ -667,8 +520,8 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
                       </div>
 
                       {filteredPerms.length === 0 && (
-                        <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-                          Không tìm thấy quyền nào khớp với "{permSearch}" trong phân hệ này
+                        <div className="py-8 text-center text-sm text-muted-foreground">
+                          Không tìm thấy quyền nào khớp với &quot;{permSearch}&quot; trong phân hệ này
                         </div>
                       )}
                     </div>
@@ -680,29 +533,14 @@ export const UserCustomPermissionsModal: React.FC<UserCustomPermissionsModalProp
         </div>
 
         {/* Modal Footer */}
-        <div
-          className="modal-footer"
-          style={{
-            marginTop: '16px',
-            padding: 0,
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: '8px',
-          }}
-        >
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>
+        <div className="flex justify-end gap-2 border-t border-border pt-3">
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Đóng
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleSave}
-            disabled={saving}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-          >
+          </Button>
+          <Button type="button" onClick={handleSave} disabled={saving} className="gap-1.5">
             <Key size={14} />
             {saving ? 'Đang lưu...' : 'Lưu quyền riêng'}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

@@ -2,10 +2,16 @@ import React from 'react';
 import type { UtilitiesPageViewModel } from '../../hooks/useUtilitiesPage';
 import { Calendar, Droplets, RefreshCw, Zap } from 'lucide-react';
 import { ExportButton } from '../common';
+import { Button } from '../ui/button';
+import { Badge } from '../ui/badge';
+import { cn } from '@/lib/utils';
 
 interface UtilityCumulativeHeaderProps {
   model: UtilitiesPageViewModel;
 }
+
+const SELECT_CLASS =
+  'h-9 rounded-md border border-input bg-background px-2.5 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 export const UtilityCumulativeHeader: React.FC<UtilityCumulativeHeaderProps> = ({ model }) => {
   const {
@@ -14,109 +20,123 @@ export const UtilityCumulativeHeader: React.FC<UtilityCumulativeHeaderProps> = (
     dynamicYears, loadCumulativeReport, handleExportCumulativeCSV,
   } = model;
 
+  const isElec = cumulativeType === 'ELECTRICITY';
+
   return (
-    <div className="card util-section-card" style={{ marginBottom: '20px' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
-          <div style={{ display: 'inline-flex', backgroundColor: '#f1f5f9', padding: '4px', borderRadius: '8px', gap: '4px' }}>
+    <div className="mb-5 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3.5">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Segmented Electricity / Water toggle */}
+          <div className="inline-flex items-center gap-1 rounded-lg bg-muted p-1">
             <button
+              type="button"
               onClick={() => setCumulativeType('ELECTRICITY')}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', border: 'none',
-                borderRadius: '6px', fontSize: '13px', fontWeight: 700, cursor: 'pointer',
-                backgroundColor: cumulativeType === 'ELECTRICITY' ? '#ffffff' : 'transparent',
-                color: cumulativeType === 'ELECTRICITY' ? '#ca8a04' : '#64748b',
-                boxShadow: cumulativeType === 'ELECTRICITY' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                transition: 'all 0.15s ease',
-              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:text-[13px]',
+                isElec
+                  ? 'bg-card text-amber-600 shadow-sm dark:text-amber-400'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
             >
-              <Zap size={16} />
-              <span>Kỳ Điện (01 ➔ Cuối tháng)</span>
+              <Zap className="h-4 w-4" />
+              <span>Kỳ Điện</span>
             </button>
             <button
+              type="button"
               onClick={() => setCumulativeType('WATER')}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', border: 'none',
-                borderRadius: '6px', fontSize: '13px', fontWeight: 700, cursor: 'pointer',
-                backgroundColor: cumulativeType === 'WATER' ? '#ffffff' : 'transparent',
-                color: cumulativeType === 'WATER' ? '#0284c7' : '#64748b',
-                boxShadow: cumulativeType === 'WATER' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                transition: 'all 0.15s ease',
-              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:text-[13px]',
+                !isElec
+                  ? 'bg-card text-sky-600 shadow-sm dark:text-sky-400'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
             >
-              <Droplets size={16} />
-              <span>Kỳ Nước (21 ➔ 20)</span>
+              <Droplets className="h-4 w-4" />
+              <span>Kỳ Nước</span>
             </button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#475569' }}>Tháng:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-muted-foreground">Tháng:</span>
             <select
               value={cumulativeMonth}
-              onChange={event => setCumulativeMonth(parseInt(event.target.value, 10))}
-              className="modal-select"
-              style={{ width: '105px', height: '36px', padding: '0 8px', fontSize: '13px' }}
+              onChange={(event) => setCumulativeMonth(parseInt(event.target.value, 10))}
+              className={cn(SELECT_CLASS, 'w-[108px]')}
             >
-              {Array.from({ length: 12 }, (_, index) => index + 1).map(month => (
-                <option key={month} value={month}>Tháng {month < 10 ? `0${month}` : month}</option>
+              {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
+                <option key={month} value={month}>
+                  Tháng {month < 10 ? `0${month}` : month}
+                </option>
               ))}
             </select>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#475569' }}>Năm:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-muted-foreground">Năm:</span>
             <select
               value={cumulativeYear}
-              onChange={event => setCumulativeYear(parseInt(event.target.value, 10))}
-              className="modal-select"
-              style={{ width: '90px', height: '36px', padding: '0 8px', fontSize: '13px' }}
+              onChange={(event) => setCumulativeYear(parseInt(event.target.value, 10))}
+              className={cn(SELECT_CLASS, 'w-[92px]')}
             >
-              {dynamicYears.map((year: number) => <option key={year} value={year}>{year}</option>)}
+              {dynamicYears.map((year: number) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
             </select>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <button
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={loadCumulativeReport}
-            className="btn-action-outline"
             title="Tải lại số liệu"
             disabled={cumulativeLoading}
+            className="gap-1.5"
           >
-            <RefreshCw size={15} className={cumulativeLoading ? 'animate-spin' : ''} />
-            <span>{cumulativeLoading ? 'Đang tính...' : 'Tính Lại'}</span>
-          </button>
+            <RefreshCw className={cn('h-3.5 w-3.5', cumulativeLoading && 'animate-spin')} />
+            <span>{cumulativeLoading ? 'Đang tính...' : 'Tính lại'}</span>
+          </Button>
           <ExportButton
             onExport={handleExportCumulativeCSV}
-            className="btn-action-outline"
-            style={{ backgroundColor: '#10b981', color: '#ffffff', borderColor: '#10b981' }}
-            label="Xuất Báo Cáo (CSV)"
+            label="Xuất CSV"
           />
         </div>
       </div>
 
-      <div style={{
-        marginTop: '16px', padding: '12px 16px', borderRadius: '8px',
-        backgroundColor: cumulativeType === 'ELECTRICITY' ? '#fefce8' : '#f0f9ff',
-        border: `1px solid ${cumulativeType === 'ELECTRICITY' ? '#fde047' : '#bae6fd'}`,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Calendar size={18} color={cumulativeType === 'ELECTRICITY' ? '#ca8a04' : '#0284c7'} />
-          <div>
-            <span style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginRight: '8px' }}>
+      {/* Cycle info strip */}
+      <div
+        className={cn(
+          'mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5',
+          isElec
+            ? 'border-amber-300/70 bg-amber-50/80 dark:border-amber-700/50 dark:bg-amber-950/30'
+            : 'border-sky-300/70 bg-sky-50/80 dark:border-sky-700/50 dark:bg-sky-950/30',
+        )}
+      >
+        <div className="flex items-center gap-2.5">
+          <Calendar
+            className={cn(
+              'h-[18px] w-[18px] shrink-0',
+              isElec ? 'text-amber-600 dark:text-amber-400' : 'text-sky-600 dark:text-sky-400',
+            )}
+          />
+          <div className="text-xs sm:text-[13px]">
+            <span className="mr-2 font-bold text-foreground">
               {cumulativeData?.cycleDescription || `Chu kỳ tính toán Tháng ${cumulativeMonth}/${cumulativeYear}`}
             </span>
-            <span style={{ fontSize: '12px', color: '#64748b' }}>
-              ({cumulativeType === 'ELECTRICITY'
-                ? 'Kỳ điện tính từ ngày đầu tiên đến ngày cuối cùng của tháng'
-                : 'Kỳ nước tính từ ngày 21 tháng trước đến ngày 20 tháng sau'})
+            <span className="text-xs text-muted-foreground">
+              ({isElec
+                ? 'Kỳ điện: 01 ➔ cuối tháng'
+                : 'Kỳ nước: 21 tháng trước ➔ 20 tháng sau'})
             </span>
           </div>
         </div>
-        <span style={{ fontSize: '12px', fontWeight: 700, padding: '3px 10px', borderRadius: '12px', backgroundColor: '#ffffff', color: '#0f172a', border: '1px solid #cbd5e1' }}>
-          Đơn vị: {cumulativeData?.summary?.unit || (cumulativeType === 'ELECTRICITY' ? 'kWh' : 'm³')}
-        </span>
+        <Badge variant="outline" className="bg-card text-xs font-semibold">
+          Đơn vị: {cumulativeData?.summary?.unit || (isElec ? 'kWh' : 'm³')}
+        </Badge>
       </div>
     </div>
   );

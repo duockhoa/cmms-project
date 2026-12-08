@@ -1,8 +1,23 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { api } from '../../services/api';
-import { Plus, Edit2, Trash2, Search, RefreshCw, ListChecks, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, RefreshCw, ListChecks } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useToast, useConfirmDialog } from '../common/Toast';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../ui/table';
+import { cn } from '@/lib/utils';
 
 interface ChecklistItem {
   id: string;
@@ -23,25 +38,28 @@ const CATEGORIES = [
   'Chung',
 ];
 
-const CATEGORY_STYLES: Record<string, { bg: string; color: string; border: string }> = {
-  'Cơ khí': { bg: 'rgba(37, 99, 235, 0.08)', color: '#2563eb', border: 'rgba(37, 99, 235, 0.2)' },
-  'Điện': { bg: 'rgba(217, 119, 6, 0.08)', color: '#d97706', border: 'rgba(217, 119, 6, 0.2)' },
-  'Thủy lực': { bg: 'rgba(8, 145, 178, 0.08)', color: '#0891b2', border: 'rgba(8, 145, 178, 0.2)' },
-  'An toàn': { bg: 'rgba(220, 38, 38, 0.08)', color: '#dc2626', border: 'rgba(220, 38, 38, 0.2)' },
-  'Vệ sinh': { bg: 'rgba(22, 163, 74, 0.08)', color: '#16a34a', border: 'rgba(22, 163, 74, 0.2)' },
-  'Chung': { bg: 'rgba(100, 116, 139, 0.08)', color: '#475569', border: 'rgba(100, 116, 139, 0.2)' },
+const CATEGORY_CLASSES: Record<string, string> = {
+  'Cơ khí': 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
+  'Điện': 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  'Thủy lực': 'border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-400',
+  'An toàn': 'border-destructive/30 bg-destructive/10 text-destructive',
+  'Vệ sinh': 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  'Chung': 'border-border bg-muted text-muted-foreground',
 };
+
+const SELECT_CLASS =
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-[13px] text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 export const ChecklistLibraryTab: React.FC = () => {
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
-  
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ChecklistItem | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  
+
   const [formData, setFormData] = useState({
     category: 'Cơ khí',
     itemText: '',
@@ -143,113 +161,50 @@ export const ChecklistLibraryTab: React.FC = () => {
     }
   };
 
-  const getCategoryBadge = (category: string) => {
-    const style = CATEGORY_STYLES[category] || CATEGORY_STYLES['Chung'];
-    return (
-      <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          padding: '3px 9px',
-          borderRadius: '6px',
-          fontSize: '12px',
-          fontWeight: 600,
-          backgroundColor: style.bg,
-          color: style.color,
-          border: `1px solid ${style.border}`,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {category}
-      </span>
-    );
-  };
-
   return (
-    <div>
+    <div className="space-y-4">
       {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '20px',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ListChecks size={20} style={{ color: 'var(--accent-blue, #2563eb)' }} />
+          <h3 className="m-0 flex items-center gap-2 text-base font-bold text-foreground">
+            <ListChecks className="h-5 w-5 text-primary" />
             Thư viện hạng mục Checklist
           </h3>
-          <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '4px', margin: 0 }}>
+          <p className="mt-1 text-xs text-muted-foreground">
             Định nghĩa sẵn các hạng mục kiểm tra mẫu để có thể chọn nhanh khi tạo Checklist mới.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <button
-            className="btn btn-secondary"
-            onClick={loadItems}
-            disabled={loading}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
-          >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới
-          </button>
-          <button
-            className="btn btn-primary"
-            onClick={handleOpenAdd}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
-          >
-            <Plus size={15} /> Thêm hạng mục
-          </button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={loadItems} disabled={loading} className="gap-1.5">
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Làm mới
+          </Button>
+          <Button size="sm" onClick={handleOpenAdd} className="gap-1.5">
+            <Plus className="h-4 w-4" />
+            Thêm hạng mục
+          </Button>
         </div>
       </div>
 
       {/* Filter Toolbar */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '12px',
-          marginBottom: '16px',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          backgroundColor: 'var(--bg-primary, #f8fafc)',
-          padding: '12px 16px',
-          borderRadius: '8px',
-          border: '1px solid var(--border-color, #e2e8f0)',
-        }}
-      >
-        {/* Search */}
-        <div style={{ position: 'relative', flex: '1 1 260px', minWidth: '220px' }}>
-          <input
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
             type="text"
-            className="form-input"
             placeholder="Tìm kiếm nội dung, mô tả, phân loại..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ paddingLeft: '34px', height: '36px', fontSize: '13px' }}
-          />
-          <Search
-            size={15}
-            style={{
-              position: 'absolute',
-              left: '11px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: 'var(--text-muted, #94a3b8)',
-            }}
+            className="h-9 bg-background pl-9 text-[13px]"
           />
         </div>
 
-        {/* Category Filter */}
-        <div style={{ width: '180px' }}>
+        <div className="w-full sm:w-[180px]">
           <select
-            className="form-input"
+            className={SELECT_CLASS}
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            style={{ height: '36px', fontSize: '13px' }}
           >
             <option value="ALL">Tất cả phân loại</option>
             {CATEGORIES.map((cat) => (
@@ -260,183 +215,130 @@ export const ChecklistLibraryTab: React.FC = () => {
           </select>
         </div>
 
-        {/* Total stats */}
-        <div
-          style={{
-            fontSize: '12.5px',
-            color: 'var(--text-secondary)',
-            marginLeft: 'auto',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
-        >
-          <span>Hiển thị:</span>
-          <strong style={{ color: 'var(--text-primary)' }}>{filteredItems.length}</strong>
-          <span>/ {items.length} hạng mục</span>
+        <div className="ml-auto text-xs text-muted-foreground">
+          Hiển thị: <strong className="text-foreground">{filteredItems.length}</strong> / {items.length} hạng mục
         </div>
       </div>
 
       {/* Table Content */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-secondary)' }}>
-          <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px auto' }} />
-          <div style={{ fontSize: '13.5px' }}>Đang tải thư viện checklist...</div>
+        <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+          <RefreshCw className="mb-3 h-6 w-6 animate-spin text-primary" />
+          <div className="text-sm">Đang tải thư viện checklist...</div>
         </div>
       ) : (
-        <div
-          style={{
-            border: '1px solid var(--border-color, #e2e8f0)',
-            borderRadius: '8px',
-            overflow: 'hidden',
-            backgroundColor: 'var(--bg-secondary, #ffffff)',
-          }}
-        >
-          <div style={{ overflowX: 'auto' }}>
-            <table className="custom-table" style={{ margin: 0, width: '100%' }}>
-              <thead>
-                <tr>
-                  <th style={{ width: '50px', textAlign: 'center' }}>STT</th>
-                  <th style={{ width: '140px' }}>Phân loại</th>
-                  <th style={{ minWidth: '240px' }}>Nội dung hạng mục</th>
-                  <th style={{ minWidth: '260px' }}>Mô tả / Hướng dẫn thực hiện</th>
-                  <th style={{ width: '100px', textAlign: 'center' }}>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="w-12 text-center">STT</TableHead>
+                  <TableHead className="w-[140px]">Phân loại</TableHead>
+                  <TableHead className="min-w-[240px]">Nội dung hạng mục</TableHead>
+                  <TableHead className="min-w-[260px]">Mô tả / Hướng dẫn thực hiện</TableHead>
+                  <TableHead className="w-[100px] text-center">Thao tác</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filteredItems.length > 0 ? (
                   filteredItems.map((item, index) => (
-                    <tr key={item.id}>
-                      <td style={{ textAlign: 'center', color: 'var(--text-muted, #94a3b8)', fontSize: '12px' }}>
+                    <TableRow key={item.id}>
+                      <TableCell className="text-center text-xs text-muted-foreground">
                         {index + 1}
-                      </td>
-                      <td>{getCategoryBadge(item.category)}</td>
-                      <td>
-                        <div style={{ fontWeight: 600, color: 'var(--text-primary, #0f172a)', fontSize: '13.5px' }}>
-                          {item.itemText}
-                        </div>
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className={cn('whitespace-nowrap text-xs font-semibold', CATEGORY_CLASSES[item.category] || CATEGORY_CLASSES['Chung'])}
+                        >
+                          {item.category}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-[13.5px] font-semibold text-foreground">
+                        {item.itemText}
+                      </TableCell>
+                      <TableCell>
                         {item.description ? (
-                          <div style={{ color: 'var(--text-secondary, #475569)', fontSize: '13px', lineHeight: 1.4 }}>
+                          <div className="text-[13px] leading-snug text-muted-foreground">
                             {item.description}
                           </div>
                         ) : (
-                          <span style={{ color: 'var(--text-muted, #94a3b8)', fontSize: '12px', fontStyle: 'italic' }}>
+                          <span className="text-xs italic text-muted-foreground/70">
                             Không có mô tả
                           </span>
                         )}
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
-                          <button
-                            className="btn-icon"
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <div className="flex justify-center gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7 text-primary"
                             onClick={() => handleOpenEdit(item)}
                             title="Sửa hạng mục"
-                            style={{
-                              padding: '6px',
-                              borderRadius: '4px',
-                              border: '1px solid var(--border-color, #e2e8f0)',
-                              backgroundColor: 'transparent',
-                              color: 'var(--accent-blue, #2563eb)',
-                              cursor: 'pointer',
-                            }}
                           >
-                            <Edit2 size={14} />
-                          </button>
-                          <button
-                            className="btn-icon"
+                            <Edit2 className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
                             onClick={() => handleDelete(item)}
                             title="Xóa hạng mục"
-                            style={{
-                              padding: '6px',
-                              borderRadius: '4px',
-                              border: '1px solid var(--border-color, #e2e8f0)',
-                              backgroundColor: 'transparent',
-                              color: 'var(--danger, #dc2626)',
-                              cursor: 'pointer',
-                            }}
                           >
-                            <Trash2 size={14} />
-                          </button>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 ) : (
-                  <tr>
-                    <td colSpan={5} style={{ padding: 0 }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: '48px 24px',
-                          textAlign: 'center',
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: '56px',
-                            height: '56px',
-                            borderRadius: '50%',
-                            backgroundColor: 'rgba(37, 99, 235, 0.08)',
-                            color: 'var(--accent-blue, #2563eb)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            marginBottom: '14px',
-                          }}
-                        >
-                          <ListChecks size={28} />
+                  <TableRow>
+                    <TableCell colSpan={5} className="p-0">
+                      <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+                        <div className="mb-3.5 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+                          <ListChecks className="h-7 w-7" />
                         </div>
                         {items.length === 0 ? (
                           <>
-                            <h4 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
+                            <h4 className="mb-1.5 text-[15px] font-semibold text-foreground">
                               Thư viện chưa có hạng mục nào
                             </h4>
-                            <p
-                              style={{
-                                fontSize: '13px',
-                                color: 'var(--text-secondary)',
-                                maxWidth: '420px',
-                                marginBottom: '18px',
-                              }}
-                            >
+                            <p className="mb-4 max-w-[420px] text-[13px] text-muted-foreground">
                               Tạo sẵn các hạng mục kiểm tra (ví dụ: kiểm tra độ rung, đo dòng điện, vệ sinh bộ lọc...) để tái sử dụng khi tạo checklist.
                             </p>
-                            <button className="btn btn-primary" onClick={handleOpenAdd} style={{ fontSize: '13px' }}>
-                              <Plus size={15} /> Thêm hạng mục đầu tiên
-                            </button>
+                            <Button size="sm" onClick={handleOpenAdd} className="gap-1.5">
+                              <Plus className="h-4 w-4" /> Thêm hạng mục
+                            </Button>
                           </>
                         ) : (
                           <>
-                            <h4 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
+                            <h4 className="mb-1.5 text-[15px] font-semibold text-foreground">
                               Không tìm thấy hạng mục phù hợp
                             </h4>
-                            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '14px' }}>
+                            <p className="mb-3.5 text-[13px] text-muted-foreground">
                               Không có kết quả nào khớp với từ khóa tìm kiếm hoặc phân loại đã chọn.
                             </p>
-                            <button
-                              className="btn btn-secondary btn-sm"
+                            <Button
+                              variant="outline"
+                              size="sm"
                               onClick={() => {
                                 setSearchTerm('');
                                 setSelectedCategory('ALL');
                               }}
                             >
                               Xóa bộ lọc
-                            </button>
+                            </Button>
                           </>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Modal Add / Edit */}
@@ -445,17 +347,16 @@ export const ChecklistLibraryTab: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         title={editingItem ? 'Sửa hạng mục kiểm tra' : 'Thêm hạng mục kiểm tra mới'}
       >
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label">
-              Phân loại / Chuyên môn <span style={{ color: 'var(--danger)' }}>*</span>
-            </label>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>
+              Phân loại / Chuyên môn <span className="text-destructive">*</span>
+            </Label>
             <select
-              className="form-input"
+              className={SELECT_CLASS}
               required
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-              style={{ fontSize: '13px' }}
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -465,64 +366,40 @@ export const ChecklistLibraryTab: React.FC = () => {
             </select>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">
-              Nội dung hạng mục (Item text) <span style={{ color: 'var(--danger)' }}>*</span>
-            </label>
-            <textarea
-              className="form-input"
+          <div className="space-y-1.5">
+            <Label>
+              Nội dung hạng mục (Item text) <span className="text-destructive">*</span>
+            </Label>
+            <Textarea
               required
               rows={3}
               placeholder="VD: Kiểm tra độ mòn của dây đai truyền động và độ căng"
               value={formData.itemText}
               onChange={(e) => setFormData({ ...formData, itemText: e.target.value })}
-              style={{ resize: 'vertical', fontSize: '13px' }}
             />
-            <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
+            <p className="text-[11.5px] text-muted-foreground">
               Mô tả ngắn gọn, rõ ràng tiêu chí mà kỹ thuật viên cần kiểm tra.
-            </div>
+            </p>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Mô tả / Hướng dẫn thực hiện (tùy chọn)</label>
-            <textarea
-              className="form-input"
+          <div className="space-y-1.5">
+            <Label>Mô tả / Hướng dẫn thực hiện (tùy chọn)</Label>
+            <Textarea
               rows={3}
               placeholder="Ghi chú thêm về tiêu chuẩn đạt/không đạt hoặc dụng cụ cần dùng..."
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              style={{ resize: 'vertical', fontSize: '13px' }}
             />
           </div>
 
-          <div
-            className="modal-footer"
-            style={{
-              padding: '16px 0 0 0',
-              marginTop: '20px',
-              borderTop: '1px solid var(--border-color, #e2e8f0)',
-              display: 'flex',
-              justifyContent: 'flex-end',
-              gap: '8px',
-            }}
-          >
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setIsModalOpen(false)}
-              disabled={submitting}
-            >
+          <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)} disabled={submitting}>
               Hủy
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={submitting}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-            >
-              {submitting && <RefreshCw size={14} className="animate-spin" />}
+            </Button>
+            <Button type="submit" disabled={submitting} className="gap-1.5">
+              {submitting && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
               {editingItem ? 'Cập nhật' : 'Thêm vào thư viện'}
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

@@ -6,42 +6,32 @@ import { View, ActivityIndicator } from 'react-native';
 export default function RootLayout() {
   const segments = useSegments();
   const router = useRouter();
-  const [isReady, setIsReady] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const group = segments[0];
+  const [auth, setAuth] = useState<{ group: string | undefined; authenticated: boolean }>();
 
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const token = await SecureStore.getItemAsync('userToken');
-        if (token) {
-          setIsAuthenticated(true);
-        } else {
-          setIsAuthenticated(false);
-        }
-      } catch (e) {
-        setIsAuthenticated(false);
-      } finally {
-        setIsReady(true);
-      }
-    };
-    checkAuth();
-  }, []);
+    let active = true;
+    void SecureStore.getItemAsync('userToken')
+      .catch(() => null)
+      .then(token => { if (active) setAuth({ group, authenticated: Boolean(token) }); });
+    return () => { active = false; };
+  }, [group]);
 
   useEffect(() => {
-    if (!isReady) return;
+    if (!auth || auth.group !== group) return;
 
-    const inAuthGroup = segments[0] === '(auth)';
+    const inAuthGroup = group === '(auth)';
 
-    if (!isAuthenticated && !inAuthGroup) {
+    if (!auth.authenticated && !inAuthGroup) {
       // Bắt buộc đăng nhập
       router.replace('/(auth)/login');
-    } else if (isAuthenticated && inAuthGroup) {
+    } else if (auth.authenticated && inAuthGroup) {
       // Đã đăng nhập thì vào trang chủ
       router.replace('/(tabs)/home');
     }
-  }, [isAuthenticated, isReady, segments]);
+  }, [auth, group, router]);
 
-  if (!isReady) {
+  if (!auth) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
         <ActivityIndicator size="large" />
@@ -53,8 +43,9 @@ export default function RootLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)/login" options={{ headerShown: false }} />
-      <Stack.Screen name="equipment/[id]" options={{ presentation: 'modal', title: 'Chi tiết Thiết bị' }} />
-      <Stack.Screen name="work-order/[id]" options={{ presentation: 'card', title: 'Phiếu Bảo trì' }} />
+      <Stack.Screen name="equipment/[id]" options={{ headerShown: true, presentation: 'modal', title: 'Chi tiết thiết bị' }} />
+      <Stack.Screen name="work-order/[id]" options={{ headerShown: true, presentation: 'card', title: 'Phiếu sửa chữa' }} />
+      <Stack.Screen name="maintenance-order/[id]" options={{ headerShown: true, presentation: 'card', title: 'Phiếu bảo trì' }} />
     </Stack>
   );
 }

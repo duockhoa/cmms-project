@@ -1,8 +1,17 @@
 import React from 'react';
 import { Pause } from 'lucide-react';
 import { Modal } from '../common/Modal';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
-const pauseReasons = ['Chờ phụ tùng', 'Chờ dừng máy sản xuất', 'Chờ bàn giao ca', 'Cần chuyên gia kỹ thuật hỗ trợ'];
+const pauseReasons = [
+  'Chờ phụ tùng',
+  'Chờ dừng máy sản xuất',
+  'Chờ bàn giao ca',
+  'Cần hỗ trợ kỹ thuật',
+];
 
 interface WorkOrderStatusModalProps {
   workOrder: any | null;
@@ -27,45 +36,41 @@ export const WorkOrderStatusModal: React.FC<WorkOrderStatusModalProps> = ({
     title={`Tạm dừng phiếu: ${workOrder?.orderCode || ''}`}
     maxWidth="480px"
   >
-    <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      <div>
-        <label className="form-label">Lý do tạm dừng *</label>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
+    <form onSubmit={onSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label>Lý do tạm dừng <span className="text-destructive">*</span></Label>
+        <div className="flex flex-wrap gap-1.5">
           {pauseReasons.map((preset) => (
             <button
               key={preset}
               type="button"
-              className="btn btn-secondary btn-sm"
-              style={{
-                fontSize: '12px',
-                padding: '4px 10px',
-                borderRadius: '14px',
-                borderColor: reason === preset ? '#f59e0b' : undefined,
-                backgroundColor: reason === preset ? 'rgba(245, 158, 11, 0.15)' : undefined,
-                color: reason === preset ? '#d97706' : undefined,
-                fontWeight: reason === preset ? 600 : 400,
-              }}
+              className={cn(
+                'rounded-full border px-3 py-1 text-xs transition-colors',
+                reason === preset
+                  ? 'border-amber-500 bg-amber-500/15 font-semibold text-amber-700 dark:text-amber-400'
+                  : 'border-border bg-card text-muted-foreground hover:bg-accent'
+              )}
               onClick={() => onReasonChange(preset)}
             >
               {preset}
             </button>
           ))}
         </div>
-        <textarea
-          className="form-input"
+        <Textarea
           rows={3}
           placeholder="Nhập chi tiết lý do tạm dừng..."
           value={reason}
           onChange={(event) => onReasonChange(event.target.value)}
-          style={{ width: '100%', resize: 'vertical' }}
           autoFocus
         />
       </div>
-      <div className="modal-footer" style={{ padding: '14px 0 0', marginTop: '4px' }}>
-        <button type="button" className="btn btn-secondary" disabled={submitting} onClick={onClose}>Hủy</button>
-        <button type="submit" className="btn btn-warning" disabled={submitting || !reason.trim()}>
-          <Pause size={14} /> {submitting ? 'Đang lưu...' : 'Xác nhận'}
-        </button>
+      <div className="modal-footer pt-2">
+        <Button type="button" variant="outline" disabled={submitting} onClick={onClose}>
+          Hủy
+        </Button>
+        <Button type="submit" disabled={submitting || !reason.trim()} className="gap-1.5">
+          <Pause className="h-4 w-4" /> {submitting ? 'Đang lưu...' : 'Xác nhận'}
+        </Button>
       </div>
     </form>
   </Modal>

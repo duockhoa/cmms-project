@@ -1,5 +1,8 @@
 import React from 'react';
 import { LucideIcon, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 export type KpiVariant = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'purple' | 'default';
 
@@ -21,14 +24,14 @@ export interface KpiCardProps {
   style?: React.CSSProperties;
 }
 
-const VARIANT_COLORS: Record<KpiVariant, { bg: string; text: string; border: string }> = {
-  primary: { bg: 'rgba(59, 130, 246, 0.1)', text: '#3b82f6', border: '#3b82f6' },
-  success: { bg: 'rgba(16, 185, 129, 0.1)', text: '#10b981', border: '#10b981' },
-  warning: { bg: 'rgba(245, 158, 11, 0.1)', text: '#f59e0b', border: '#f59e0b' },
-  danger: { bg: 'rgba(239, 68, 68, 0.1)', text: '#ef4444', border: '#ef4444' },
-  info: { bg: 'rgba(6, 182, 212, 0.1)', text: '#06b6d4', border: '#06b6d4' },
-  purple: { bg: 'rgba(139, 92, 246, 0.1)', text: '#8b5cf6', border: '#8b5cf6' },
-  default: { bg: 'rgba(100, 116, 139, 0.1)', text: 'var(--accent-primary)', border: 'var(--border-color)' },
+const VARIANT_CLASSES: Record<KpiVariant, { iconWrap: string; accentBar: string }> = {
+  primary: { iconWrap: 'bg-blue-500/10 text-blue-600 dark:text-blue-400', accentBar: 'border-l-blue-500' },
+  success: { iconWrap: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', accentBar: 'border-l-emerald-500' },
+  warning: { iconWrap: 'bg-amber-500/10 text-amber-600 dark:text-amber-400', accentBar: 'border-l-amber-500' },
+  danger: { iconWrap: 'bg-red-500/10 text-red-600 dark:text-red-400', accentBar: 'border-l-red-500' },
+  info: { iconWrap: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400', accentBar: 'border-l-cyan-500' },
+  purple: { iconWrap: 'bg-violet-500/10 text-violet-600 dark:text-violet-400', accentBar: 'border-l-violet-500' },
+  default: { iconWrap: 'bg-muted text-muted-foreground', accentBar: '' },
 };
 
 export const KpiCard: React.FC<KpiCardProps> = ({
@@ -44,12 +47,11 @@ export const KpiCard: React.FC<KpiCardProps> = ({
   className = '',
   style = {},
 }) => {
-  const colors = VARIANT_COLORS[variant] || VARIANT_COLORS.default;
+  const styles = VARIANT_CLASSES[variant] || VARIANT_CLASSES.default;
   const isClickable = Boolean(onClick);
 
   return (
-    <div
-      className={`kpi-card kpi-card-unified ${className}`}
+    <Card
       onClick={onClick}
       role={isClickable ? 'button' : undefined}
       tabIndex={isClickable ? 0 : undefined}
@@ -59,84 +61,54 @@ export const KpiCard: React.FC<KpiCardProps> = ({
           onClick?.();
         }
       }}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        cursor: isClickable ? 'pointer' : 'default',
-        transition: 'transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease',
-        borderLeft: variant !== 'default' ? `4px solid ${colors.border}` : undefined,
-        ...style,
-      }}
+      style={style}
+      className={cn(
+        'kpi-card p-4 flex flex-col justify-between transition-all',
+        variant !== 'default' && `border-l-[3px] ${styles.accentBar}`,
+        isClickable && 'cursor-pointer hover:shadow-md hover:border-ring/40',
+        className,
+      )}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block' }}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <span className="kpi-card-title block text-xs font-semibold text-muted-foreground truncate">
             {title}
           </span>
-          <div className="kpi-card-value" style={{ marginTop: '4px', color: 'var(--text-primary)', lineHeight: 1.2 }}>
-            {loading ? (
-              <span className="skeleton-line" style={{ display: 'inline-block', width: '80px', height: '26px', borderRadius: '4px' }} />
-            ) : (
-              value
-            )}
+          <div className="kpi-card-value mt-1.5 text-2xl font-bold tracking-tight text-foreground leading-tight">
+            {loading ? <Skeleton className="h-7 w-20" /> : value}
           </div>
-          {subtext && (
-            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px', margin: 0 }}>
-              {subtext}
-            </p>
-          )}
+          {subtext && <p className="mt-1 text-xs text-muted-foreground m-0">{subtext}</p>}
         </div>
 
         {Icon && (
-          <div
-            style={{
-              width: '46px',
-              height: '46px',
-              borderRadius: '12px',
-              backgroundColor: colors.bg,
-              color: colors.text,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Icon size={24} />
+          <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', styles.iconWrap)}>
+            <Icon size={20} />
           </div>
         )}
       </div>
 
       {trend && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '10px', fontSize: '12px' }}>
-          {trend.direction === 'up' && <TrendingUp size={14} style={{ color: '#10b981' }} />}
-          {trend.direction === 'down' && <TrendingDown size={14} style={{ color: '#ef4444' }} />}
-          {trend.direction === 'flat' && <Minus size={14} style={{ color: 'var(--text-muted)' }} />}
+        <div className="mt-2.5 flex items-center gap-1.5 text-xs">
+          {trend.direction === 'up' && <TrendingUp size={14} className="text-emerald-600" />}
+          {trend.direction === 'down' && <TrendingDown size={14} className="text-red-500" />}
+          {trend.direction === 'flat' && <Minus size={14} className="text-muted-foreground" />}
           <span
-            style={{
-              fontWeight: 700,
-              color: trend.direction === 'up' ? '#10b981' : trend.direction === 'down' ? '#ef4444' : 'var(--text-muted)',
-            }}
+            className={cn(
+              'font-bold',
+              trend.direction === 'up'
+                ? 'text-emerald-600'
+                : trend.direction === 'down'
+                  ? 'text-red-500'
+                  : 'text-muted-foreground',
+            )}
           >
             {trend.value}
           </span>
-          {trend.label && <span style={{ color: 'var(--text-muted)' }}>{trend.label}</span>}
+          {trend.label && <span className="text-muted-foreground">{trend.label}</span>}
         </div>
       )}
 
-      {footer && (
-        <div
-          style={{
-            marginTop: '12px',
-            paddingTop: '8px',
-            borderTop: '1px solid var(--border-color)',
-            fontSize: '12px',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          {footer}
-        </div>
-      )}
-    </div>
+      {footer && <div className="kpi-card-footer mt-2 text-[11.5px] text-muted-foreground">{footer}</div>}
+    </Card>
   );
 };
