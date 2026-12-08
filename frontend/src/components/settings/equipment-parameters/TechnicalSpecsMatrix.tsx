@@ -120,7 +120,7 @@ export const TechnicalSpecsMatrix: React.FC<TechnicalSpecsMatrixProps> = ({ mode
         Đang tải danh mục thông số kỹ thuật...
       </div>
     ) : (
-      <div style={{ border: '1px solid var(--border-color, #e2e8f0)', borderRadius: '8px', overflow: 'hidden', backgroundColor: '#ffffff' }}>
+      <div style={{ border: '1px solid var(--border-color, #e2e8f0)', borderRadius: '8px', overflow: 'hidden', backgroundColor: 'var(--bg-card)' }}>
         <table className="custom-table" style={{ margin: 0, width: '100%' }}>
           <thead>
             <tr>
@@ -186,7 +186,7 @@ export const TechnicalSpecsMatrix: React.FC<TechnicalSpecsMatrixProps> = ({ mode
                 </td>
                 <td style={{ textAlign: 'center' }}>
                   {row.unit ? (
-                    <span style={{ padding: '2px 6px', borderRadius: '4px', backgroundColor: '#f1f5f9', fontSize: '11.5px', fontWeight: 600 }}>
+                    <span style={{ padding: '2px 6px', borderRadius: '4px', backgroundColor: 'var(--bg-hover)', fontSize: '11.5px', fontWeight: 600 }}>
                       {row.unit}
                     </span>
                   ) : '—'}

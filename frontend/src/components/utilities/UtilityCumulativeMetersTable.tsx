@@ -39,7 +39,7 @@ export const UtilityCumulativeMetersTable: React.FC<UtilityCumulativeMetersTable
             padding: '7px 28px 7px 30px',
             borderRadius: '8px',
             border: '1px solid #cbd5e1',
-            backgroundColor: '#ffffff',
+            backgroundColor: 'var(--bg-card)',
             fontSize: '13px',
             fontWeight: 600,
             color: '#0f172a',
@@ -76,7 +76,7 @@ export const UtilityCumulativeMetersTable: React.FC<UtilityCumulativeMetersTable
             padding: '6px 10px',
             borderRadius: '6px',
             border: '1px solid #e2e8f0',
-            backgroundColor: '#f8fafc',
+            backgroundColor: 'var(--bg-secondary)',
             color: '#64748b',
             fontSize: '12px',
             fontWeight: 600,
@@ -181,7 +181,7 @@ export const UtilityCumulativeMetersTable: React.FC<UtilityCumulativeMetersTable
               </td>
               <td style={{ fontSize: '12.5px', color: '#475569' }}>{m.location}</td>
               <td style={{ textAlign: 'center', fontSize: '12px' }}>
-                <span style={{ padding: '2px 8px', borderRadius: '10px', backgroundColor: '#f1f5f9', color: '#334155' }}>
+                <span style={{ padding: '2px 8px', borderRadius: '10px', backgroundColor: 'var(--bg-hover)', color: 'var(--text-primary)' }}>
                   {m.readingsCount} lần
                 </span>
               </td>

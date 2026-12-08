@@ -135,7 +135,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
           onFocus={handleInputFocus}
           placeholder={placeholder}
           className={cn(
-            'flex w-full rounded-md border border-input bg-card pl-8 text-base md:text-sm text-foreground shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+            'flex w-full rounded-md border border-input bg-card pl-8 text-base md:text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
             compact ? 'h-8 text-xs' : 'h-9',
             clearable && selectedOption ? 'pr-12' : 'pr-8',
             selectedOption && !isTyping && 'font-semibold',

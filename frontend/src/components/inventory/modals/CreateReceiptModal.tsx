@@ -193,7 +193,7 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
           <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'visible', minHeight: '260px' }}>
             <table className="custom-table" style={{ margin: 0, fontSize: '12.5px', overflow: 'visible' }}>
               <thead>
-                <tr style={{ backgroundColor: '#f8fafc' }}>
+                <tr style={{ backgroundColor: 'var(--bg-secondary)' }}>
                   <th style={{ width: '40px', textAlign: 'center' }}>#</th>
                   <th style={{ minWidth: '240px' }}>Vật tư / Phụ tùng *</th>
                   <th style={{ width: '70px', textAlign: 'center' }}>ĐVT</th>
@@ -271,7 +271,7 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
                 ))}
               </tbody>
               <tfoot>
-                <tr style={{ backgroundColor: '#f1f5f9', fontWeight: 700 }}>
+                <tr style={{ backgroundColor: 'var(--bg-hover)', fontWeight: 700 }}>
                   <td colSpan={5} style={{ textAlign: 'right' }}>Tổng cộng tiền hàng:</td>
                   <td style={{ textAlign: 'right', color: '#0f766e', fontSize: '13.5px' }}>
                     {totalReceiptAmount.toLocaleString('vi-VN')} đ

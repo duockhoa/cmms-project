@@ -18,7 +18,7 @@ export const UtilityCumulativeHeader: React.FC<UtilityCumulativeHeaderProps> = (
     <div className="card util-section-card" style={{ marginBottom: '20px' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
-          <div style={{ display: 'inline-flex', backgroundColor: '#f1f5f9', padding: '4px', borderRadius: '8px', gap: '4px' }}>
+          <div style={{ display: 'inline-flex', backgroundColor: 'var(--bg-hover)', padding: '4px', borderRadius: '8px', gap: '4px' }}>
             <button
               onClick={() => setCumulativeType('ELECTRICITY')}
               style={{
@@ -114,7 +114,7 @@ export const UtilityCumulativeHeader: React.FC<UtilityCumulativeHeaderProps> = (
             </span>
           </div>
         </div>
-        <span style={{ fontSize: '12px', fontWeight: 700, padding: '3px 10px', borderRadius: '12px', backgroundColor: '#ffffff', color: '#0f172a', border: '1px solid #cbd5e1' }}>
+        <span style={{ fontSize: '12px', fontWeight: 700, padding: '3px 10px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)' }}>
           Đơn vị: {cumulativeData?.summary?.unit || (cumulativeType === 'ELECTRICITY' ? 'kWh' : 'm³')}
         </span>
       </div>

@@ -151,7 +151,7 @@ export const UtilityPointsTab: React.FC<UtilityTabProps> = ({ model }) => {
                                   fontWeight: 700,
                                   padding: '1px 6px',
                                   borderRadius: '4px',
-                                  backgroundColor: '#f1f5f9',
+                                  backgroundColor: 'var(--bg-hover)',
                                   color: '#475569',
                                   border: '1px solid #cbd5e1',
                                 }}
@@ -257,7 +257,7 @@ export const UtilityPointsTab: React.FC<UtilityTabProps> = ({ model }) => {
                         {p.type === 'ELECTRICITY' ? 'Điện' : p.type === 'WATER' ? 'Nước' : 'Phụ trợ'}
                       </span>
                       {p.isSupplyMeter && (
-                        <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', backgroundColor: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1' }}>
+                        <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', backgroundColor: 'var(--bg-hover)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }}>
                           ĐH Tổng
                         </span>
                       )}
@@ -279,7 +279,7 @@ export const UtilityPointsTab: React.FC<UtilityTabProps> = ({ model }) => {
                     Vị trí: <strong>{p.location}</strong> {p.multiplier > 1 ? `• CT: x${p.multiplier}` : ''}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', backgroundColor: '#f8fafc', borderRadius: '6px', marginBottom: '10px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px', marginBottom: '10px' }}>
                     <span style={{ fontSize: '11.5px', color: '#64748b' }}>Chỉ số gần nhất:</span>
                     <span style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
                       {p.type === 'SYSTEM_AUX'

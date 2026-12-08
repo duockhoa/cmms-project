@@ -132,7 +132,7 @@ export const UtilityStatusLogsTab: React.FC<UtilityTabProps> = ({ model }) => {
                       <span>{new Date(log.recordedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</span>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', backgroundColor: '#f8fafc', borderRadius: '6px', margin: '8px 0' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px', margin: '8px 0' }}>
                       <span style={{ fontSize: '12px', color: '#64748b' }}>Đồng hồ: <strong>{log.runningHours ? `${log.runningHours.toLocaleString()} h` : '---'}</strong></span>
                       {log.runningDelta && (
                         <span style={{ fontSize: '12px', fontWeight: 700, color: '#16a34a' }}>

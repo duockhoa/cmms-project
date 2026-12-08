@@ -136,7 +136,7 @@ export const UtilityCumulativeSummary: React.FC<UtilityCumulativeSummaryProps> =
         marginTop: '10px', paddingTop: '14px', borderTop: '1px dashed #cbd5e1',
         display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px'
       }}>
-        <div style={{ padding: '10px 14px', borderRadius: '8px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
+        <div style={{ padding: '10px 14px', borderRadius: '8px', backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
           <span style={{ fontSize: '12px', color: '#64748b', display: 'block' }}>Biểu giá T1 (Bình thường):</span>
           <strong style={{ fontSize: '15px', color: '#0f172a' }}>
             {cumulativeData.summary.threePhaseBreakdown.normal.toLocaleString()} kWh

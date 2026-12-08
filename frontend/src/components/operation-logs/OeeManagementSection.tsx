@@ -20,6 +20,10 @@ import { useToast } from '../common/Toast';
 import { OeeRecordModal } from './OeeRecordModal';
 import { OeeConfigModal } from './OeeConfigModal';
 import { businessDateKey } from '../../utils/oee-calculations';
+import { Modal } from '../common/Modal';
+import { Button } from '../ui/button';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
 
 interface OeeManagementSectionProps {
   defaultOpenRecordModal?: boolean;
@@ -181,18 +185,28 @@ export const OeeManagementSection: React.FC<OeeManagementSectionProps> = ({
     }
   };
 
-  const handleVoidRecord = async (record: any) => {
-    const reason = window.prompt(
-      `Nhập lý do hủy bản ghi OEE ${record.recordCode} (${record.equipment?.name}):`,
-      'Nhập sai số liệu sản lượng ca',
-    );
-    if (!reason || !reason.trim()) return;
+  const [voidTargetRecord, setVoidTargetRecord] = useState<any | null>(null);
+  const [voidReason, setVoidReason] = useState<string>('Nhập sai số liệu sản lượng ca');
+  const [voidSubmitting, setVoidSubmitting] = useState<boolean>(false);
+
+  const handleVoidRecord = (record: any) => {
+    setVoidTargetRecord(record);
+    setVoidReason('Nhập sai số liệu sản lượng ca');
+  };
+
+  const handleConfirmVoidRecord = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!voidTargetRecord || !voidReason.trim()) return;
+    setVoidSubmitting(true);
     try {
-      await api.voidOeeRecord(record.id, reason.trim());
-      showToast('success', `Đã hủy phiếu OEE ${record.recordCode}`);
+      await api.voidOeeRecord(voidTargetRecord.id, voidReason.trim());
+      showToast('success', `Đã hủy phiếu OEE ${voidTargetRecord.recordCode}`);
+      setVoidTargetRecord(null);
       fetchData();
     } catch (err: any) {
       showToast('error', err?.message || 'Không thể hủy bản ghi OEE');
+    } finally {
+      setVoidSubmitting(false);
     }
   };
 
@@ -729,7 +743,7 @@ export const OeeManagementSection: React.FC<OeeManagementSectionProps> = ({
               style={{
                 padding: '10px 12px',
                 borderRadius: '8px',
-                backgroundColor: '#f8fafc',
+                backgroundColor: 'var(--bg-secondary)',
                 border: '1px solid #e2e8f0',
               }}
             >
@@ -955,6 +969,57 @@ export const OeeManagementSection: React.FC<OeeManagementSectionProps> = ({
         openProductSpeeds={openProductSpeeds}
         handleSaveEquipmentConfig={handleSaveEquipmentConfig}
       />
+      {/* MODAL HỦY BẢN GHI OEE */}
+      <Modal
+        isOpen={Boolean(voidTargetRecord)}
+        onClose={() => !voidSubmitting && setVoidTargetRecord(null)}
+        title={voidTargetRecord ? `Hủy bản ghi OEE ${voidTargetRecord.recordCode}` : 'Hủy bản ghi OEE'}
+        maxWidth="460px"
+      >
+        {voidTargetRecord && (
+          <form onSubmit={handleConfirmVoidRecord} className="flex flex-col gap-4">
+            <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+              Thiết bị: <strong className="text-foreground">{voidTargetRecord.equipment?.name || '---'}</strong> • Mã phiếu:{' '}
+              <strong className="text-primary">{voidTargetRecord.recordCode}</strong>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">
+                Lý do hủy bản ghi OEE <span className="text-destructive">*</span>
+              </Label>
+              <Textarea
+                rows={3}
+                required
+                placeholder="Nhập lý do hủy bản ghi OEE..."
+                value={voidReason}
+                onChange={(e) => setVoidReason(e.target.value)}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-border pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={voidSubmitting}
+                onClick={() => setVoidTargetRecord(null)}
+              >
+                Đóng
+              </Button>
+              <Button
+                type="submit"
+                variant="destructive"
+                size="sm"
+                disabled={voidSubmitting || !voidReason.trim()}
+                className="gap-1.5"
+              >
+                <Ban className="h-3.5 w-3.5" />
+                {voidSubmitting ? 'Đang hủy...' : 'Xác nhận hủy'}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 };

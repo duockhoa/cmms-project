@@ -86,7 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onCloseSidebar }) =
                 cn(
                   'group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] no-underline transition-colors',
                   isActive
-                    ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
+                    ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
                     : 'text-muted-foreground font-medium hover:bg-accent hover:text-accent-foreground',
                 )
               }

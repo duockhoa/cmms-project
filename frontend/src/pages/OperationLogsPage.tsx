@@ -132,7 +132,7 @@ export const OperationLogsPage: React.FC = () => {
                         className={cn(
                           'cursor-pointer rounded-md border p-2.5 transition-colors',
                           isSelected
-                            ? 'border-primary bg-primary/5 shadow-xs'
+                            ? 'border-primary bg-primary/5 shadow-sm'
                             : 'border-border bg-card hover:bg-accent/50'
                         )}
                       >

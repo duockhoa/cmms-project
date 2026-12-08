@@ -2,6 +2,10 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { api } from '../../services/api';
 import { RefreshCw, Clock, CheckCircle2, AlertTriangle, QrCode, Search, Camera, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Modal } from '../common/Modal';
+import { Button } from '../ui/button';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
 
 interface EquipmentOperationLogsTabProps {
   equipmentId: string;
@@ -304,7 +308,7 @@ export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps>
 
                     <td style={{ textAlign: 'center' }}>
                       {session.isVoided ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 700, backgroundColor: '#f1f5f9', color: '#64748b', border: '1px solid #cbd5e1' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 700, backgroundColor: 'var(--bg-hover)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }}>
                           🚫 Đã hủy
                         </span>
                       ) : hasOutlier ? (
@@ -387,122 +391,97 @@ export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps>
       )}
 
       {/* Modal: Xác nhận đánh dấu hủy kết quả sai (GxP Data Integrity Compliant) */}
-      {voidTargetSession && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1100,
-            padding: '16px',
-          }}
-          onClick={() => !voidSubmitting && setVoidTargetSession(null)}
-        >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '12px',
-              maxWidth: '480px',
-              width: '100%',
-              padding: '22px 24px',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-              <div style={{ padding: '8px', borderRadius: '50%', backgroundColor: '#ffe4e6', color: '#e11d48' }}>
-                <XCircle size={24} />
+      <Modal
+        isOpen={Boolean(voidTargetSession)}
+        onClose={() => !voidSubmitting && setVoidTargetSession(null)}
+        title="Đánh dấu Hủy kết quả sai"
+        maxWidth="480px"
+      >
+        {voidTargetSession && (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-rose-600 dark:text-rose-400">
+                <XCircle className="h-5 w-5" />
               </div>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
-                  Đánh dấu Hủy kết quả sai
-                </h3>
-                <div style={{ fontSize: '12px', color: '#64748b' }}>
-                  Phiên ghi lúc: {new Date(voidTargetSession.recordedAt).toLocaleString('vi-VN')} ({voidTargetSession.recordedByName})
-                </div>
+              <div className="text-xs text-muted-foreground">
+                Phiên ghi lúc:{' '}
+                <strong className="text-foreground">
+                  {new Date(voidTargetSession.recordedAt).toLocaleString('vi-VN')}
+                </strong>{' '}
+                ({voidTargetSession.recordedByName})
               </div>
             </div>
 
-            <form onSubmit={handleVoidSubmit}>
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '6px' }}>
-                  Lý do hủy kết quả sai <span style={{ color: '#dc2626' }}>*</span>
-                </label>
-                <textarea
-                  className="form-input"
+            <form onSubmit={handleVoidSubmit} className="flex flex-col gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-[13px] font-semibold">
+                  Lý do hủy kết quả sai <span className="text-destructive">*</span>
+                </Label>
+                <Textarea
                   rows={3}
                   required
                   placeholder="Ví dụ: Nhập nhầm thang đo áp suất, đọc nhầm đồng hồ, thao tác nhầm thiết bị..."
                   value={voidReason}
                   onChange={(e) => setVoidReason(e.target.value)}
-                  style={{ width: '100%', fontSize: '13px', resize: 'vertical' }}
                 />
               </div>
 
               {/* Quick Reason Suggestion Chips */}
-              <div style={{ marginBottom: '18px' }}>
-                <div style={{ fontSize: '11.5px', color: '#64748b', marginBottom: '6px' }}>Gợi ý nhanh:</div>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <div className="space-y-1.5">
+                <div className="text-[11.5px] text-muted-foreground">Gợi ý nhanh:</div>
+                <div className="flex flex-wrap gap-1.5">
                   {[
                     'Nhập nhầm số liệu',
                     'Đọc nhầm thang đo',
                     'Thiết bị vừa bảo trì chưa reset',
                     'Thao tác nhầm phiên ghi',
                   ].map((preset) => (
-                    <button
+                    <Button
                       key={preset}
                       type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2 text-[11px]"
                       onClick={() => setVoidReason(preset)}
-                      style={{
-                        padding: '4px 8px',
-                        borderRadius: '4px',
-                        fontSize: '11px',
-                        backgroundColor: '#f1f5f9',
-                        border: '1px solid #cbd5e1',
-                        color: '#334155',
-                        cursor: 'pointer',
-                      }}
                     >
                       + {preset}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button
+              <div className="flex justify-end gap-2 border-t border-border pt-3">
+                <Button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  variant="outline"
+                  size="sm"
                   disabled={voidSubmitting}
                   onClick={() => setVoidTargetSession(null)}
                 >
                   Đóng
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  className="btn btn-danger btn-sm"
+                  variant="destructive"
+                  size="sm"
                   disabled={voidSubmitting || !voidReason.trim()}
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: '#e11d48', borderColor: '#e11d48', color: '#ffffff' }}
+                  className="gap-1.5"
                 >
                   {voidSubmitting ? (
                     <>
-                      <RefreshCw size={13} className="animate-spin" /> Đang đánh dấu...
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Đang đánh dấu...
                     </>
                   ) : (
                     <>
-                      <XCircle size={14} /> Xác nhận Đánh dấu Hủy
+                      <XCircle className="h-3.5 w-3.5" /> Xác nhận Đánh dấu Hủy
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 };

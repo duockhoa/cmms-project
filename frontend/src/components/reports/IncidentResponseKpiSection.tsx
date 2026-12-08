@@ -58,7 +58,7 @@ export const IncidentResponseKpiSection: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Header & Bộ lọc */}
-      <div className="card" style={{ padding: '18px 22px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+      <div className="card" style={{ padding: '18px 22px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
           <div>
             <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
@@ -129,7 +129,7 @@ export const IncidentResponseKpiSection: React.FC = () => {
       {/* KPI Cards Overview */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
         {/* Tỉ lệ KPI % */}
-        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)' }}>
           <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>Tỉ lệ phản hồi ≤ 4h (Chấm KPI)</div>
           <div style={{ fontSize: '28px', fontWeight: 800, color: overall.responseRateWithin4h >= 95 ? '#15803d' : '#dc2626', margin: '4px 0' }}>
             {overall.responseRateWithin4h}%
@@ -140,7 +140,7 @@ export const IncidentResponseKpiSection: React.FC = () => {
         </div>
 
         {/* Tổng sự cố */}
-        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)' }}>
           <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>Tổng sự cố phát sinh</div>
           <div style={{ fontSize: '28px', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>
             {overall.totalIncidents}
@@ -151,7 +151,7 @@ export const IncidentResponseKpiSection: React.FC = () => {
         </div>
 
         {/* Phản hồi đúng hạn */}
-        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)' }}>
           <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>Phản hồi đúng hạn (≤ 4h)</div>
           <div style={{ fontSize: '28px', fontWeight: 800, color: '#15803d', margin: '4px 0' }}>
             {overall.respondedWithin4hCount}
@@ -162,7 +162,7 @@ export const IncidentResponseKpiSection: React.FC = () => {
         </div>
 
         {/* Trễ hạn / Quá 4h */}
-        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)' }}>
           <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>Trễ hạn (&gt; 4h)</div>
           <div style={{ fontSize: '28px', fontWeight: 800, color: '#dc2626', margin: '4px 0' }}>
             {overall.overdueResponseCount}
@@ -173,7 +173,7 @@ export const IncidentResponseKpiSection: React.FC = () => {
         </div>
 
         {/* Thời gian TB */}
-        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+        <div className="card" style={{ padding: '18px 20px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)' }}>
           <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>Thời gian phản hồi TB</div>
           <div style={{ fontSize: '28px', fontWeight: 800, color: '#0284c7', margin: '4px 0' }}>
             {overall.averageResponseHours}h
@@ -185,14 +185,14 @@ export const IncidentResponseKpiSection: React.FC = () => {
       </div>
 
       {/* Bảng chấm điểm KPI theo Bộ phận hỗ trợ */}
-      <div className="card" style={{ padding: '20px 24px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
+      <div className="card" style={{ padding: '20px 24px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)' }}>
         <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a', marginBottom: '12px' }}>
           📋 Bảng chấm điểm KPI theo Bộ phận hỗ trợ
         </h4>
         <div style={{ overflowX: 'auto' }}>
           <table className="table" style={{ width: '100%', fontSize: '13px' }}>
             <thead>
-              <tr style={{ backgroundColor: '#f8fafc', color: '#0f172a' }}>
+              <tr style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>
                 <th style={{ textAlign: 'left' }}>Bộ phận hỗ trợ</th>
                 <th style={{ textAlign: 'center' }}>Tổng sự cố</th>
                 <th style={{ textAlign: 'center' }}>Đúng hạn (≤4h)</th>
@@ -237,7 +237,7 @@ export const IncidentResponseKpiSection: React.FC = () => {
 
       {/* Danh sách sự cố trễ hạn > 4h */}
       {data?.overdueIncidents?.length > 0 && (
-        <div className="card" style={{ padding: '20px 24px', borderRadius: '12px', backgroundColor: '#ffffff', border: '1px solid #fee2e2' }}>
+        <div className="card" style={{ padding: '20px 24px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', border: '1px solid #fee2e2' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
             <AlertTriangle size={18} color="#dc2626" />
             <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#991b1b', margin: 0 }}>

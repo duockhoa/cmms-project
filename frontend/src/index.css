@@ -306,13 +306,13 @@ body {
 }
 
 .btn-outline-danger {
-  background-color: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
+  background-color: hsl(var(--destructive) / 0.08);
+  color: hsl(var(--destructive));
+  border: 1px solid hsl(var(--destructive) / 0.35);
 }
 .btn-outline-danger:hover {
-  background-color: #fee2e2;
-  border-color: #f87171;
+  background-color: hsl(var(--destructive) / 0.16);
+  border-color: hsl(var(--destructive) / 0.6);
 }
 
 .btn-sm {

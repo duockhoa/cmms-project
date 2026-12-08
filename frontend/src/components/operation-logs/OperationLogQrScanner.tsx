@@ -21,7 +21,7 @@ export const OperationLogQrScanner: React.FC<OperationLogQrScannerProps> = ({
         padding: '32px 24px',
         textAlign: 'center',
         borderRadius: '16px',
-        backgroundColor: '#ffffff',
+        backgroundColor: 'var(--bg-card)',
         boxShadow: '0 4px 24px rgba(0, 0, 0, 0.06)',
         border: '1px solid #e2e8f0',
       }}
@@ -52,7 +52,7 @@ export const OperationLogQrScanner: React.FC<OperationLogQrScannerProps> = ({
           gap: '8px',
           padding: '8px 16px',
           borderRadius: '8px',
-          backgroundColor: '#f8fafc',
+          backgroundColor: 'var(--bg-secondary)',
           border: '1px solid #cbd5e1',
           marginBottom: '18px',
         }}
@@ -71,7 +71,7 @@ export const OperationLogQrScanner: React.FC<OperationLogQrScannerProps> = ({
           borderRadius: '10px',
           overflow: 'hidden',
           border: '2px dashed #94a3b8',
-          backgroundColor: '#f8fafc',
+          backgroundColor: 'var(--bg-secondary)',
         }}
       >
         <div id="op-log-qr-reader" />

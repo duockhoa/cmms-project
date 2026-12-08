@@ -159,7 +159,7 @@ export const FabricationProgressLogTable: React.FC<FabricationProgressLogTablePr
                   gap: '4px',
                   padding: '2px 8px',
                   borderRadius: '12px',
-                  backgroundColor: '#ffffff',
+                  backgroundColor: 'var(--bg-card)',
                   border: '1px solid #cbd5e1',
                   fontSize: '11.5px',
                   color: '#334155',

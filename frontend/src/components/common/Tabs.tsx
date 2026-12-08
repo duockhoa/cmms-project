@@ -71,13 +71,13 @@ export const Tabs: React.FC<TabsProps> = ({
               variant === 'segmented' && [
                 'px-3 py-1.5 rounded-md',
                 isActive
-                  ? 'bg-card text-foreground shadow-xs'
+                  ? 'bg-card text-foreground shadow-sm'
                   : 'bg-transparent text-muted-foreground hover:text-foreground',
               ],
               variant === 'pills' && [
                 'px-3.5 py-1.5 rounded-full',
                 isActive
-                  ? 'bg-primary text-primary-foreground shadow-xs'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'bg-muted text-muted-foreground hover:text-foreground',
               ],
             )}

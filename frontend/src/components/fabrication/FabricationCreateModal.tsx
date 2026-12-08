@@ -1,10 +1,17 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { 
-  X, Plus, Trash2, Hammer, Calendar, Clock, User, 
-  MapPin, Cpu, Building2, FileText, Wrench, Package, Flag, Search, Check
+import {
+  X, Plus, Trash2, Calendar, Clock, User,
+  MapPin, Cpu, Building2, FileText, Wrench, Package, Flag, Search, Check,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useToast } from '../common/Toast';
+import { Modal } from '../common/Modal';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
+import { Badge } from '../ui/badge';
+import { cn } from '@/lib/utils';
 
 interface FabricationCreateModalProps {
   isOpen: boolean;
@@ -15,6 +22,9 @@ interface FabricationCreateModalProps {
   departments?: string[];
   onDepartmentChange?: (department: string) => void;
 }
+
+const SELECT_CLASS =
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 export const FabricationCreateModal: React.FC<FabricationCreateModalProps> = ({
   isOpen,
@@ -54,7 +64,6 @@ export const FabricationCreateModal: React.FC<FabricationCreateModalProps> = ({
 
   const toast = useToast();
 
-  // Lọc thiết bị theo từ khóa người dùng nhập vào
   const filteredEquipments = useMemo(() => {
     if (!equipmentSearchQuery.trim()) return equipments.slice(0, 30);
     const q = equipmentSearchQuery.toLowerCase().trim();
@@ -70,7 +79,6 @@ export const FabricationCreateModal: React.FC<FabricationCreateModalProps> = ({
     return equipments.find((eq) => eq.id === selectedEquipmentId);
   }, [equipments, selectedEquipmentId]);
 
-  // Click outside to close equipment search dropdown
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (equipmentDropdownRef.current && !equipmentDropdownRef.current.contains(e.target as Node)) {
@@ -88,8 +96,6 @@ export const FabricationCreateModal: React.FC<FabricationCreateModalProps> = ({
     setSelectedTechIds([]);
     onDepartmentChange?.(defaultDepartment);
   }, [isOpen, departments, onDepartmentChange]);
-
-  if (!isOpen) return null;
 
   const handleToggleTech = (techId: string) => {
     if (selectedTechIds.includes(techId)) {
@@ -167,840 +173,464 @@ export const FabricationCreateModal: React.FC<FabricationCreateModalProps> = ({
     }
   };
 
-  const getPriorityBadge = (p: string) => {
-    switch (p) {
+  const priorityMeta = (() => {
+    switch (priority) {
       case 'URGENT':
-        return { label: 'Khẩn cấp', bg: '#fee2e2', color: '#b91c1c', border: '#fca5a5' };
+        return { label: 'Khẩn cấp', cls: 'border-destructive/40 bg-destructive/10 text-destructive' };
       case 'HIGH':
-        return { label: 'Cao', bg: '#ffedd5', color: '#c2410c', border: '#fdba74' };
+        return { label: 'Cao', cls: 'border-orange-500/40 bg-orange-500/10 text-orange-700 dark:text-orange-400' };
       case 'MEDIUM':
-        return { label: 'Bình thường', bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' };
+        return { label: 'Bình thường', cls: 'border-primary/40 bg-primary/10 text-primary' };
       default:
-        return { label: 'Thấp', bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' };
+        return { label: 'Thấp', cls: 'border-border bg-muted text-muted-foreground' };
     }
-  };
-
-  const currentPriorityBadge = getPriorityBadge(priority);
+  })();
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.6)',
-        backdropFilter: 'blur(5px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: '16px',
-      }}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Tạo công việc gia công & chế tạo"
+      maxWidth="860px"
     >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '860px',
-          maxHeight: '92vh',
-          display: 'flex',
-          flexDirection: 'column',
-          borderRadius: '16px',
-          backgroundColor: '#ffffff',
-          boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
-          border: '1px solid #e2e8f0',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Header Modal */}
-        <div
-          style={{
-            padding: '16px 24px',
-            borderBottom: '1px solid #e2e8f0',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: '#ffffff',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '10px',
-                backgroundColor: '#eff6ff',
-                color: '#2563eb',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Hammer size={19} />
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+        {/* KHỐI 1: THÔNG TIN CHUNG */}
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3.5 sm:p-4">
+          <div className="flex items-center justify-between border-b border-border pb-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-primary">
+              <FileText className="h-3.5 w-3.5" /> 1. Thông tin chung
             </div>
-            <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0f172a' }}>
-              Tạo công việc gia công & chế tạo
-            </h3>
+            <Badge variant="outline" className={cn('text-[11px] font-semibold', priorityMeta.cls)}>
+              {priorityMeta.label}
+            </Badge>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: '#94a3b8',
-              padding: '6px',
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <X size={20} />
-          </button>
-        </div>
 
-        {/* Modal Body Form */}
-        <form
-          onSubmit={handleSubmit}
-          style={{
-            overflowY: 'auto',
-            padding: '18px 24px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px',
-          }}
-        >
-          {/* KHỐI 1: THÔNG TIN CHUNG */}
-          <div
-            style={{
-              backgroundColor: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: '10px',
-              padding: '14px 16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                borderBottom: '1px solid #e2e8f0',
-                paddingBottom: '8px',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  color: '#1e40af',
-                  textTransform: 'uppercase',
-                }}
+          <div className="space-y-1">
+            <Label className="text-[13px] font-semibold">
+              Tên công việc <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              type="text"
+              placeholder="VD: Gia công bàn inox, xe đẩy khay, tiện chốt..."
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              className="bg-background"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-muted-foreground">Phân loại</Label>
+              <select
+                className={SELECT_CLASS}
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
               >
-                <FileText size={14} /> 1. Thông tin chung
-              </div>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  padding: '2px 8px',
-                  borderRadius: '12px',
-                  backgroundColor: currentPriorityBadge.bg,
-                  color: currentPriorityBadge.color,
-                  border: `1px solid ${currentPriorityBadge.border}`,
-                }}
-              >
-                {currentPriorityBadge.label}
-              </span>
+                <option value="FABRICATION">Gia công cơ khí</option>
+                <option value="NEW_MAKING">Chế tạo mới</option>
+                <option value="MODIFICATION">Cải tiến kỹ thuật</option>
+                <option value="INSTALLATION">Lắp đặt / Di dời</option>
+                <option value="INFRASTRUCTURE">Cơ sở hạ tầng</option>
+                <option value="OTHER">Khác</option>
+              </select>
             </div>
 
-            {/* Tên công việc (Full width) */}
-            <div>
-              <label style={{ fontWeight: 600, fontSize: '13px', marginBottom: '4px', display: 'block', color: '#1e293b' }}>
-                Tên công việc <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <input
+            <div className="space-y-1">
+              <Label className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                <Flag className="h-3 w-3" /> Độ ưu tiên
+              </Label>
+              <select
+                className={SELECT_CLASS}
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+              >
+                <option value="LOW">Thấp</option>
+                <option value="MEDIUM">Bình thường</option>
+                <option value="HIGH">Cao</option>
+                <option value="URGENT">Khẩn cấp</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="space-y-1">
+              <Label className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                <Building2 className="h-3 w-3" /> Bộ phận yêu cầu
+              </Label>
+              <Input
                 type="text"
-                className="form-input"
-                placeholder="VD: Gia công bàn inox, xe đẩy khay, tiện chốt..."
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-                style={{ width: '100%', fontSize: '13.5px', padding: '8px 12px', backgroundColor: '#ffffff' }}
+                placeholder="VD: Đóng gói, QC, Kho..."
+                value={targetDepartment}
+                onChange={(e) => setTargetDepartment(e.target.value)}
+                className="bg-background"
               />
             </div>
 
-            {/* Phân loại & Độ ưu tiên */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <div>
-                <label style={{ fontWeight: 600, fontSize: '12.5px', marginBottom: '4px', display: 'block', color: '#475569' }}>
-                  Phân loại
-                </label>
-                <select
-                  className="form-input"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  style={{ width: '100%', fontSize: '13px', padding: '7.5px 10px', backgroundColor: '#ffffff' }}
-                >
-                  <option value="FABRICATION">Gia công cơ khí</option>
-                  <option value="NEW_MAKING">Chế tạo mới</option>
-                  <option value="MODIFICATION">Cải tiến kỹ thuật</option>
-                  <option value="INSTALLATION">Lắp đặt / Di dời</option>
-                  <option value="INFRASTRUCTURE">Cơ sở hạ tầng</option>
-                  <option value="OTHER">Khác</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={{ fontWeight: 600, fontSize: '12.5px', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px', color: '#475569' }}>
-                  <Flag size={13} /> Độ ưu tiên
-                </label>
-                <select
-                  className="form-input"
-                  value={priority}
-                  onChange={(e) => setPriority(e.target.value)}
-                  style={{ width: '100%', fontSize: '13px', padding: '7.5px 10px', backgroundColor: '#ffffff' }}
-                >
-                  <option value="LOW">Thấp</option>
-                  <option value="MEDIUM">Bình thường</option>
-                  <option value="HIGH">Cao</option>
-                  <option value="URGENT">Khẩn cấp</option>
-                </select>
-              </div>
+            <div className="space-y-1">
+              <Label className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                <MapPin className="h-3 w-3" /> Vị trí
+              </Label>
+              <Input
+                type="text"
+                placeholder="VD: Phòng sạch A1, Xưởng B..."
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                className="bg-background"
+              />
             </div>
 
-            {/* Bộ phận yêu cầu, Vị trí, Thiết bị liên quan (Lọc theo dữ liệu nhập) */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.3fr', gap: '12px' }}>
-              <div>
-                <label style={{ fontWeight: 600, fontSize: '12.5px', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px', color: '#475569' }}>
-                  <Building2 size={13} /> Bộ phận yêu cầu
-                </label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="VD: Đóng gói, QC, Kho..."
-                  value={targetDepartment}
-                  onChange={(e) => setTargetDepartment(e.target.value)}
-                  style={{ width: '100%', fontSize: '13px', padding: '7.5px 10px', backgroundColor: '#ffffff' }}
-                />
-              </div>
+            {/* Ô tìm kiếm thiết bị liên quan */}
+            <div ref={equipmentDropdownRef} className="relative space-y-1">
+              <Label className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                <Cpu className="h-3 w-3" /> Thiết bị liên quan
+              </Label>
 
-              <div>
-                <label style={{ fontWeight: 600, fontSize: '12.5px', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px', color: '#475569' }}>
-                  <MapPin size={13} /> Vị trí
-                </label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="VD: Phòng sạch A1, Xưởng B..."
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  style={{ width: '100%', fontSize: '13px', padding: '7.5px 10px', backgroundColor: '#ffffff' }}
-                />
-              </div>
-
-              {/* Ô TÌM KIẾM & LỌC THIẾT BỊ LIÊN QUAN */}
-              <div ref={equipmentDropdownRef} style={{ position: 'relative' }}>
-                <label style={{ fontWeight: 600, fontSize: '12.5px', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px', color: '#475569' }}>
-                  <Cpu size={13} /> Thiết bị liên quan
-                </label>
-
-                {selectedEquipment ? (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '6px 10px',
-                      backgroundColor: '#eff6ff',
-                      border: '1px solid #bfdbfe',
-                      borderRadius: '6px',
-                      fontSize: '12.5px',
+              {selectedEquipment ? (
+                <div className="flex h-9 items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/10 px-2.5 text-xs">
+                  <span className="truncate font-semibold text-primary">
+                    [{selectedEquipment.code}] {selectedEquipment.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEquipmentId('');
+                      setEquipmentSearchQuery('');
                     }}
+                    className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-primary/10 hover:text-foreground"
+                    title="Bỏ chọn"
                   >
-                    <span style={{ fontWeight: 600, color: '#1d4ed8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      [{selectedEquipment.code}] {selectedEquipment.name}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedEquipmentId('');
-                        setEquipmentSearchQuery('');
-                      }}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        color: '#64748b',
-                        padding: '2px',
-                        display: 'flex',
-                        alignItems: 'center',
-                      }}
-                      title="Bỏ chọn"
-                    >
-                      <X size={14} />
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ position: 'relative' }}>
-                    <div style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none' }}>
-                      <Search size={13} />
-                    </div>
-                    <input
-                      type="text"
-                      className="form-input"
-                      placeholder="Nhập mã hoặc tên thiết bị..."
-                      value={equipmentSearchQuery}
-                      onChange={(e) => {
-                        setEquipmentSearchQuery(e.target.value);
-                        setIsEquipmentDropdownOpen(true);
-                      }}
-                      onFocus={() => setIsEquipmentDropdownOpen(true)}
-                      style={{ width: '100%', fontSize: '13px', padding: '7.5px 10px 7.5px 28px', backgroundColor: '#ffffff' }}
-                    />
-                  </div>
-                )}
-
-                {/* Danh sách kết quả lọc thiết bị */}
-                {isEquipmentDropdownOpen && !selectedEquipmentId && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '100%',
-                      left: 0,
-                      right: 0,
-                      marginTop: '4px',
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #cbd5e1',
-                      borderRadius: '8px',
-                      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15)',
-                      maxHeight: '190px',
-                      overflowY: 'auto',
-                      zIndex: 1100,
-                    }}
-                  >
-                    <div
-                      onClick={() => {
-                        setSelectedEquipmentId('');
-                        setEquipmentSearchQuery('');
-                        setIsEquipmentDropdownOpen(false);
-                      }}
-                      style={{
-                        padding: '7px 10px',
-                        fontSize: '12px',
-                        color: '#64748b',
-                        cursor: 'pointer',
-                        borderBottom: '1px solid #f1f5f9',
-                        fontStyle: 'italic',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
-                    >
-                      -- Không gắn thiết bị --
-                    </div>
-                    {filteredEquipments.length > 0 ? (
-                      filteredEquipments.map((eq) => (
-                        <div
-                          key={eq.id}
-                          onClick={() => {
-                            setSelectedEquipmentId(eq.id);
-                            setEquipmentSearchQuery('');
-                            setIsEquipmentDropdownOpen(false);
-                          }}
-                          style={{
-                            padding: '7px 10px',
-                            fontSize: '12.5px',
-                            cursor: 'pointer',
-                            borderBottom: '1px solid #f8fafc',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '1px',
-                          }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#eff6ff')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
-                        >
-                          <span style={{ fontWeight: 600, color: '#0f172a' }}>
-                            [{eq.code}] {eq.name}
-                          </span>
-                          {eq.location && (
-                            <span style={{ fontSize: '11px', color: '#64748b' }}>
-                              Vị trí: {eq.location}
-                            </span>
-                          )}
-                        </div>
-                      ))
-                    ) : (
-                      <div style={{ padding: '8px 10px', fontSize: '12px', color: '#94a3b8', textAlign: 'center' }}>
-                        Không có thiết bị phù hợp
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* KHỐI 2: PHÂN CÔNG & TIẾN ĐỘ */}
-          <div
-            style={{
-              backgroundColor: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: '10px',
-              padding: '14px 16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                borderBottom: '1px solid #e2e8f0',
-                paddingBottom: '8px',
-                fontSize: '12px',
-                fontWeight: 700,
-                color: '#1e40af',
-                textTransform: 'uppercase',
-              }}
-            >
-              <User size={14} /> 2. Phân công & Tiến độ
-            </div>
-
-            {/* Hàng chọn nhiều nhân viên theo phòng ban */}
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <label style={{ fontWeight: 600, fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px', color: '#475569', margin: 0 }}>
-                    <User size={13} /> Nhân viên phụ trách (Bộ phận):
-                  </label>
-                  {departments && departments.length > 0 && (
-                    <select
-                      className="form-input"
-                      value={selectedDept}
-                      onChange={(e) => {
-                        setSelectedDept(e.target.value);
-                        setSelectedTechIds([]);
-                        onDepartmentChange?.(e.target.value);
-                      }}
-                      style={{
-                        padding: '2px 8px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        color: '#1d4ed8',
-                        backgroundColor: '#eff6ff',
-                        borderColor: '#bfdbfe',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        width: 'auto',
-                      }}
-                    >
-                      {departments.map((department) => (
-                        <option key={department} value={department}>
-                          {department}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  {departments.length === 0 && (
-                    <span style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic' }}>
-                      Không có bộ phận HRM đang hoạt động
-                    </span>
-                  )}
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-                {selectedTechIds.length > 0 && (
-                  <span style={{ fontSize: '11.5px', color: '#2563eb', fontWeight: 600 }}>
-                    Đã chọn {selectedTechIds.length} người
-                  </span>
-                )}
-              </div>
-
-              {/* Danh sách nhân viên thuộc bộ phận đã chọn */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '6px',
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  padding: '8px 10px',
-                  minHeight: '42px',
-                  alignItems: 'center',
-                }}
-              >
-                {technicians.map((tech) => {
-                  const isSelected = selectedTechIds.includes(tech.id);
-                  return (
-                    <button
-                      key={tech.id}
-                      type="button"
-                      onClick={() => handleToggleTech(tech.id)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        padding: '4px 10px',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        border: isSelected ? '1px solid #3b82f6' : '1px solid #e2e8f0',
-                        backgroundColor: isSelected ? '#eff6ff' : '#f8fafc',
-                        color: isSelected ? '#1d4ed8' : '#475569',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      {isSelected ? <Check size={12} color="#2563eb" /> : <Plus size={12} color="#94a3b8" />}
-                      <span>{tech.name}</span>
-                      {tech.specialty && (
-                        <span style={{ fontSize: '10.5px', opacity: 0.75 }}>
-                          ({tech.specialty})
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-                {technicians.length === 0 && (
-                  <span style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic' }}>
-                    {selectedDept
-                      ? 'Chưa có nhân viên thuộc bộ phận ' + selectedDept
-                      : 'Chưa có bộ phận để phân công nhân viên'}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Hàng thời gian & giờ công */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-              <div>
-                <label style={{ fontWeight: 600, fontSize: '12.5px', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px', color: '#475569' }}>
-                  <Calendar size={13} /> Ngày bắt đầu
-                </label>
-                <input
-                  type="date"
-                  className="form-input"
-                  value={plannedStartDate}
-                  onChange={(e) => setPlannedStartDate(e.target.value)}
-                  style={{ width: '100%', fontSize: '13px', padding: '7px 10px', backgroundColor: '#ffffff' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontWeight: 600, fontSize: '12.5px', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px', color: '#475569' }}>
-                  <Calendar size={13} /> Hạn hoàn thành
-                </label>
-                <input
-                  type="date"
-                  className="form-input"
-                  value={plannedEndDate}
-                  onChange={(e) => setPlannedEndDate(e.target.value)}
-                  style={{ width: '100%', fontSize: '13px', padding: '7px 10px', backgroundColor: '#ffffff' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontWeight: 600, fontSize: '12.5px', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px', color: '#475569' }}>
-                  <Clock size={13} /> Giờ công (h)
-                </label>
-                <input
-                  type="number"
-                  min="0.5"
-                  step="0.5"
-                  className="form-input"
-                  value={estimatedHours}
-                  onChange={(e) => setEstimatedHours(e.target.value)}
-                  style={{ width: '100%', fontSize: '13px', padding: '7px 10px', backgroundColor: '#ffffff', textAlign: 'center' }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* KHỐI 3: NỘI DUNG & QUY CÁCH */}
-          <div
-            style={{
-              backgroundColor: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: '10px',
-              padding: '14px 16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                borderBottom: '1px solid #e2e8f0',
-                paddingBottom: '8px',
-                fontSize: '12px',
-                fontWeight: 700,
-                color: '#1e40af',
-                textTransform: 'uppercase',
-              }}
-            >
-              <Wrench size={14} /> 3. Nội dung & Quy cách
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <div>
-                <label style={{ fontWeight: 600, fontSize: '12.5px', marginBottom: '4px', display: 'block', color: '#1e293b' }}>
-                  Mô tả công việc <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                <textarea
-                  className="form-input"
-                  rows={3}
-                  placeholder="Nội dung, mục tiêu công việc..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  required
-                  style={{ width: '100%', fontSize: '13px', resize: 'vertical', minHeight: '75px', backgroundColor: '#ffffff' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontWeight: 600, fontSize: '12.5px', marginBottom: '4px', display: 'block', color: '#1e293b' }}>
-                  Quy cách / Kích thước / Vật liệu
-                </label>
-                <textarea
-                  className="form-input"
-                  rows={3}
-                  placeholder="VD: Inox 304 tấm 1.5mm, hộp 40x40, Kích thước D1200xR800xC850mm..."
-                  value={specifications}
-                  onChange={(e) => setSpecifications(e.target.value)}
-                  style={{ width: '100%', fontSize: '13px', resize: 'vertical', minHeight: '75px', backgroundColor: '#ffffff' }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* KHỐI 4: VẬT TƯ DỰ KIẾN */}
-          <div
-            style={{
-              backgroundColor: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: '10px',
-              padding: '14px 16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  color: '#1e40af',
-                  textTransform: 'uppercase',
-                }}
-              >
-                <Package size={14} /> 4. Vật tư dự kiến
-              </div>
-
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={handleAddMaterial}
-                style={{
-                  fontSize: '12px',
-                  padding: '4px 10px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  backgroundColor: '#ffffff',
-                }}
-              >
-                <Plus size={13} /> Thêm vật tư
-              </button>
-            </div>
-
-            {/* Bảng danh sách vật tư */}
-            <div
-              style={{
-                borderRadius: '8px',
-                border: '1px solid #e2e8f0',
-                overflow: 'hidden',
-                backgroundColor: '#ffffff',
-              }}
-            >
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                <thead>
-                  <tr
-                    style={{
-                      backgroundColor: '#f1f5f9',
-                      borderBottom: '1px solid #e2e8f0',
-                      textAlign: 'left',
-                      color: '#475569',
-                      fontSize: '12px',
-                      fontWeight: 600,
+              ) : (
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    type="text"
+                    placeholder="Nhập mã hoặc tên thiết bị..."
+                    value={equipmentSearchQuery}
+                    onChange={(e) => {
+                      setEquipmentSearchQuery(e.target.value);
+                      setIsEquipmentDropdownOpen(true);
                     }}
-                  >
-                    <th style={{ padding: '8px 12px' }}>Tên vật tư</th>
-                    <th style={{ padding: '8px 8px', width: '80px', textAlign: 'center' }}>SL</th>
-                    <th style={{ padding: '8px 8px', width: '80px', textAlign: 'center' }}>ĐVT</th>
-                    <th style={{ padding: '8px 10px', width: '130px', textAlign: 'right' }}>Đơn giá (đ)</th>
-                    <th style={{ padding: '8px 10px', width: '130px', textAlign: 'right' }}>Thành tiền</th>
-                    <th style={{ padding: '8px 6px', width: '36px', textAlign: 'center' }}></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {materials.map((m, idx) => {
-                    const rowTotal = (Number(m.quantity) || 0) * (Number(m.unitPrice) || 0);
-                    return (
-                      <tr
-                        key={idx}
-                        style={{
-                          borderBottom: idx < materials.length - 1 ? '1px solid #f1f5f9' : 'none',
-                        }}
-                      >
-                        <td style={{ padding: '6px 10px' }}>
-                          <input
-                            type="text"
-                            className="form-input"
-                            placeholder="VD: Inox hộp 40x40"
-                            value={m.materialName}
-                            onChange={(e) => handleMaterialChange(idx, 'materialName', e.target.value)}
-                            style={{ width: '100%', fontSize: '12.5px', padding: '6px 8px' }}
-                          />
-                        </td>
-                        <td style={{ padding: '6px 6px' }}>
-                          <input
-                            type="number"
-                            min="0.1"
-                            step="any"
-                            className="form-input"
-                            value={m.quantity}
-                            onChange={(e) => handleMaterialChange(idx, 'quantity', e.target.value)}
-                            style={{ width: '100%', fontSize: '12.5px', padding: '6px 8px', textAlign: 'center' }}
-                          />
-                        </td>
-                        <td style={{ padding: '6px 6px' }}>
-                          <input
-                            type="text"
-                            className="form-input"
-                            placeholder="cái"
-                            value={m.unit}
-                            onChange={(e) => handleMaterialChange(idx, 'unit', e.target.value)}
-                            style={{ width: '100%', fontSize: '12.5px', padding: '6px 8px', textAlign: 'center' }}
-                          />
-                        </td>
-                        <td style={{ padding: '6px 6px' }}>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1000"
-                            className="form-input"
-                            placeholder="0"
-                            value={m.unitPrice}
-                            onChange={(e) => handleMaterialChange(idx, 'unitPrice', e.target.value)}
-                            style={{ width: '100%', fontSize: '12.5px', padding: '6px 8px', textAlign: 'right' }}
-                          />
-                        </td>
-                        <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600, color: '#0f172a', fontSize: '12.5px' }}>
-                          {rowTotal > 0 ? `${rowTotal.toLocaleString('vi-VN')} đ` : '-'}
-                        </td>
-                        <td style={{ padding: '6px 6px', textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveMaterial(idx)}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: '#94a3b8',
-                              cursor: 'pointer',
-                              padding: '4px',
-                              borderRadius: '4px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                            onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')}
-                            onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
-                            title="Xóa"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    onFocus={() => setIsEquipmentDropdownOpen(true)}
+                    className="bg-background pl-8"
+                  />
+                </div>
+              )}
 
-              {estimatedMaterialTotal > 0 && (
-                <div
-                  style={{
-                    padding: '8px 16px',
-                    backgroundColor: '#f8fafc',
-                    borderTop: '1px solid #e2e8f0',
-                    display: 'flex',
-                    justifyContent: 'flex-end',
-                    alignItems: 'center',
-                    gap: '10px',
-                    fontSize: '12.5px',
-                  }}
-                >
-                  <span style={{ color: '#64748b' }}>Tổng vật tư:</span>
-                  <span style={{ fontWeight: 800, color: '#2563eb', fontSize: '14px' }}>
-                    {estimatedMaterialTotal.toLocaleString('vi-VN')} đ
-                  </span>
+              {isEquipmentDropdownOpen && !selectedEquipmentId && (
+                <div className="absolute left-0 right-0 top-full z-[1100] mt-1 max-h-[190px] overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEquipmentId('');
+                      setEquipmentSearchQuery('');
+                      setIsEquipmentDropdownOpen(false);
+                    }}
+                    className="w-full border-b border-border px-2.5 py-2 text-left text-xs italic text-muted-foreground hover:bg-accent"
+                  >
+                    -- Không gắn thiết bị --
+                  </button>
+                  {filteredEquipments.length > 0 ? (
+                    filteredEquipments.map((eq) => (
+                      <button
+                        key={eq.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedEquipmentId(eq.id);
+                          setEquipmentSearchQuery('');
+                          setIsEquipmentDropdownOpen(false);
+                        }}
+                        className="flex w-full flex-col gap-0.5 border-b border-border/50 px-2.5 py-2 text-left text-xs hover:bg-accent last:border-b-0"
+                      >
+                        <span className="font-semibold text-foreground">
+                          [{eq.code}] {eq.name}
+                        </span>
+                        {eq.location && (
+                          <span className="text-[11px] text-muted-foreground">
+                            Vị trí: {eq.location}
+                          </span>
+                        )}
+                      </button>
+                    ))
+                  ) : (
+                    <div className="px-2.5 py-2 text-center text-xs text-muted-foreground">
+                      Không có thiết bị phù hợp
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           </div>
+        </div>
 
-          {/* FOOTER ACTIONS */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              alignItems: 'center',
-              gap: '10px',
-              borderTop: '1px solid #e2e8f0',
-              paddingTop: '14px',
-              marginTop: '4px',
-            }}
-          >
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onClose}
-              disabled={submitting}
-              style={{ padding: '8px 16px' }}
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={submitting}
-              style={{
-                minWidth: '140px',
-                padding: '8px 18px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-                fontWeight: 600,
-              }}
-            >
-              {submitting ? 'Đang tạo...' : 'Tạo công việc'}
-            </button>
+        {/* KHỐI 2: PHÂN CÔNG & TIẾN ĐỘ */}
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3.5 sm:p-4">
+          <div className="flex items-center gap-1.5 border-b border-border pb-2 text-xs font-bold uppercase text-primary">
+            <User className="h-3.5 w-3.5" /> 2. Phân công & Tiến độ
           </div>
-        </form>
-      </div>
-    </div>
+
+          <div>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Label className="m-0 flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                  <User className="h-3 w-3" /> Nhân viên phụ trách (Bộ phận):
+                </Label>
+                {departments && departments.length > 0 ? (
+                  <select
+                    value={selectedDept}
+                    onChange={(e) => {
+                      setSelectedDept(e.target.value);
+                      setSelectedTechIds([]);
+                      onDepartmentChange?.(e.target.value);
+                    }}
+                    className="h-7 rounded-md border border-primary/40 bg-primary/10 px-2 text-xs font-semibold text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    {departments.map((department) => (
+                      <option key={department} value={department}>
+                        {department}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="text-xs italic text-muted-foreground">
+                    Không có bộ phận HRM đang hoạt động
+                  </span>
+                )}
+              </div>
+              {selectedTechIds.length > 0 && (
+                <span className="text-[11.5px] font-semibold text-primary">
+                  Đã chọn {selectedTechIds.length} người
+                </span>
+              )}
+            </div>
+
+            <div className="flex min-h-[42px] flex-wrap items-center gap-1.5 rounded-lg border border-border bg-background p-2">
+              {technicians.map((tech) => {
+                const isSelected = selectedTechIds.includes(tech.id);
+                return (
+                  <button
+                    key={tech.id}
+                    type="button"
+                    onClick={() => handleToggleTech(tech.id)}
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors',
+                      isSelected
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border bg-muted/50 text-foreground hover:bg-muted',
+                    )}
+                  >
+                    {isSelected ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3 text-muted-foreground" />}
+                    <span>{tech.name}</span>
+                    {tech.specialty && (
+                      <span className="text-[10.5px] opacity-75">({tech.specialty})</span>
+                    )}
+                  </button>
+                );
+              })}
+              {technicians.length === 0 && (
+                <span className="text-xs italic text-muted-foreground">
+                  {selectedDept
+                    ? 'Chưa có nhân viên thuộc bộ phận ' + selectedDept
+                    : 'Chưa có bộ phận để phân công nhân viên'}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="space-y-1">
+              <Label className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                <Calendar className="h-3 w-3" /> Ngày bắt đầu
+              </Label>
+              <Input
+                type="date"
+                value={plannedStartDate}
+                onChange={(e) => setPlannedStartDate(e.target.value)}
+                className="bg-background"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                <Calendar className="h-3 w-3" /> Hạn hoàn thành
+              </Label>
+              <Input
+                type="date"
+                value={plannedEndDate}
+                onChange={(e) => setPlannedEndDate(e.target.value)}
+                className="bg-background"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                <Clock className="h-3 w-3" /> Giờ công (h)
+              </Label>
+              <Input
+                type="number"
+                min="0.5"
+                step="0.5"
+                value={estimatedHours}
+                onChange={(e) => setEstimatedHours(e.target.value)}
+                className="bg-background text-center"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* KHỐI 3: NỘI DUNG & QUY CÁCH */}
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3.5 sm:p-4">
+          <div className="flex items-center gap-1.5 border-b border-border pb-2 text-xs font-bold uppercase text-primary">
+            <Wrench className="h-3.5 w-3.5" /> 3. Nội dung & Quy cách
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">
+                Mô tả công việc <span className="text-destructive">*</span>
+              </Label>
+              <Textarea
+                rows={3}
+                placeholder="Nội dung, mục tiêu công việc..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                required
+                className="bg-background"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Quy cách / Kích thước / Vật liệu</Label>
+              <Textarea
+                rows={3}
+                placeholder="VD: Inox 304 tấm 1.5mm, hộp 40x40, Kích thước D1200xR800xC850mm..."
+                value={specifications}
+                onChange={(e) => setSpecifications(e.target.value)}
+                className="bg-background"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* KHỐI 4: VẬT TƯ DỰ KIẾN */}
+        <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/40 p-3.5 sm:p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-primary">
+              <Package className="h-3.5 w-3.5" /> 4. Vật tư dự kiến
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleAddMaterial}
+              className="h-7 gap-1 px-2.5 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" /> Thêm vật tư
+            </Button>
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-border bg-muted/60 text-muted-foreground">
+                  <th className="px-3 py-2 text-left font-semibold">Tên vật tư</th>
+                  <th className="w-20 px-2 py-2 text-center font-semibold">SL</th>
+                  <th className="w-20 px-2 py-2 text-center font-semibold">ĐVT</th>
+                  <th className="w-[125px] px-2.5 py-2 text-right font-semibold">Đơn giá (đ)</th>
+                  <th className="w-[125px] px-2.5 py-2 text-right font-semibold">Thành tiền</th>
+                  <th className="w-9 px-1.5 py-2" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {materials.map((m, idx) => {
+                  const rowTotal = (Number(m.quantity) || 0) * (Number(m.unitPrice) || 0);
+                  return (
+                    <tr key={idx}>
+                      <td className="px-2 py-1.5">
+                        <Input
+                          type="text"
+                          placeholder="VD: Inox hộp 40x40"
+                          value={m.materialName}
+                          onChange={(e) => handleMaterialChange(idx, 'materialName', e.target.value)}
+                          className="h-8 bg-background px-2 text-xs"
+                        />
+                      </td>
+                      <td className="px-1.5 py-1.5">
+                        <Input
+                          type="number"
+                          min="0.1"
+                          step="any"
+                          value={m.quantity}
+                          onChange={(e) => handleMaterialChange(idx, 'quantity', e.target.value)}
+                          className="h-8 bg-background px-2 text-center text-xs"
+                        />
+                      </td>
+                      <td className="px-1.5 py-1.5">
+                        <Input
+                          type="text"
+                          placeholder="cái"
+                          value={m.unit}
+                          onChange={(e) => handleMaterialChange(idx, 'unit', e.target.value)}
+                          className="h-8 bg-background px-2 text-center text-xs"
+                        />
+                      </td>
+                      <td className="px-1.5 py-1.5">
+                        <Input
+                          type="number"
+                          min="0"
+                          step="1000"
+                          placeholder="0"
+                          value={m.unitPrice}
+                          onChange={(e) => handleMaterialChange(idx, 'unitPrice', e.target.value)}
+                          className="h-8 bg-background px-2 text-right text-xs"
+                        />
+                      </td>
+                      <td className="px-2.5 py-1.5 text-right font-semibold text-foreground">
+                        {rowTotal > 0 ? `${rowTotal.toLocaleString('vi-VN')} đ` : '-'}
+                      </td>
+                      <td className="px-1.5 py-1.5 text-center">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRemoveMaterial(idx)}
+                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          title="Xóa"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            {estimatedMaterialTotal > 0 && (
+              <div className="flex items-center justify-end gap-2.5 border-t border-border bg-muted/40 px-4 py-2 text-xs">
+                <span className="text-muted-foreground">Tổng vật tư:</span>
+                <span className="text-sm font-extrabold text-primary">
+                  {estimatedMaterialTotal.toLocaleString('vi-VN')} đ
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* FOOTER ACTIONS */}
+        <div className="mt-1 flex items-center justify-end gap-2.5 border-t border-border pt-3.5">
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            Hủy
+          </Button>
+          <Button type="submit" disabled={submitting} className="min-w-[140px] font-semibold">
+            {submitting ? 'Đang tạo...' : 'Tạo công việc'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 };

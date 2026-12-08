@@ -162,7 +162,7 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
         </div>
 
         {selectedItem && (
-          <div style={{ padding: '10px 14px', backgroundColor: '#f8fafc', borderRadius: '6px', fontSize: '13px' }}>
+          <div style={{ padding: '10px 14px', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px', fontSize: '13px' }}>
             <span style={{ color: '#64748b' }}>Ước tính giá trị xuất: </span>
             <strong style={{ color: '#dc2626', fontSize: '14px' }}>
               {((selectedItem.unitPrice || 0) * quantity).toLocaleString('vi-VN')} đ

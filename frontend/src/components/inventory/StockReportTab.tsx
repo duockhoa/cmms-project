@@ -53,7 +53,7 @@ export const StockReportTab: React.FC<StockReportTabProps> = ({ categories }) =>
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '12px',
-          backgroundColor: '#fff',
+          backgroundColor: 'var(--bg-card)',
           padding: '12px 16px',
           borderRadius: '8px',
           border: '1px solid #e2e8f0',
@@ -178,7 +178,7 @@ export const StockReportTab: React.FC<StockReportTabProps> = ({ categories }) =>
               <th style={{ minWidth: '180px' }}>Tên phụ tùng</th>
               <th style={{ width: '60px', textAlign: 'center' }}>ĐVT</th>
               <th style={{ width: '100px', textAlign: 'right' }}>Đơn giá</th>
-              <th style={{ width: '90px', textAlign: 'center', backgroundColor: '#f8fafc' }}>Tồn đầu</th>
+              <th style={{ width: '90px', textAlign: 'center', backgroundColor: 'var(--bg-secondary)' }}>Tồn đầu</th>
               <th style={{ width: '90px', textAlign: 'center', backgroundColor: '#f0fdf4', color: '#166534' }}>Nhập</th>
               <th style={{ width: '90px', textAlign: 'center', backgroundColor: '#fef2f2', color: '#991b1b' }}>Xuất</th>
               <th style={{ width: '90px', textAlign: 'center', backgroundColor: '#eff6ff', color: '#1e40af' }}>Tồn cuối</th>
@@ -201,7 +201,7 @@ export const StockReportTab: React.FC<StockReportTabProps> = ({ categories }) =>
                   </td>
                   <td style={{ textAlign: 'center' }}>{r.unit}</td>
                   <td style={{ textAlign: 'right' }}>{(r.unitPrice || 0).toLocaleString('vi-VN')} đ</td>
-                  <td style={{ textAlign: 'center', fontWeight: 600, backgroundColor: '#f8fafc' }}>
+                  <td style={{ textAlign: 'center', fontWeight: 600, backgroundColor: 'var(--bg-secondary)' }}>
                     {r.openingQuantity}
                   </td>
                   <td style={{ textAlign: 'center', fontWeight: 700, backgroundColor: '#f0fdf4', color: '#16a34a' }}>
@@ -233,7 +233,7 @@ export const StockReportTab: React.FC<StockReportTabProps> = ({ categories }) =>
           </tbody>
           {!loading && rows.length > 0 && (
             <tfoot>
-              <tr style={{ backgroundColor: '#f8fafc', fontWeight: 800 }}>
+              <tr style={{ backgroundColor: 'var(--bg-secondary)', fontWeight: 800 }}>
                 <td colSpan={4} style={{ textAlign: 'right' }}>Tổng cộng toàn kho:</td>
                 <td style={{ textAlign: 'center' }}>---</td>
                 <td style={{ textAlign: 'center', color: '#16a34a' }}>---</td>

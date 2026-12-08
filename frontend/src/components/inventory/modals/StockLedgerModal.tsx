@@ -56,7 +56,7 @@ export const StockLedgerModal: React.FC<StockLedgerModalProps> = ({
             gridTemplateColumns: 'repeat(4, 1fr)',
             gap: '10px',
             padding: '12px',
-            backgroundColor: '#f8fafc',
+            backgroundColor: 'var(--bg-secondary)',
             borderRadius: '8px',
             border: '1px solid #e2e8f0',
             fontSize: '12.5px',
@@ -84,7 +84,7 @@ export const StockLedgerModal: React.FC<StockLedgerModalProps> = ({
         <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
           <table className="custom-table" style={{ margin: 0, fontSize: '12px' }}>
             <thead>
-              <tr style={{ backgroundColor: '#f1f5f9' }}>
+              <tr style={{ backgroundColor: 'var(--bg-hover)' }}>
                 <th style={{ width: '120px' }}>Thời gian</th>
                 <th style={{ width: '130px' }}>Nghiệp vụ</th>
                 <th style={{ width: '80px', textAlign: 'center' }}>Biến động</th>

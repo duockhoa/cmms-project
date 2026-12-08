@@ -170,7 +170,7 @@ export const OperationParametersTab: React.FC<OperationParametersTabProps> = ({ 
                       <span style={{ 
                         fontSize: '11.5px', 
                         fontWeight: 700, 
-                        backgroundColor: '#f1f5f9', 
+                        backgroundColor: 'var(--bg-hover)', 
                         color: '#475569', 
                         padding: '2px 6px', 
                         borderRadius: '4px' 
