@@ -12,7 +12,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ApiStandardResponse } from '../../common/decorators/api-standard-response.decorator';
 import { CalibrationService } from './calibration.service';
@@ -48,17 +48,17 @@ export class CalibrationController {
     method: 'GET',
     path: '/calibration-assets',
   })
-  @ApiQuery({ name: 'search', required: false })
-  @ApiQuery({ name: 'department', required: false })
-  @ApiQuery({ name: 'measurementGroup', required: false })
-  @ApiQuery({ name: 'calibrationType', required: false })
-  @ApiQuery({ name: 'status', required: false })
+  @ApiQuery({ name: 'search', required: false, description: 'Từ khóa tìm kiếm (mã KD, mã nội bộ, tên, bộ phận, vị trí, chỉ tiêu, đối tác)' })
+  @ApiQuery({ name: 'department', required: false, description: 'Lọc theo bộ phận quản lý' })
+  @ApiQuery({ name: 'measurementGroup', required: false, description: 'PRESSURE | TEMP_HUMIDITY | MASS | PHYSICOCHEMICAL | ENVIRONMENT | OTHER' })
+  @ApiQuery({ name: 'calibrationType', required: false, description: 'CALIBRATION | VERIFICATION' })
+  @ApiQuery({ name: 'status', required: false, description: 'ACTIVE | SENT_TO_PARTNER | INACTIVE | BROKEN' })
   @ApiQuery({ name: 'dueStatus', required: false, description: 'OVERDUE | DUE_SOON | DUE_60 | VALID | UNSCHEDULED' })
-  @ApiQuery({ name: 'missingCode', required: false, type: Boolean })
-  @ApiQuery({ name: 'dueFrom', required: false })
-  @ApiQuery({ name: 'dueTo', required: false })
-  @ApiQuery({ name: 'page', required: false })
-  @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'missingCode', required: false, type: Boolean, description: 'Chỉ lấy thiết bị chưa có mã nội bộ' })
+  @ApiQuery({ name: 'dueFrom', required: false, description: 'Ngày đến hạn từ (YYYY-MM-DD)' })
+  @ApiQuery({ name: 'dueTo', required: false, description: 'Ngày đến hạn đến (YYYY-MM-DD)' })
+  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Số trang (mặc định 1)' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Số dòng mỗi trang (mặc định 25, tối đa 500)' })
   @Get()
   findAll(
     @Query('search') search?: string,
@@ -137,6 +137,7 @@ export class CalibrationController {
     method: 'PATCH',
     path: '/calibration-assets/records/{recordId}',
   })
+  @ApiParam({ name: 'recordId', description: 'ID bản ghi kết quả kiểm định/hiệu chuẩn' })
   @Patch('records/:recordId')
   updateRecord(
     @Param('recordId') recordId: string,
@@ -151,6 +152,7 @@ export class CalibrationController {
     method: 'DELETE',
     path: '/calibration-assets/records/{recordId}',
   })
+  @ApiParam({ name: 'recordId', description: 'ID bản ghi kết quả kiểm định/hiệu chuẩn' })
   @Delete('records/:recordId')
   deleteRecord(@Param('recordId') recordId: string, @Req() req: any) {
     return this.calibrationService.deleteRecord(recordId, req.user);
@@ -161,6 +163,7 @@ export class CalibrationController {
     method: 'GET',
     path: '/calibration-assets/{id}',
   })
+  @ApiParam({ name: 'id', description: 'ID hoặc mã hệ thống (KD-xxxx) của thiết bị' })
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.calibrationService.findOne(id);
@@ -182,6 +185,7 @@ export class CalibrationController {
     method: 'PATCH',
     path: '/calibration-assets/{id}',
   })
+  @ApiParam({ name: 'id', description: 'ID thiết bị kiểm định/hiệu chuẩn' })
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateCalibrationAssetDto, @Req() req: any) {
     return this.calibrationService.update(id, dto, req.user);
@@ -192,6 +196,7 @@ export class CalibrationController {
     method: 'DELETE',
     path: '/calibration-assets/{id}',
   })
+  @ApiParam({ name: 'id', description: 'ID thiết bị kiểm định/hiệu chuẩn' })
   @Delete(':id')
   remove(@Param('id') id: string, @Req() req: any) {
     return this.calibrationService.remove(id, req.user);
@@ -202,6 +207,7 @@ export class CalibrationController {
     method: 'POST',
     path: '/calibration-assets/{id}/records',
   })
+  @ApiParam({ name: 'id', description: 'ID thiết bị kiểm định/hiệu chuẩn' })
   @Post(':id/records')
   @HttpCode(HttpStatus.CREATED)
   createRecord(
