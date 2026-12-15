@@ -16,6 +16,8 @@ const RETENTION_POLICIES: Record<string, 'HARD_DELETE' | 'SOFT_DELETE'> = {
   WorkOrderExecutionLog: 'SOFT_DELETE',
   MaintenanceExecutionLog: 'SOFT_DELETE',
   FabricationOrder: 'HARD_DELETE',
+  CalibrationAsset: 'SOFT_DELETE',
+  CalibrationRecord: 'SOFT_DELETE',
 };
 
 @Injectable()
@@ -48,6 +50,8 @@ export class AttachmentsService {
     WorkOrderExecutionLog: { read: ['work_orders:view'], write: ['work_orders:execute'] },
     MaintenanceExecutionLog: { read: ['maintenance_orders:view'], write: ['maintenance_orders:execute'] },
     FabricationOrder: { read: ['fabrication:view'], write: ['fabrication:create', 'fabrication:edit'] },
+    CalibrationAsset: { read: ['calibration:view'], write: ['calibration:create', 'calibration:edit', 'calibration:record'] },
+    CalibrationRecord: { read: ['calibration:view'], write: ['calibration:record', 'calibration:edit'] },
   };
 
   private assertPermission(entityType: string, actor: UserWithPermissions | null | undefined, mode: 'read' | 'write') {
@@ -146,6 +150,25 @@ export class AttachmentsService {
       } else if (item.execution.workOrderId) {
         await this.assertWorkOrderScope(item.execution.workOrderId, scopedActor);
       }
+      return;
+    }
+
+    if (entityType === 'CalibrationAsset') {
+      const asset = await this.prisma.calibrationAsset.findFirst({
+        where: { id: entityId, isDeleted: false },
+        select: { id: true },
+      });
+      if (!asset) throw new NotFoundException('Không tìm thấy thiết bị kiểm định/hiệu chuẩn.');
+      return;
+    }
+
+    if (entityType === 'CalibrationRecord') {
+      const record = await this.prisma.calibrationRecord.findUnique({
+        where: { id: entityId },
+        select: { id: true },
+      });
+      if (!record) throw new NotFoundException('Không tìm thấy bản ghi kiểm định/hiệu chuẩn.');
+      return;
     }
   }
 

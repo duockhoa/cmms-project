@@ -24,6 +24,7 @@ import { UtilitiesModule } from './modules/utilities/utilities.module';
 import { FabricationModule } from './modules/fabrication/fabrication.module';
 import { MailModule } from './modules/mail/mail.module';
 import { McpModule } from './modules/mcp/mcp.module';
+import { CalibrationModule } from './modules/calibration/calibration.module';
 
 @Module({
   providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
@@ -61,6 +62,7 @@ import { McpModule } from './modules/mcp/mcp.module';
     FabricationModule,
     MailModule,
     McpModule,
+    CalibrationModule,
   ],
 })
 export class AppModule {}

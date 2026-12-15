@@ -20,6 +20,7 @@ import {
   Zap,
   Hammer,
   ClipboardCheck,
+  Scale,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -47,6 +48,7 @@ const ALL_MENU_ITEMS: MenuItemConfig[] = [
   { id: 'spare-parts', label: 'Kho phụ tùng', icon: Package, permission: 'inventory:view' },
   { id: 'reports', label: 'Báo cáo & Phân tích', icon: BarChart3, permission: 'reports:view' },
   { id: 'maintenance', label: 'Lịch bảo trì', icon: Calendar, permission: 'schedules:view' },
+  { id: 'calibration', label: 'Kiểm định & Hiệu chuẩn', icon: Scale, permission: 'calibration:view' },
   { id: 'feedbacks', label: 'Góp ý & Báo lỗi', icon: MessageSquarePlus, permission: 'feedbacks:view' },
   { id: 'settings', label: 'Cài đặt hệ thống', icon: Settings, permission: 'settings:view' },
   { id: 'about', label: 'Giới thiệu', icon: Info },

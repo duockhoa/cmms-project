@@ -91,6 +91,7 @@ model User {
   fabricationSessions   FabricationWorkSession[] @relation("UserFabricationSessions")
   workOrderWorkSessions WorkOrderWorkSession[]   @relation("UserWorkOrderSessions")
   createdReceipts       InventoryReceipt[]       @relation("ReceiptCreatedBy")
+  calibrationRecords    CalibrationRecord[]      @relation("CalibrationRecordedBy")
 
   // Custom Role Association
   roleId                     String?
@@ -249,6 +250,7 @@ model Equipment {
   functionalUnits       EquipmentFunctionalUnit[]
   fabricationOrders     FabricationOrder[]
   spareParts            EquipmentSparePart[]
+  calibrationAssets     CalibrationAsset[]
 
   @@index([status])
   @@index([category])
@@ -1434,4 +1436,91 @@ model MaintenanceWorkSession {
 
   @@index([maintenanceOrderId, startedAt])
   @@index([userId, status])
+}
+
+// ─── CALIBRATION & VERIFICATION (KIỂM ĐỊNH & HIỆU CHUẨN) ───
+
+enum CalibrationType {
+  CALIBRATION
+  VERIFICATION
+}
+
+enum CalibrationMeasurementGroup {
+  PRESSURE
+  TEMP_HUMIDITY
+  MASS
+  PHYSICOCHEMICAL
+  ENVIRONMENT
+  OTHER
+}
+
+enum CalibrationAssetStatus {
+  ACTIVE
+  SENT_TO_PARTNER
+  INACTIVE
+  BROKEN
+}
+
+enum CalibrationResultStatus {
+  PASS
+  FAIL
+  CONDITIONAL
+}
+
+model CalibrationAsset {
+  id                  String                      @id @default(uuid())
+  code                String                      @unique // Mã hệ thống tự sinh (VD: KD-0001)
+  internalCode        String? // Mã tem / mã nội bộ nhà máy (VD: TBSX010.03, DK070122-P06; nullable khi đang bổ sung mã)
+  name                String
+  calibrationType     CalibrationType             @default(CALIBRATION)
+  measurementGroup    CalibrationMeasurementGroup @default(OTHER)
+  department          String
+  location            String?
+  indicator           String // Bộ phận / Chỉ tiêu hiệu chuẩn chi tiết
+  cycleMonths         Int?                        @default(12)
+  lastCalibrationDate DateTime?
+  nextDueDate         DateTime?
+  defaultPartner      String?
+  status              CalibrationAssetStatus      @default(ACTIVE)
+  notes               String?                     @db.Text
+  linkedEquipmentId   String?
+  linkedEquipment     Equipment?                  @relation(fields: [linkedEquipmentId], references: [id], onDelete: SetNull)
+  lastNotifiedStage   String? // "30D" | "7D" | "OVERDUE"
+  lastNotifiedAt      DateTime?
+  version             Int                         @default(1)
+  isDeleted           Boolean                     @default(false)
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+
+  records CalibrationRecord[]
+
+  @@index([department])
+  @@index([nextDueDate])
+  @@index([status])
+  @@index([calibrationType])
+  @@index([measurementGroup])
+  @@index([internalCode])
+  @@index([isDeleted])
+}
+
+model CalibrationRecord {
+  id                String                  @id @default(uuid())
+  assetId           String
+  asset             CalibrationAsset        @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  calibrationType   CalibrationType         @default(CALIBRATION)
+  batchCode         String?
+  calibrationDate   DateTime
+  nextDueDate       DateTime?
+  partnerName       String
+  certificateNumber String?
+  result            CalibrationResultStatus @default(PASS)
+  cost              Float?
+  notes             String?                 @db.Text
+  recordedById      String?
+  recordedBy        User?                   @relation("CalibrationRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  @@index([assetId, calibrationDate])
+  @@index([batchCode])
 }

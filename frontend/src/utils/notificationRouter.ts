@@ -64,6 +64,13 @@ export function resolveNotificationDestination(n?: NotificationLike | null): str
     return `/spare-parts?search=${encodeURIComponent(code)}`;
   }
 
+  // 5b. Calibration Asset codes (e.g. KD-0001)
+  const kdMatch = fullText.match(/\b(KD-[A-Za-z0-9-]+)\b/i);
+  if (kdMatch) {
+    const code = kdMatch[1].toUpperCase();
+    return `/calibration?search=${encodeURIComponent(code)}`;
+  }
+
   // 6. Equipment codes (e.g. EQ-001, TB-001)
   const eqMatch = fullText.match(/\b((?:EQ|TB)-[A-Za-z0-9-]+)\b/i);
   if (eqMatch) {
@@ -120,10 +127,14 @@ export function resolveNotificationDestination(n?: NotificationLike | null): str
   }
 
   if (
-    lower.includes('thiết bị') ||
     lower.includes('kiểm định') ||
-    lower.includes('hiệu chuẩn')
+    lower.includes('hiệu chuẩn') ||
+    lower.includes('calibration')
   ) {
+    return '/calibration';
+  }
+
+  if (lower.includes('thiết bị')) {
     return '/equipment';
   }
 

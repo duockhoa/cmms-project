@@ -1253,6 +1253,59 @@ export const api = {
     });
   },
 
+  // Calibration & Verification (Kiểm định & Hiệu chuẩn thiết bị)
+  getCalibrationSummary: () => request('/calibration-assets/summary'),
+  getCalibrationAssets: (params?: {
+    search?: string;
+    department?: string;
+    measurementGroup?: string;
+    calibrationType?: string;
+    status?: string;
+    dueStatus?: string;
+    missingCode?: string;
+    page?: number;
+    limit?: number;
+  }) => request(`/calibration-assets${toQueryString(params)}`),
+  getCalibrationAsset: (id: string) => request(`/calibration-assets/${id}`),
+  createCalibrationAsset: (data: any) =>
+    request('/calibration-assets', { method: 'POST', body: JSON.stringify(data) }),
+  updateCalibrationAsset: (id: string, data: any) =>
+    request(`/calibration-assets/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteCalibrationAsset: (id: string) =>
+    request(`/calibration-assets/${id}`, { method: 'DELETE' }),
+  createCalibrationRecord: (assetId: string, data: any) =>
+    request(`/calibration-assets/${assetId}/records`, { method: 'POST', body: JSON.stringify(data) }),
+  updateCalibrationRecord: (recordId: string, data: any) =>
+    request(`/calibration-assets/records/${recordId}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteCalibrationRecord: (recordId: string) =>
+    request(`/calibration-assets/records/${recordId}`, { method: 'DELETE' }),
+  batchSendCalibration: (data: { assetIds: string[]; partnerName?: string; batchCode?: string; notes?: string }) =>
+    request('/calibration-assets/batch-send', { method: 'POST', body: JSON.stringify(data) }),
+  batchRecordCalibration: (data: {
+    assetIds: string[];
+    calibrationDate: string;
+    nextDueDate?: string;
+    partnerName: string;
+    batchCode?: string;
+    certificateNumber?: string;
+    calibrationType?: string;
+    result?: string;
+    cost?: number;
+    notes?: string;
+  }) => request('/calibration-assets/batch-record', { method: 'POST', body: JSON.stringify(data) }),
+  importCalibrationBulk: (data: { rows: any[]; duplicateMode?: 'skip' | 'update' }) =>
+    request('/calibration-assets/import', { method: 'POST', body: JSON.stringify(data) }),
+  scanCalibrationDue: () =>
+    request('/calibration-assets/scan-due', { method: 'POST' }),
+  fetchAttachmentBlob: async (attachmentId: string, mode: 'view' | 'download' = 'view'): Promise<Blob> => {
+    const res = await fetchWithAuth(`${API_BASE}/attachments/${attachmentId}/${mode}`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: res.statusText }));
+      throw new Error(err.message || 'Không thể tải tệp đính kèm');
+    }
+    return res.blob();
+  },
+
   // Master Catalog Cache Interface
   catalog: {
     getEquipment: () => catalogCache.fetchWithCache('equipment_all', () => request('/equipment')),

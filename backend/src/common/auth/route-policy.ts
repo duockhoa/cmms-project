@@ -74,6 +74,13 @@ routes('SchedulesController', {
   'findAll findOne getHistory': 'schedules:view', create: 'schedules:create', 'update complete generateWorkOrder': 'schedules:edit', processDueSchedules: 'settings:system',
   'activate pause': 'schedules:pause_resume', cancel: 'schedules:cancel', remove: 'schedules:delete',
 });
+routes('CalibrationController', {
+  'getSummary findAll findOne': 'calibration:view',
+  'create importBulk': 'calibration:create',
+  'update batchSend scanDue': 'calibration:edit',
+  'createRecord updateRecord batchRecord': 'calibration:record',
+  'remove deleteRecord': 'calibration:delete',
+});
 routes('FabricationController', {
   'getStats findAll findOne getHistory getProgressLogs getActiveSession getWorkSessions': 'fabrication:view', create: 'fabrication:create',
   'createProgressLog deleteProgressLog startSession stopSession': 'fabrication:edit', update: ['fabrication:edit', 'fabrication:assign', 'fabrication:close'], remove: 'fabrication:delete',

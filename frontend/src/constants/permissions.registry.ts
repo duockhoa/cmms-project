@@ -423,6 +423,42 @@ export const PERMISSIONS_REGISTRY: ModulePermissions[] = [
     ],
   },
   {
+    id: 'calibration',
+    name: 'Kiểm định & Hiệu chuẩn',
+    permissions: [
+      {
+        code: 'calibration:view',
+        name: 'Xem danh mục kiểm định & hiệu chuẩn',
+        description: 'Xem danh sách thiết bị đo lường, lịch đến hạn và phiếu kết quả đối tác',
+      },
+      {
+        code: 'calibration:create',
+        name: 'Thêm mới & import thiết bị kiểm định',
+        description: 'Thêm mới thiết bị kiểm định/hiệu chuẩn hoặc import danh sách từ Excel/CSV',
+      },
+      {
+        code: 'calibration:edit',
+        name: 'Chỉnh sửa & cập nhật trạng thái gửi đối tác',
+        description: 'Cập nhật thông tin thiết bị, đánh dấu gửi đi đối tác và kích hoạt rà soát lịch',
+      },
+      {
+        code: 'calibration:record',
+        name: 'Ghi nhận kết quả & tải phiếu kiểm định',
+        description: 'Nhập ngày hiệu chuẩn, số giấy chứng nhận và đính kèm phiếu kết quả PDF/ảnh',
+      },
+      {
+        code: 'calibration:delete',
+        name: 'Xóa thiết bị / bản ghi kiểm định',
+        description: 'Xóa mềm thiết bị kiểm định hoặc xóa bản ghi kết quả đã nhập',
+      },
+      {
+        code: 'calibration:export',
+        name: 'Xuất danh sách kiểm định & hiệu chuẩn',
+        description: 'Xuất file Excel danh mục và lịch kiểm định/hiệu chuẩn thiết bị',
+      },
+    ],
+  },
+  {
     id: 'reports',
     name: 'Báo cáo & Phân tích',
     permissions: [
