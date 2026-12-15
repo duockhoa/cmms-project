@@ -185,8 +185,8 @@ export const CalibrationRecordModal: React.FC<CalibrationRecordModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="max-w-xl max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden">
+        <DialogHeader className="px-6 py-4 border-b border-border shrink-0">
           <DialogTitle>
             {isBatch
               ? `Ghi nhận kết quả theo đợt (${batchAssets?.length || 0} thiết bị)`
@@ -194,6 +194,8 @@ export const CalibrationRecordModal: React.FC<CalibrationRecordModalProps> = ({
           </DialogTitle>
         </DialogHeader>
 
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3.5">
         {!isBatch && asset && (
           <div className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-xs">
             <div className="font-semibold text-foreground">{asset.name}</div>
@@ -219,7 +221,6 @@ export const CalibrationRecordModal: React.FC<CalibrationRecordModalProps> = ({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
               <Label htmlFor="rec-date">
@@ -376,6 +377,7 @@ export const CalibrationRecordModal: React.FC<CalibrationRecordModalProps> = ({
               <Label htmlFor="rec-notes">Ghi chú</Label>
               <Textarea
                 id="rec-notes"
+                name="notes"
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -383,8 +385,9 @@ export const CalibrationRecordModal: React.FC<CalibrationRecordModalProps> = ({
               />
             </div>
           </div>
+          </div>
 
-          <DialogFooter className="pt-2">
+          <DialogFooter className="px-6 py-3.5 border-t border-border shrink-0 sm:justify-end bg-card">
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
               Hủy
             </Button>

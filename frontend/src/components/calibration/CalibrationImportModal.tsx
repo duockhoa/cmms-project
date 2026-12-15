@@ -321,7 +321,7 @@ export const CalibrationImportModal: React.FC<CalibrationImportModalProps> = ({
           )}
         </div>
 
-        <DialogFooter className="pt-2 border-t border-border">
+        <DialogFooter className="pt-3 border-t border-border sm:justify-end">
           <Button type="button" variant="outline" onClick={handleClose} disabled={importing}>
             Hủy
           </Button>

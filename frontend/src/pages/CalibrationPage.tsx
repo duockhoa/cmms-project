@@ -244,8 +244,10 @@ export const CalibrationPage: React.FC = () => {
               key={card.key}
               type="button"
               onClick={() => applyKpiFilter(card.key)}
-              className={`text-left rounded-xl border bg-card p-3.5 transition-all cursor-pointer hover:border-primary/50 ${
-                card.active ? 'border-primary ring-1 ring-primary/20 shadow-sm' : 'border-border'
+              className={`appearance-none text-left rounded-xl border border-solid bg-card p-3.5 transition-all cursor-pointer hover:border-primary/50 ${
+                card.active
+                  ? 'border-primary ring-1 ring-primary/20 shadow-sm'
+                  : 'border-border shadow-none'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -276,10 +278,12 @@ export const CalibrationPage: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-2">
             <select
+              id="cal-filter-department"
+              name="department"
               aria-label="Lọc theo bộ phận"
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <option value="ALL">Tất cả bộ phận</option>
               {(summary?.departments || []).map((dept) => (
@@ -290,10 +294,12 @@ export const CalibrationPage: React.FC = () => {
             </select>
 
             <select
+              id="cal-filter-group"
+              name="measurementGroup"
               aria-label="Lọc theo nhóm đo lường"
               value={measurementGroup}
               onChange={(e) => setMeasurementGroup(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <option value="ALL">Tất cả nhóm đo</option>
               {Object.entries(MEASUREMENT_GROUP_LABELS).map(([k, label]) => (
@@ -304,10 +310,12 @@ export const CalibrationPage: React.FC = () => {
             </select>
 
             <select
+              id="cal-filter-type"
+              name="calibrationType"
               aria-label="Lọc theo phân loại"
               value={calibrationType}
               onChange={(e) => setCalibrationType(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <option value="ALL">HC & KĐ</option>
               {Object.entries(CALIBRATION_TYPE_LABELS).map(([k, label]) => (
@@ -318,10 +326,12 @@ export const CalibrationPage: React.FC = () => {
             </select>
 
             <select
+              id="cal-filter-due"
+              name="dueStatus"
               aria-label="Lọc theo tình trạng hạn"
               value={dueStatus}
               onChange={(e) => setDueStatus(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <option value="ALL">Tất cả hạn</option>
               <option value="OVERDUE">Quá hạn</option>
@@ -332,10 +342,12 @@ export const CalibrationPage: React.FC = () => {
             </select>
 
             <select
+              id="cal-filter-status"
+              name="status"
               aria-label="Lọc theo trạng thái"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <option value="ALL">Tất cả trạng thái</option>
               {Object.entries(ASSET_STATUS_LABELS).map(([k, label]) => (
@@ -410,6 +422,8 @@ export const CalibrationPage: React.FC = () => {
                 {(canEdit || canRecord) && (
                   <th className="w-9 px-3 py-2.5 text-center">
                     <input
+                      id="cal-select-all-page"
+                      name="selectAllPage"
                       type="checkbox"
                       checked={allPageSelected}
                       onChange={toggleSelectAllPage}
@@ -714,7 +728,7 @@ export const CalibrationPage: React.FC = () => {
                 placeholder="VD: Gửi đợt tháng 12, dự kiến trả sau 5 ngày..."
               />
             </div>
-            <DialogFooter className="pt-2">
+            <DialogFooter className="pt-2 sm:justify-end">
               <Button
                 type="button"
                 variant="outline"

@@ -190,8 +190,8 @@ export const CalibrationAssetModal: React.FC<CalibrationAssetModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden">
+        <DialogHeader className="px-6 py-4 border-b border-border shrink-0">
           <DialogTitle>
             {isEdit
               ? `Cập nhật thiết bị • ${asset?.code}`
@@ -199,7 +199,8 @@ export const CalibrationAssetModal: React.FC<CalibrationAssetModalProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="sm:col-span-2 space-y-1.5">
               <Label htmlFor="cal-name">
@@ -377,6 +378,7 @@ export const CalibrationAssetModal: React.FC<CalibrationAssetModalProps> = ({
               <Label htmlFor="cal-notes">Ghi chú</Label>
               <Textarea
                 id="cal-notes"
+                name="notes"
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -384,8 +386,9 @@ export const CalibrationAssetModal: React.FC<CalibrationAssetModalProps> = ({
               />
             </div>
           </div>
+          </div>
 
-          <DialogFooter className="pt-2">
+          <DialogFooter className="px-6 py-3.5 border-t border-border shrink-0 sm:justify-end bg-card">
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
               Hủy
             </Button>
