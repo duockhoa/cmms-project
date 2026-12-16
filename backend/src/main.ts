@@ -82,6 +82,7 @@ async function bootstrap() {
     .addTag('Maintenance Orders', 'Quản lý phiếu bảo trì định kỳ, checklist, nhật ký thực hiện và nghiệm thu QA')
     .addTag('Schedules (Kế hoạch bảo trì)', 'Lập lịch định kỳ, kích hoạt, tạm dừng và tự động sinh phiếu bảo trì đến hạn')
     .addTag('Calibration (Kiểm định & Hiệu chuẩn)', 'Theo dõi thiết bị đo lường, lịch kiểm định/hiệu chuẩn định kỳ, gửi đối tác theo đợt và lưu phiếu kết quả')
+    .addTag('Procurement (Mua sắm & Bàn giao Thiết bị)', 'Tích hợp hai chiều DK Request: nhận PR đã duyệt, theo dõi PO/giao hàng, nghiệm thu bàn giao sinh Thiết bị/Phiếu nhập kho và đẩy Tạm ứng/Thanh toán')
     .addTag('Inventory (Kho vật tư & Phụ tùng)', 'Kho phụ tùng thay thế, phiếu xuất kho trực tiếp, nhập kho và báo cáo tồn kho')
     .addTag('Checklists (Thực thi Checklist)', 'Thực hiện kiểm tra định kỳ, bảo trì phòng ngừa theo từng đầu việc')
     .addTag('Checklist Templates (Biểu mẫu Checklist)', 'Cấu hình mẫu kiểm tra theo loại máy hoặc quy trình')

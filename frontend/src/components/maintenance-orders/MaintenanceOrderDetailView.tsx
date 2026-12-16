@@ -19,8 +19,10 @@ import {
   Loader2,
   Ban,
   History,
+  ShoppingCart,
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { buildDkRequestNewPrUrl } from '../procurement/procurement.constants';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useToast } from '../common/Toast';
 import { PriorityBadge, StatusBadge } from '../common/Badge';
@@ -597,6 +599,30 @@ export const MaintenanceOrderDetailView: React.FC<MaintenanceOrderDetailViewProp
                 <XCircle className="h-3.5 w-3.5" /> Làm lại
               </Button>
             </>
+          )}
+
+          {/* Đề nghị mua phụ tùng trên DK Request (prefill mã máy & mã phiếu bảo trì) */}
+          {!isClosedOrCancelled && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              asChild
+              className="gap-1.5"
+            >
+              <a
+                href={buildDkRequestNewPrUrl('http://localhost:3002', {
+                  purchaseCategory: 'SPARE_PART',
+                  equipmentCode: order.equipment?.code,
+                  maintenanceOrderId: order.id,
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="no-underline"
+              >
+                <ShoppingCart className="h-3.5 w-3.5" /> Đề nghị mua phụ tùng (DK Request)
+              </a>
+            </Button>
           )}
 
           {/* VERIFIED: Đóng phiếu */}

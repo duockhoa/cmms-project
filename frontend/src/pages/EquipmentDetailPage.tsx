@@ -114,7 +114,11 @@ export const EquipmentDetailPage: React.FC<EquipmentDetailPageProps> = ({ item }
             <MaintenanceSchedulesTab schedulesList={schedulesList} />
           )}
           {activeSubTab === 'Phụ tùng' && (
-            <SparePartsTab sparePartsList={sparePartsList} setShowPartModal={setShowPartModal} />
+            <SparePartsTab
+              sparePartsList={sparePartsList}
+              setShowPartModal={setShowPartModal}
+              equipmentCode={data?.code}
+            />
           )}
           {activeSubTab === 'SOP & Tài liệu' && (
             <DocumentsTab

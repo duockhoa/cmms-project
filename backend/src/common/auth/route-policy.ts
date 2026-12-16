@@ -81,6 +81,16 @@ routes('CalibrationController', {
   'createRecord updateRecord batchRecord': 'calibration:record',
   'remove deleteRecord': 'calibration:delete',
 });
+routes('ProcurementIntegrationController', {
+  handleRequestWebhook: publicRoute,
+});
+routes('ProcurementController', {
+  getConfig: lookup,
+  'getSummary findAll findOne': 'procurement:view',
+  'syncFromRequest updateCase': 'procurement:manage',
+  handoverCase: 'procurement:handover',
+  'requestAdvance requestPayment': 'procurement:finance',
+});
 routes('FabricationController', {
   'getStats findAll findOne getHistory getProgressLogs getActiveSession getWorkSessions': 'fabrication:view', create: 'fabrication:create',
   'createProgressLog deleteProgressLog startSession stopSession': 'fabrication:edit', update: ['fabrication:edit', 'fabrication:assign', 'fabrication:close'], remove: 'fabrication:delete',

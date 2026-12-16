@@ -71,6 +71,13 @@ export function resolveNotificationDestination(n?: NotificationLike | null): str
     return `/calibration?search=${encodeURIComponent(code)}`;
   }
 
+  // 5c. Procurement Case codes (e.g. PROC-2026-0001)
+  const procMatch = fullText.match(/\b(PROC-[A-Za-z0-9-]+)\b/i);
+  if (procMatch) {
+    const code = procMatch[1].toUpperCase();
+    return `/procurement?search=${encodeURIComponent(code)}`;
+  }
+
   // 6. Equipment codes (e.g. EQ-001, TB-001)
   const eqMatch = fullText.match(/\b((?:EQ|TB)-[A-Za-z0-9-]+)\b/i);
   if (eqMatch) {
@@ -124,6 +131,14 @@ export function resolveNotificationDestination(n?: NotificationLike | null): str
     lower.includes('hết hàng')
   ) {
     return '/spare-parts';
+  }
+
+  if (
+    lower.includes('mua sắm') ||
+    lower.includes('đề nghị mua') ||
+    lower.includes('procurement')
+  ) {
+    return '/procurement';
   }
 
   if (

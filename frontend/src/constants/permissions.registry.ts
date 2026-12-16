@@ -459,6 +459,32 @@ export const PERMISSIONS_REGISTRY: ModulePermissions[] = [
     ],
   },
   {
+    id: 'procurement',
+    name: 'Mua sắm & Bàn giao Thiết bị',
+    permissions: [
+      {
+        code: 'procurement:view',
+        name: 'Xem hồ sơ mua sắm & bàn giao',
+        description: 'Xem danh sách PR đã duyệt từ DK Request, tiến độ đặt hàng, giao nhận và thanh toán',
+      },
+      {
+        code: 'procurement:manage',
+        name: 'Đồng bộ PR & cập nhật đặt hàng (PO)',
+        description: 'Đồng bộ Đề nghị mua từ DK Request, cập nhật nhà cung cấp, số PO và ngày giao hàng',
+      },
+      {
+        code: 'procurement:handover',
+        name: 'Nghiệm thu & Bàn giao (sinh Thiết bị / Nhập kho)',
+        description: 'Xác nhận nghiệm thu bàn giao, tự động tạo mã Equipment mới hoặc phiếu nhập kho phụ tùng',
+      },
+      {
+        code: 'procurement:finance',
+        name: 'Tạo phiếu Tạm ứng / Thanh toán sang DK Request',
+        description: 'Đẩy đề nghị Tạm ứng hoặc Thanh toán kèm biên bản nghiệm thu sang hệ thống DK Request',
+      },
+    ],
+  },
+  {
     id: 'reports',
     name: 'Báo cáo & Phân tích',
     permissions: [

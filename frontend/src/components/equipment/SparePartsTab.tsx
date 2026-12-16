@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Package, CheckCircle, AlertTriangle, Cpu, Plus } from 'lucide-react';
+import { Package, CheckCircle, AlertTriangle, Cpu, Plus, ShoppingCart } from 'lucide-react';
+import { buildDkRequestNewPrUrl } from '../procurement/procurement.constants';
 import { KpiCard, SearchInput } from '../common';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,9 +16,14 @@ import {
 interface SparePartsTabProps {
   sparePartsList: any[];
   setShowPartModal?: (show: boolean) => void;
+  equipmentCode?: string;
 }
 
-export const SparePartsTab: React.FC<SparePartsTabProps> = ({ sparePartsList, setShowPartModal }) => {
+export const SparePartsTab: React.FC<SparePartsTabProps> = ({
+  sparePartsList,
+  setShowPartModal,
+  equipmentCode,
+}) => {
   const [searchTerm, setSearchTerm] = useState('');
 
   const normalizedList = useMemo(() => {
@@ -94,6 +100,19 @@ export const SparePartsTab: React.FC<SparePartsTabProps> = ({ sparePartsList, se
               <Plus className="h-4 w-4" /> Gắn phụ tùng
             </Button>
           )}
+          <Button size="sm" variant="outline" asChild className="gap-1.5">
+            <a
+              href={buildDkRequestNewPrUrl('http://localhost:3002', {
+                purchaseCategory: 'SPARE_PART',
+                equipmentCode,
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="no-underline"
+            >
+              <ShoppingCart className="h-3.5 w-3.5" /> Đề nghị mua phụ tùng (DK Request)
+            </a>
+          </Button>
         </div>
       </div>
 

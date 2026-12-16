@@ -1297,6 +1297,35 @@ export const api = {
     request('/calibration-assets/import', { method: 'POST', body: JSON.stringify(data) }),
   scanCalibrationDue: () =>
     request('/calibration-assets/scan-due', { method: 'POST' }),
+
+  // Procurement & Handover (Mua sắm & Bàn giao Thiết bị — Tích hợp DK Request)
+  getProcurementConfig: () => request('/procurement/config'),
+  getProcurementSummary: () => request('/procurement/summary'),
+  getProcurementCases: (params?: {
+    search?: string;
+    status?: string;
+    purchaseCategory?: string;
+    department?: string;
+    page?: number;
+    limit?: number;
+  }) => request(`/procurement/cases${toQueryString(params)}`),
+  getProcurementCase: (id: string) => request(`/procurement/cases/${id}`),
+  updateProcurementCase: (id: string, data: any) =>
+    request(`/procurement/cases/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  syncProcurementFromRequest: () =>
+    request('/procurement/sync-from-request', { method: 'POST' }),
+  handoverProcurementCase: (id: string, data: any) =>
+    request(`/procurement/cases/${id}/handover`, { method: 'POST', body: JSON.stringify(data) }),
+  requestProcurementAdvance: (id: string, data?: { amount?: number; vendorName?: string; summary?: string }) =>
+    request(`/procurement/cases/${id}/request-advance`, {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    }),
+  requestProcurementPayment: (id: string, data?: { amount?: number; vendorName?: string; summary?: string }) =>
+    request(`/procurement/cases/${id}/request-payment`, {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    }),
   fetchAttachmentBlob: async (attachmentId: string, mode: 'view' | 'download' = 'view'): Promise<Blob> => {
     const res = await fetchWithAuth(`${API_BASE}/attachments/${attachmentId}/${mode}`);
     if (!res.ok) {

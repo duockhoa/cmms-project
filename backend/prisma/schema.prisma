@@ -92,6 +92,7 @@ model User {
   workOrderWorkSessions WorkOrderWorkSession[]   @relation("UserWorkOrderSessions")
   createdReceipts       InventoryReceipt[]       @relation("ReceiptCreatedBy")
   calibrationRecords    CalibrationRecord[]      @relation("CalibrationRecordedBy")
+  createdHandovers      EquipmentHandoverRecord[] @relation("HandoverCreatedBy")
 
   // Custom Role Association
   roleId                     String?
@@ -251,6 +252,7 @@ model Equipment {
   fabricationOrders     FabricationOrder[]
   spareParts            EquipmentSparePart[]
   calibrationAssets     CalibrationAsset[]
+  procurementCases      EquipmentProcurementCase[]
 
   @@index([status])
   @@index([category])
@@ -1523,4 +1525,123 @@ model CalibrationRecord {
 
   @@index([assetId, calibrationDate])
   @@index([batchCode])
+}
+
+// ─── EQUIPMENT PROCUREMENT & HANDOVER (MUA SẮM & BÀN GIAO THIẾT BỊ — TÍCH HỢP DK REQUEST) ───
+
+enum ProcurementCategory {
+  NEW_EQUIPMENT
+  SPARE_PART
+  TOOL_CONSUMABLE
+}
+
+enum ProcurementCaseStatus {
+  RECEIVED
+  ORDERING
+  DELIVERED
+  HANDED_OVER
+  PAYMENT_REQUESTED
+  PAID
+}
+
+enum ProcurementPaymentStatus {
+  NONE
+  ADVANCE_REQUESTED
+  ADVANCE_APPROVED
+  PAYMENT_REQUESTED
+  PAID
+}
+
+model EquipmentProcurementCase {
+  id                       String                   @id @default(uuid())
+  code                     String                   @unique // PROC-2026-0001
+  sourceRequestId          Int                      @unique // ID phiếu PR bên DK Request
+  prCode                   String // PR-2026-0042
+  purchaseCategory         ProcurementCategory      @default(NEW_EQUIPMENT)
+  title                    String
+  departmentName           String?
+  requesterCode            String?
+  requesterName            String?
+  approvedAt               DateTime?
+  linkedEquipmentId        String?
+  linkedEquipment          Equipment?               @relation(fields: [linkedEquipmentId], references: [id], onDelete: SetNull)
+  linkedEquipmentCode      String?
+  linkedMaintenanceOrderId String?
+  status                   ProcurementCaseStatus    @default(RECEIVED)
+  vendorName               String?
+  poNumber                 String?
+  estimatedTotal           Float                    @default(0)
+  actualTotal              Float?
+  expectedDeliveryDate     DateTime?
+  actualDeliveryDate       DateTime?
+  advanceRequestId         Int?
+  advanceRequestCode       String?
+  advanceAmount            Float?
+  advanceApprovedAt        DateTime?
+  paymentRequestId         Int?
+  paymentRequestCode       String?
+  paymentAmount            Float?
+  paymentApprovedAt        DateTime?
+  paymentStatus            ProcurementPaymentStatus @default(NONE)
+  notes                    String?                  @db.Text
+  version                  Int                      @default(1)
+  isDeleted                Boolean                  @default(false)
+  createdAt                DateTime                 @default(now())
+  updatedAt                DateTime                 @updatedAt
+
+  items     EquipmentProcurementItem[]
+  handovers EquipmentHandoverRecord[]
+
+  @@index([status])
+  @@index([purchaseCategory])
+  @@index([prCode])
+  @@index([departmentName])
+  @@index([isDeleted])
+}
+
+model EquipmentProcurementItem {
+  id                   String                   @id @default(uuid())
+  caseId               String
+  procurementCase      EquipmentProcurementCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  lineNo               Int                      @default(1)
+  itemName             String
+  specification        String?                  @db.Text
+  unit                 String?
+  quantity             Int                      @default(1)
+  estimatedUnitPrice   Float                    @default(0)
+  actualUnitPrice      Float?
+  suggestedVendor      String?
+  serialNumber         String?
+  createdEquipmentId   String?
+  createdEquipmentCode String?
+  inventoryItemId      String?
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+
+  @@index([caseId])
+}
+
+model EquipmentHandoverRecord {
+  id                        String                   @id @default(uuid())
+  caseId                    String
+  procurementCase           EquipmentProcurementCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  handoverCode              String                   @unique // BBBG-2026-0001
+  handoverDate              DateTime                 @default(now())
+  locationId                String?
+  locationName              String?
+  receivedByName            String?
+  technicalLeadName         String?
+  warrantyMonths            Int?
+  inventoryReceiptId        String?
+  inventoryReceiptCode      String?
+  createdEquipmentCodesJson String?                  @db.Text
+  notes                     String?                  @db.Text
+  attachmentUrlsJson        String?                  @db.Text
+  createdById               String?
+  createdBy                 User?                    @relation("HandoverCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt                 DateTime                 @default(now())
+  updatedAt                 DateTime                 @updatedAt
+
+  @@index([caseId])
+  @@index([handoverDate])
 }

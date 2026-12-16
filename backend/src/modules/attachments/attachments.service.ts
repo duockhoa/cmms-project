@@ -18,6 +18,7 @@ const RETENTION_POLICIES: Record<string, 'HARD_DELETE' | 'SOFT_DELETE'> = {
   FabricationOrder: 'HARD_DELETE',
   CalibrationAsset: 'SOFT_DELETE',
   CalibrationRecord: 'SOFT_DELETE',
+  EquipmentProcurementCase: 'SOFT_DELETE',
 };
 
 @Injectable()
@@ -52,6 +53,7 @@ export class AttachmentsService {
     FabricationOrder: { read: ['fabrication:view'], write: ['fabrication:create', 'fabrication:edit'] },
     CalibrationAsset: { read: ['calibration:view'], write: ['calibration:create', 'calibration:edit', 'calibration:record'] },
     CalibrationRecord: { read: ['calibration:view'], write: ['calibration:record', 'calibration:edit'] },
+    EquipmentProcurementCase: { read: ['procurement:view'], write: ['procurement:manage', 'procurement:handover'] },
   };
 
   private assertPermission(entityType: string, actor: UserWithPermissions | null | undefined, mode: 'read' | 'write') {
@@ -168,6 +170,15 @@ export class AttachmentsService {
         select: { id: true },
       });
       if (!record) throw new NotFoundException('Không tìm thấy bản ghi kiểm định/hiệu chuẩn.');
+      return;
+    }
+
+    if (entityType === 'EquipmentProcurementCase') {
+      const procCase = await this.prisma.equipmentProcurementCase.findFirst({
+        where: { id: entityId, isDeleted: false },
+        select: { id: true },
+      });
+      if (!procCase) throw new NotFoundException('Không tìm thấy hồ sơ mua sắm thiết bị.');
       return;
     }
   }
