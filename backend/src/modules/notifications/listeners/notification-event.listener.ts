@@ -156,6 +156,9 @@ export class NotificationEventListener {
     });
 
     if (!resolved.shouldSend) {
+      this.logger.warn(
+        `[MAIL SKIPPED] Event=${eventKey} | Reason=${resolved.reason || 'UNKNOWN'} | DynamicCandidates=${dynamicPrimaryUsers.length}`,
+      );
       return false;
     }
 

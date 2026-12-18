@@ -204,4 +204,29 @@ describe('MailConfigService & MailService', () => {
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(html).not.toContain('Nếu nút bấm trên không mở được');
   });
+
+  it('falls back to env SMTP_USER when stored DB config has an empty send.user', async () => {
+    const prisma = createInMemoryPrisma();
+    prisma.settings.set(
+      MAIL_CONFIG_SETTING_KEY,
+      JSON.stringify({
+        send: { enabled: true, simulationMode: false, user: '' },
+      }),
+    );
+
+    const envConfig = {
+      get: (key: string) =>
+        ({
+          SMTP_HOST: 'smtp.gmail.com',
+          SMTP_PORT: '587',
+          SMTP_USER: 'cmms.dkpharma@gmail.com',
+          SMTP_PASS: 'app-pass-1234',
+        }[key]),
+    } as any;
+
+    const mailConfig = new MailConfigService(prisma as any, envConfig);
+    const effective = await mailConfig.getEffectiveConfig();
+    expect(effective.config.send.user).toBe('cmms.dkpharma@gmail.com');
+    expect(effective.hasPassword).toBe(true);
+  });
 });

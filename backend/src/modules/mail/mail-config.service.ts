@@ -190,7 +190,7 @@ export class MailConfigService {
       host: typeof rawSend.host === 'string' && rawSend.host.trim() ? rawSend.host.trim() : defaults.send.host,
       port,
       secure,
-      user: typeof rawSend.user === 'string' ? rawSend.user.trim() : defaults.send.user,
+      user: typeof rawSend.user === 'string' && rawSend.user.trim() ? rawSend.user.trim() : defaults.send.user,
       fromName:
         typeof rawSend.fromName === 'string' && rawSend.fromName.trim()
           ? rawSend.fromName.trim()
