@@ -1,0 +1,879 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  RefreshCw,
+  Settings,
+  Send,
+  Clock,
+  Power,
+  PowerOff,
+  AlertTriangle,
+  CheckCircle2,
+  Mail,
+  Loader2,
+  Calendar,
+  ExternalLink,
+  History,
+  Plus,
+  X,
+} from 'lucide-react';
+import { api } from '@/services/api';
+import { useToast } from '@/components/common/Toast';
+import { usePermissions } from '@/hooks/usePermissions';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+
+interface ScheduleConfig {
+  enabled: boolean;
+  sheetUrl: string;
+  recipientEmails: string[];
+  onOffsets: number[];
+  offOffsets: number[];
+  syncIntervalMinutes: number;
+  lastSyncedAt?: string | null;
+  lastSyncSummary?: {
+    sheetTitle?: string;
+    sheetMonth?: number | null;
+    sheetYear?: number | null;
+    entriesCount?: number;
+    monthMismatch?: boolean;
+    error?: string | null;
+  } | null;
+}
+
+interface ScheduleSlot {
+  actionType: 'ON' | 'OFF';
+  scheduledTime: string;
+  items: Array<{
+    id: string;
+    equipmentName: string;
+    groupName: string | null;
+    turnOnTime: string | null;
+    turnOffTime: string | null;
+  }>;
+  reminders: Array<{
+    offsetMinutes: number;
+    triggerTime: string;
+    dedupeKey: string;
+    status: 'SENT' | 'SIMULATED' | 'FAILED' | 'PENDING' | 'MISSED';
+    sentAt: string | null;
+  }>;
+}
+
+interface ReminderLog {
+  id: string;
+  scheduleDate: string;
+  actionType: 'ON' | 'OFF';
+  scheduledTime: string;
+  offsetMinutes: number;
+  equipmentCount: number;
+  equipmentNames: string[];
+  recipients: string[];
+  status: string;
+  errorMessage?: string | null;
+  sentAt: string;
+}
+
+function getLocalDateStr(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatOffsetLabel(actionType: 'ON' | 'OFF', offset: number): string {
+  const abs = Math.abs(offset);
+  if (actionType === 'ON') {
+    return offset < 0 ? `Trước ${abs}p` : `Sau ${abs}p`;
+  }
+  return offset < 0 ? `Trước tắt ${abs}p` : `Quá tắt +${abs}p`;
+}
+
+function renderReminderBadge(status: string, triggerTime: string, label: string) {
+  const map: Record<string, string> = {
+    SENT: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    SIMULATED: 'bg-sky-50 text-sky-700 border-sky-200',
+    FAILED: 'bg-red-50 text-red-700 border-red-200',
+    PENDING: 'bg-amber-50 text-amber-800 border-amber-200',
+    MISSED: 'bg-slate-100 text-slate-500 border-slate-200',
+  };
+  const statusText: Record<string, string> = {
+    SENT: 'Đã gửi',
+    SIMULATED: 'Giả lập',
+    FAILED: 'Lỗi',
+    PENDING: 'Chờ gửi',
+    MISSED: 'Đã qua',
+  };
+  return (
+    <Badge
+      key={`${triggerTime}-${label}`}
+      variant="outline"
+      className={`text-[11px] font-normal gap-1 ${map[status] || map.PENDING}`}
+    >
+      <Clock className="h-3 w-3" />
+      <span className="font-mono font-semibold">{triggerTime}</span>
+      <span>({label})</span>
+      <span>• {statusText[status] || status}</span>
+    </Badge>
+  );
+}
+
+export const UtilityOperationScheduleTab: React.FC = () => {
+  const toast = useToast();
+  const { can } = usePermissions();
+  const canManage = can('utilities:manage_points') || can('settings:system');
+
+  const [selectedDate, setSelectedDate] = useState(() => getLocalDateStr(0));
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [slots, setSlots] = useState<ScheduleSlot[]>([]);
+  const [entries, setEntries] = useState<any[]>([]);
+  const [config, setConfig] = useState<ScheduleConfig | null>(null);
+  const [logs, setLogs] = useState<ReminderLog[]>([]);
+  const [vietnamNow, setVietnamNow] = useState('');
+
+  // Settings Modal state
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [formEnabled, setFormEnabled] = useState(true);
+  const [formSheetUrl, setFormSheetUrl] = useState('');
+  const [formRecipients, setFormRecipients] = useState<string[]>([]);
+  const [newEmailInput, setNewEmailInput] = useState('');
+  const [formOnOffsets, setFormOnOffsets] = useState('-10, -5');
+  const [formOffOffsets, setFormOffOffsets] = useState('-5, 5');
+  const [formSyncInterval, setFormSyncInterval] = useState('10');
+  const [staffSuggestions, setStaffSuggestions] = useState<
+    Array<{ id: string; name: string; email: string; department?: string }>
+  >([]);
+
+  // Test send state
+  const [testModalOpen, setTestModalOpen] = useState(false);
+  const [testAction, setTestAction] = useState<'ON' | 'OFF'>('ON');
+  const [testTime, setTestTime] = useState('');
+  const [testOffset, setTestOffset] = useState('-10');
+  const [testOverrideEmail, setTestOverrideEmail] = useState('');
+  const [sendingTest, setSendingTest] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [schedRes, logsRes] = await Promise.all([
+        api.getUtilityOperationSchedule(selectedDate),
+        api.getUtilityOperationScheduleLogs({ date: selectedDate, limit: 30 }),
+      ]);
+      setSlots(Array.isArray(schedRes?.slots) ? schedRes.slots : []);
+      setEntries(Array.isArray(schedRes?.entries) ? schedRes.entries : []);
+      setConfig(schedRes?.config || null);
+      setVietnamNow(schedRes?.vietnamNow || '');
+      setLogs(Array.isArray(logsRes) ? logsRes : []);
+    } catch (err: any) {
+      toast.error('Lỗi tải lịch bật/tắt', err?.message || 'Không thể tải dữ liệu');
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedDate, toast]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  // Load users for quick email picker in settings modal
+  useEffect(() => {
+    if (!settingsOpen || staffSuggestions.length > 0) return;
+    api.catalog
+      .getUsers()
+      .then((res: any) => {
+        const list = Array.isArray(res) ? res : [];
+        const withEmail = list
+          .filter((u: any) => u.email && !String(u.email).endsWith('@local.hrm'))
+          .sort((a: any, b: any) => {
+            const aCd = String(a.department || '').toLowerCase().includes('cơ điện') ? 0 : 1;
+            const bCd = String(b.department || '').toLowerCase().includes('cơ điện') ? 0 : 1;
+            return aCd - bCd || String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+          });
+        setStaffSuggestions(withEmail);
+      })
+      .catch(() => {});
+  }, [settingsOpen, staffSuggestions.length]);
+
+  const openSettings = () => {
+    if (config) {
+      setFormEnabled(config.enabled);
+      setFormSheetUrl(config.sheetUrl || '');
+      setFormRecipients(config.recipientEmails || []);
+      setFormOnOffsets((config.onOffsets || [-10, -5]).join(', '));
+      setFormOffOffsets((config.offOffsets || [-5, 5]).join(', '));
+      setFormSyncInterval(String(config.syncIntervalMinutes || 10));
+    }
+    setNewEmailInput('');
+    setSettingsOpen(true);
+  };
+
+  const handleAddEmail = (raw?: string) => {
+    const val = (raw ?? newEmailInput).trim();
+    if (!val) return;
+    const parts = val
+      .split(/[\n,;]+/)
+      .map((s) => s.trim())
+      .filter((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
+    if (parts.length === 0) {
+      toast.warning('Email không hợp lệ', 'Vui lòng nhập đúng định dạng email.');
+      return;
+    }
+    setFormRecipients((prev) => {
+      const existing = new Set(prev.map((e) => e.toLowerCase()));
+      const merged = [...prev];
+      for (const p of parts) {
+        if (!existing.has(p.toLowerCase())) {
+          existing.add(p.toLowerCase());
+          merged.push(p);
+        }
+      }
+      return merged;
+    });
+    if (!raw) setNewEmailInput('');
+  };
+
+  const handleSaveConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parseOffsets = (txt: string, fallback: number[]) => {
+      const nums = txt
+        .split(/[\s,;]+/)
+        .map((s) => parseInt(s.trim(), 10))
+        .filter((n) => Number.isFinite(n));
+      return nums.length > 0 ? nums : fallback;
+    };
+
+    setSavingConfig(true);
+    try {
+      await api.updateUtilityOperationScheduleConfig({
+        enabled: formEnabled,
+        sheetUrl: formSheetUrl.trim(),
+        recipientEmails: formRecipients,
+        onOffsets: parseOffsets(formOnOffsets, [-10, -5]),
+        offOffsets: parseOffsets(formOffOffsets, [-5, 5]),
+        syncIntervalMinutes: Math.max(2, Number(formSyncInterval) || 10),
+      });
+      toast.success('Đã lưu cài đặt', 'Cấu hình lịch bật/tắt & danh sách email đã được cập nhật.');
+      setSettingsOpen(false);
+      await loadData();
+    } catch (err: any) {
+      toast.error('Lưu thất bại', err?.message || 'Không thể lưu cấu hình');
+    } finally {
+      setSavingConfig(false);
+    }
+  };
+
+  const handleSyncNow = async () => {
+    setSyncing(true);
+    try {
+      const res = await api.syncUtilityOperationSchedule();
+      toast.success(
+        'Đồng bộ Google Sheet thành công',
+        `${res?.sheetTitle || ''} • Đã nạp ${res?.entriesCount ?? 0} dòng lịch bật/tắt.`,
+      );
+      await loadData();
+    } catch (err: any) {
+      toast.error('Đồng bộ thất bại', err?.message || 'Không đọc được Google Sheet');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const openTestModal = (slot?: ScheduleSlot) => {
+    if (slot) {
+      setTestAction(slot.actionType);
+      setTestTime(slot.scheduledTime);
+      setTestOffset(slot.actionType === 'ON' ? '-10' : '-5');
+    } else {
+      setTestAction('ON');
+      setTestTime(slots.find((s) => s.actionType === 'ON')?.scheduledTime || '08:00');
+      setTestOffset('-10');
+    }
+    setTestOverrideEmail('');
+    setTestModalOpen(true);
+  };
+
+  const handleTestSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSendingTest(true);
+    try {
+      const res = await api.testSendUtilityOperationSchedule({
+        date: selectedDate,
+        actionType: testAction,
+        scheduledTime: testTime || undefined,
+        offsetMinutes: Number(testOffset),
+        overrideEmail: testOverrideEmail.trim() || undefined,
+      });
+      if (res?.success) {
+        toast.success('Gửi email thử thành công', res?.message || 'Đã gửi email kiểm thử.');
+      } else if (res?.simulated) {
+        toast.info('Chế độ Giả lập (Simulation)', res?.message || 'Email chỉ ghi log vì chưa cấu hình SMTP.');
+      } else {
+        toast.warning('Chưa gửi được', res?.message || 'Kiểm tra lại cấu hình SMTP.');
+      }
+      setTestModalOpen(false);
+    } catch (err: any) {
+      toast.error('Gửi thử thất bại', err?.message || 'Không thể gửi email thử');
+    } finally {
+      setSendingTest(false);
+    }
+  };
+
+  const todayStr = getLocalDateStr(0);
+  const tomorrowStr = getLocalDateStr(1);
+
+  return (
+    <div className="space-y-4">
+      {/* Status & Controls Bar */}
+      <Card className="p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-bold text-foreground m-0 flex items-center gap-1.5">
+                <Clock className="h-4 w-4 text-primary" />
+                Lịch Bật / Tắt Hệ thống Phụ trợ (Google Sheet)
+              </h3>
+              <Badge
+                variant="outline"
+                className={
+                  config?.enabled
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-slate-100 text-slate-600 border-slate-200'
+                }
+              >
+                {config?.enabled ? 'Đang bật tự động nhắc' : 'Đang tạm dừng'}
+              </Badge>
+              <Badge variant="secondary" className="text-[11px] gap-1">
+                <Mail className="h-3 w-3" />
+                {config?.recipientEmails?.length || 0} email nhận riêng
+              </Badge>
+            </div>
+            <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>
+                Nhắc BẬT: <strong>{(config?.onOffsets || [-10, -5]).map((m) => `${m}p`).join(', ')}</strong>
+              </span>
+              <span>
+                Nhắc TẮT: <strong>{(config?.offOffsets || [-5, 5]).map((m) => (m > 0 ? `+${m}p` : `${m}p`)).join(', ')}</strong>
+              </span>
+              {config?.lastSyncedAt && (
+                <span>
+                  Đồng bộ gần nhất: <strong>{new Date(config.lastSyncedAt).toLocaleString('vi-VN')}</strong>
+                </span>
+              )}
+              {vietnamNow && <span>Giờ VN: {vietnamNow}</span>}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {config?.sheetUrl && (
+              <Button variant="outline" size="sm" asChild className="gap-1.5">
+                <a
+                  href={config.sheetUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="no-underline"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> Mở Google Sheet
+                </a>
+              </Button>
+            )}
+            {canManage && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSyncNow}
+                  disabled={syncing}
+                  className="gap-1.5"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                  {syncing ? 'Đang đồng bộ...' : 'Đồng bộ Sheet ngay'}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openTestModal()}
+                  className="gap-1.5"
+                >
+                  <Send className="h-3.5 w-3.5" /> Gửi thử
+                </Button>
+                <Button size="sm" onClick={openSettings} className="gap-1.5">
+                  <Settings className="h-3.5 w-3.5" /> Cài đặt & Email nhận
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Warnings */}
+        {config && config.recipientEmails.length === 0 && (
+          <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>
+              Chưa cấu hình <strong>danh sách email nhận riêng</strong>. Vui lòng bấm{' '}
+              <strong>"Cài đặt & Email nhận"</strong> để thêm email nhân viên Cơ Điện vận hành đi ca.
+            </span>
+          </div>
+        )}
+
+        {config?.lastSyncSummary?.monthMismatch && (
+          <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>
+              Google Sheet hiện tại là lịch <strong>Tháng {config.lastSyncSummary.sheetMonth}/{config.lastSyncSummary.sheetYear}</strong> (khác tháng hiện tại). Hãy cập nhật link/gid của tháng mới trong Cài đặt.
+            </span>
+          </div>
+        )}
+
+        {/* Date Picker */}
+        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border">
+          <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+            <Calendar className="h-3.5 w-3.5" /> Xem lịch ngày:
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant={selectedDate === todayStr ? 'default' : 'outline'}
+            className="h-8 text-xs"
+            onClick={() => setSelectedDate(todayStr)}
+          >
+            Hôm nay ({todayStr.split('-').reverse().join('/')})
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={selectedDate === tomorrowStr ? 'default' : 'outline'}
+            className="h-8 text-xs"
+            onClick={() => setSelectedDate(tomorrowStr)}
+          >
+            Ngày mai ({tomorrowStr.split('-').reverse().join('/')})
+          </Button>
+          <Input
+            id="util-sched-date"
+            name="scheduleDate"
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="h-8 w-40 text-xs"
+          />
+          <span className="text-xs text-muted-foreground ml-auto">
+            {entries.length} thiết bị có lịch • {slots.length} mốc giờ bật/tắt
+          </span>
+        </div>
+      </Card>
+
+      {/* Timeline Slots Grouped by Action & Time */}
+      {loading ? (
+        <Card className="p-8 text-center text-sm text-muted-foreground">
+          <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2 text-primary" />
+          Đang tải lịch bật/tắt...
+        </Card>
+      ) : slots.length === 0 ? (
+        <Card className="p-8 text-center space-y-2">
+          <div className="text-sm font-medium text-foreground">
+            Chưa có lịch bật/tắt nào cho ngày {selectedDate.split('-').reverse().join('/')}.
+          </div>
+          <p className="text-xs text-muted-foreground m-0">
+            Nếu phân xưởng vừa đăng ký lịch trên Google Sheet, hãy bấm <strong>"Đồng bộ Sheet ngay"</strong>.
+          </p>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {slots.map((slot) => {
+            const isOn = slot.actionType === 'ON';
+            return (
+              <Card
+                key={`${slot.actionType}-${slot.scheduledTime}`}
+                className="p-4 space-y-3 border-border"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded-lg p-2 ${
+                        isOn ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {isOn ? <Power className="h-4 w-4" /> : <PowerOff className="h-4 w-4" />}
+                    </span>
+                    <div>
+                      <div className="text-sm font-bold text-foreground">
+                        {isOn ? 'BẬT hệ thống' : 'TẮT hệ thống'} lúc{' '}
+                        <span className="font-mono text-primary">{slot.scheduledTime}</span>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {slot.items.length} hệ thống đến giờ trong khung này
+                      </div>
+                    </div>
+                  </div>
+                  {canManage && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs gap-1"
+                      onClick={() => openTestModal(slot)}
+                    >
+                      <Send className="h-3 w-3" /> Test mail
+                    </Button>
+                  )}
+                </div>
+
+                {/* Equipment list */}
+                <div className="rounded-lg border border-border divide-y divide-border text-xs">
+                  {slot.items.map((it) => (
+                    <div key={it.id} className="px-3 py-2 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-medium text-foreground truncate" title={it.equipmentName}>
+                          {it.equipmentName}
+                        </div>
+                        {it.groupName && (
+                          <div className="text-[11px] text-muted-foreground">{it.groupName}</div>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono text-muted-foreground shrink-0">
+                        {it.turnOnTime || '—'} → {it.turnOffTime || '—'}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Reminder milestones */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {slot.reminders.map((r) =>
+                    renderReminderBadge(
+                      r.status,
+                      r.triggerTime,
+                      formatOffsetLabel(slot.actionType, r.offsetMinutes),
+                    ),
+                  )}
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Sent Reminder Logs */}
+      {logs.length > 0 && (
+        <Card className="p-4 space-y-2.5">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground m-0 flex items-center gap-1.5">
+            <History className="h-3.5 w-3.5" /> Lịch sử email nhắc đã gửi ngày{' '}
+            {selectedDate.split('-').reverse().join('/')} ({logs.length})
+          </h4>
+          <div className="rounded-lg border border-border overflow-x-auto">
+            <table className="w-full text-xs border-collapse">
+              <thead className="bg-muted/50 text-left text-[11px] text-muted-foreground">
+                <tr className="border-b border-border">
+                  <th className="px-3 py-2">Thời điểm gửi</th>
+                  <th className="px-3 py-2">Mốc lịch</th>
+                  <th className="px-3 py-2">Hệ thống</th>
+                  <th className="px-3 py-2">Người nhận</th>
+                  <th className="px-3 py-2">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {logs.map((log) => (
+                  <tr key={log.id}>
+                    <td className="px-3 py-2 whitespace-nowrap font-mono">
+                      {new Date(log.sentAt).toLocaleTimeString('vi-VN')}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <Badge variant="outline" className="text-[11px]">
+                        {log.actionType === 'ON' ? 'BẬT' : 'TẮT'} {log.scheduledTime} (
+                        {formatOffsetLabel(log.actionType, log.offsetMinutes)})
+                      </Badge>
+                    </td>
+                    <td className="px-3 py-2 max-w-[260px] truncate" title={log.equipmentNames.join(', ')}>
+                      {log.equipmentNames.join(', ')}
+                    </td>
+                    <td className="px-3 py-2 max-w-[200px] truncate" title={log.recipients.join(', ')}>
+                      {log.recipients.join(', ')}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <Badge
+                        variant="outline"
+                        className={
+                          log.status === 'SENT'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : log.status === 'SIMULATED'
+                              ? 'bg-sky-50 text-sky-700 border-sky-200'
+                              : 'bg-red-50 text-red-700 border-red-200'
+                        }
+                      >
+                        {log.status}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {/* Settings Dialog */}
+      <Dialog open={settingsOpen} onOpenChange={(o) => !o && setSettingsOpen(false)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden">
+          <DialogHeader className="px-6 py-4 border-b border-border shrink-0">
+            <DialogTitle>Cài đặt Đồng bộ Lịch Bật/Tắt & Danh sách Email nhận riêng</DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveConfig} className="flex flex-col flex-1 min-h-0">
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
+              <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3.5 py-2.5">
+                <div>
+                  <div className="font-semibold text-foreground">Bật tự động đồng bộ & gửi email nhắc</div>
+                  <div className="text-muted-foreground">
+                    Hệ thống tự quét từng phút theo giờ Việt Nam và gửi đúng mốc cho từng hệ thống.
+                  </div>
+                </div>
+                <input
+                  id="cfg-enabled"
+                  type="checkbox"
+                  checked={formEnabled}
+                  onChange={(e) => setFormEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-primary cursor-pointer"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="cfg-sheet-url">Link Google Sheet lịch bật/tắt (công khai xem)</Label>
+                <Input
+                  id="cfg-sheet-url"
+                  value={formSheetUrl}
+                  onChange={(e) => setFormSheetUrl(e.target.value)}
+                  placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=..."
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="cfg-on-offsets">Mốc nhắc BẬT (phút)</Label>
+                  <Input
+                    id="cfg-on-offsets"
+                    value={formOnOffsets}
+                    onChange={(e) => setFormOnOffsets(e.target.value)}
+                    placeholder="-10, -5"
+                  />
+                  <p className="text-[11px] text-muted-foreground m-0">
+                    Số âm = trước giờ bật (VD: <code>-10, -5</code>)
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="cfg-off-offsets">Mốc nhắc TẮT (phút)</Label>
+                  <Input
+                    id="cfg-off-offsets"
+                    value={formOffOffsets}
+                    onChange={(e) => setFormOffOffsets(e.target.value)}
+                    placeholder="-5, 5"
+                  />
+                  <p className="text-[11px] text-muted-foreground m-0">
+                    <code>-5</code> = trước 5p, <code>5</code> = quá giờ 5p
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="cfg-sync-min">Chu kỳ đồng bộ Sheet (phút)</Label>
+                  <Input
+                    id="cfg-sync-min"
+                    type="number"
+                    min={2}
+                    max={120}
+                    value={formSyncInterval}
+                    onChange={(e) => setFormSyncInterval(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Dedicated recipient emails */}
+              <div className="space-y-2">
+                <Label>Danh sách Email nhận riêng (chỉ gửi cho các email này)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="cfg-new-email"
+                    value={newEmailInput}
+                    onChange={(e) => setNewEmailInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddEmail();
+                      }
+                    }}
+                    placeholder="Nhập email nhân viên vận hành (có thể dán nhiều email cách nhau bằng dấu phẩy)..."
+                  />
+                  <Button type="button" variant="outline" size="sm" onClick={() => handleAddEmail()} className="gap-1 shrink-0">
+                    <Plus className="h-3.5 w-3.5" /> Thêm
+                  </Button>
+                </div>
+
+                {/* Quick pick from CMMS staff */}
+                {staffSuggestions.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="text-[11px] text-muted-foreground">
+                      Chọn nhanh từ nhân sự CMMS (ưu tiên Cơ Điện):
+                    </div>
+                    <select
+                      aria-label="Chọn nhanh nhân sự"
+                      defaultValue=""
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          handleAddEmail(e.target.value);
+                          e.target.value = '';
+                        }
+                      }}
+                      className="flex h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs"
+                    >
+                      <option value="">-- Chọn nhân sự để thêm email --</option>
+                      {staffSuggestions.map((u) => (
+                        <option key={u.id} value={u.email}>
+                          {u.name} ({u.department || 'Khác'}) — {u.email}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {formRecipients.length === 0 ? (
+                  <div className="rounded-md border border-dashed border-border p-3 text-center text-muted-foreground">
+                    Chưa có email nào trong danh sách nhận riêng.
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {formRecipients.map((email) => (
+                      <Badge
+                        key={email}
+                        variant="secondary"
+                        className="gap-1.5 py-1 px-2.5 font-normal text-xs"
+                      >
+                        <span>{email}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormRecipients((prev) => prev.filter((e) => e !== email))
+                          }
+                          className="text-muted-foreground hover:text-destructive bg-transparent border-0 p-0 cursor-pointer"
+                          aria-label={`Xóa ${email}`}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <DialogFooter className="px-6 py-3.5 border-t border-border shrink-0 sm:justify-end bg-card">
+              <Button type="button" variant="outline" onClick={() => setSettingsOpen(false)} disabled={savingConfig}>
+                Hủy
+              </Button>
+              <Button type="submit" disabled={savingConfig} className="gap-1.5">
+                {savingConfig ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4" />
+                )}
+                Lưu cấu hình
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Test Send Dialog */}
+      <Dialog open={testModalOpen} onOpenChange={(o) => !o && setTestModalOpen(false)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Gửi email kiểm thử nhắc lịch Bật/Tắt</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleTestSend} className="space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="test-action">Loại nhắc</Label>
+                <select
+                  id="test-action"
+                  value={testAction}
+                  onChange={(e) => {
+                    const next = e.target.value as 'ON' | 'OFF';
+                    setTestAction(next);
+                    setTestOffset(next === 'ON' ? '-10' : '-5');
+                  }}
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs"
+                >
+                  <option value="ON">Nhắc BẬT máy</option>
+                  <option value="OFF">Nhắc TẮT máy</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="test-offset">Mốc nhắc</Label>
+                <select
+                  id="test-offset"
+                  value={testOffset}
+                  onChange={(e) => setTestOffset(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs"
+                >
+                  {testAction === 'ON' ? (
+                    <>
+                      <option value="-10">Trước giờ bật 10 phút (-10)</option>
+                      <option value="-5">Trước giờ bật 5 phút (-5)</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="-5">Trước giờ tắt 5 phút (-5)</option>
+                      <option value="5">Sau giờ tắt 5 phút (+5 — nhắc lại)</option>
+                    </>
+                  )}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="test-time">Khung giờ (HH:mm)</Label>
+              <Input
+                id="test-time"
+                value={testTime}
+                onChange={(e) => setTestTime(e.target.value)}
+                placeholder="08:00"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="test-email">Email nhận thử (để trống = gửi tới danh sách đã cấu hình)</Label>
+              <Input
+                id="test-email"
+                type="email"
+                value={testOverrideEmail}
+                onChange={(e) => setTestOverrideEmail(e.target.value)}
+                placeholder="vd: yourname@gmail.com"
+              />
+            </div>
+
+            <DialogFooter className="pt-2 sm:justify-end">
+              <Button type="button" variant="outline" onClick={() => setTestModalOpen(false)} disabled={sendingTest}>
+                Hủy
+              </Button>
+              <Button type="submit" disabled={sendingTest} className="gap-1.5">
+                {sendingTest ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                Gửi thử ngay
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};

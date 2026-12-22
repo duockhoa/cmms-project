@@ -1645,3 +1645,43 @@ model EquipmentHandoverRecord {
   @@index([caseId])
   @@index([handoverDate])
 }
+
+// ─── UTILITY OPERATION SCHEDULE & REMINDERS (LỊCH BẬT/TẮT HỆ THỐNG PHỤ TRỢ TỪ GOOGLE SHEET) ───
+
+model UtilityOperationScheduleEntry {
+  id            String   @id @default(uuid())
+  scheduleDate  String   @db.VarChar(10) // YYYY-MM-DD
+  groupName     String?  @db.VarChar(191)
+  equipmentName String   @db.VarChar(255)
+  turnOnTime    String?  @db.VarChar(5) // HH:mm
+  turnOffTime   String?  @db.VarChar(5) // HH:mm
+  sheetTitle    String?  @db.VarChar(255)
+  sheetMonth    Int?
+  sheetYear     Int?
+  sourceGid     String?  @db.VarChar(64)
+  syncedAt      DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([scheduleDate])
+  @@index([scheduleDate, turnOnTime])
+  @@index([scheduleDate, turnOffTime])
+}
+
+model UtilityScheduleReminderLog {
+  id                 String   @id @default(uuid())
+  dedupeKey          String   @unique @db.VarChar(191) // YYYY-MM-DD|ON/OFF|HH:mm|offset
+  scheduleDate       String   @db.VarChar(10) // YYYY-MM-DD
+  actionType         String   @db.VarChar(16) // ON | OFF
+  scheduledTime      String   @db.VarChar(5) // HH:mm
+  offsetMinutes      Int // -10, -5, +5
+  equipmentCount     Int      @default(1)
+  equipmentNamesJson String   @db.Text
+  recipientsJson     String   @db.Text
+  status             String   @db.VarChar(24) // SENT | SIMULATED | FAILED
+  errorMessage       String?  @db.Text
+  sentAt             DateTime @default(now())
+
+  @@index([scheduleDate])
+  @@index([sentAt])
+}

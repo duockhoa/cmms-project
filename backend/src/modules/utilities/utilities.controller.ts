@@ -10,16 +10,24 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ApiStandardResponse } from '../../common/decorators/api-standard-response.decorator';
 import { UtilitiesService } from './utilities.service';
+import { UtilityScheduleReminderService } from './utility-schedule-reminder.service';
+import {
+  TestSendUtilityScheduleDto,
+  UpdateUtilityScheduleConfigDto,
+} from './dto/utility-schedule-reminder.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @ApiTags('Utilities (Hệ thống phụ trợ / Năng lượng)')
 @Controller('utilities')
 @UseGuards(JwtAuthGuard)
 export class UtilitiesController {
-  constructor(private readonly utilitiesService: UtilitiesService) {}
+  constructor(
+    private readonly utilitiesService: UtilitiesService,
+    private readonly scheduleReminderService: UtilityScheduleReminderService,
+  ) {}
 
   // ==========================================
   // 1. ĐIỂM ĐO & HỆ THỐNG
@@ -233,5 +241,77 @@ export class UtilitiesController {
       startYear: startYear ? parseInt(startYear, 10) : undefined,
       endYear: endYear ? parseInt(endYear, 10) : undefined,
     });
+  }
+
+  // ==========================================
+  // 7. LỊCH BẬT/TẮT THIẾT BỊ (GOOGLE SHEET) & NHẮC EMAIL TỰ ĐỘNG
+  // ==========================================
+  @ApiStandardResponse({
+    summary: 'Lấy cấu hình đồng bộ Google Sheet & danh sách email nhắc bật/tắt',
+    method: 'GET',
+    path: '/utilities/operation-schedule/config',
+  })
+  @Get('operation-schedule/config')
+  async getOperationScheduleConfig() {
+    return this.scheduleReminderService.getConfig();
+  }
+
+  @ApiStandardResponse({
+    summary: 'Cập nhật cấu hình Google Sheet, mốc phút nhắc và danh sách email nhận riêng',
+    method: 'PUT',
+    path: '/utilities/operation-schedule/config',
+  })
+  @Put('operation-schedule/config')
+  async updateOperationScheduleConfig(@Body() dto: UpdateUtilityScheduleConfigDto) {
+    return this.scheduleReminderService.updateConfig(dto);
+  }
+
+  @ApiStandardResponse({
+    summary: 'Đồng bộ ngay lịch bật/tắt thiết bị từ Google Sheet',
+    method: 'POST',
+    path: '/utilities/operation-schedule/sync',
+  })
+  @Post('operation-schedule/sync')
+  async syncOperationSchedule() {
+    return this.scheduleReminderService.syncFromGoogleSheet();
+  }
+
+  @ApiStandardResponse({
+    summary: 'Xem lịch bật/tắt hệ thống theo ngày và trạng thái các mốc nhắc',
+    method: 'GET',
+    path: '/utilities/operation-schedule',
+  })
+  @ApiQuery({ name: 'date', required: false, description: 'Ngày cần xem (YYYY-MM-DD, mặc định hôm nay)' })
+  @Get('operation-schedule')
+  async getOperationSchedule(@Query('date') date?: string) {
+    return this.scheduleReminderService.getScheduleByDate(date);
+  }
+
+  @ApiStandardResponse({
+    summary: 'Xem lịch sử các email nhắc bật/tắt đã gửi',
+    method: 'GET',
+    path: '/utilities/operation-schedule/logs',
+  })
+  @ApiQuery({ name: 'date', required: false, description: 'Lọc theo ngày (YYYY-MM-DD)' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @Get('operation-schedule/logs')
+  async getOperationScheduleLogs(
+    @Query('date') date?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.scheduleReminderService.getReminderLogs({
+      date,
+      limit: limit ? parseInt(limit, 10) : 50,
+    });
+  }
+
+  @ApiStandardResponse({
+    summary: 'Gửi email kiểm thử nhắc bật/tắt cho một khung giờ cụ thể',
+    method: 'POST',
+    path: '/utilities/operation-schedule/test-send',
+  })
+  @Post('operation-schedule/test-send')
+  async testSendOperationSchedule(@Body() dto: TestSendUtilityScheduleDto) {
+    return this.scheduleReminderService.testSendReminder(dto);
   }
 }

@@ -1326,6 +1326,38 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data || {}),
     }),
+
+  // Utility Operation Schedule & Email Reminders (Google Sheet -> Cơ Điện)
+  getUtilityOperationScheduleConfig: () => request('/utilities/operation-schedule/config'),
+  updateUtilityOperationScheduleConfig: (data: {
+    enabled?: boolean;
+    sheetUrl?: string;
+    recipientEmails?: string[];
+    onOffsets?: number[];
+    offOffsets?: number[];
+    syncIntervalMinutes?: number;
+  }) =>
+    request('/utilities/operation-schedule/config', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  syncUtilityOperationSchedule: () =>
+    request('/utilities/operation-schedule/sync', { method: 'POST' }),
+  getUtilityOperationSchedule: (date?: string) =>
+    request(`/utilities/operation-schedule${toQueryString({ date })}`),
+  getUtilityOperationScheduleLogs: (params?: { date?: string; limit?: number }) =>
+    request(`/utilities/operation-schedule/logs${toQueryString(params)}`),
+  testSendUtilityOperationSchedule: (data: {
+    date?: string;
+    actionType?: 'ON' | 'OFF';
+    scheduledTime?: string;
+    offsetMinutes?: number;
+    overrideEmail?: string;
+  }) =>
+    request('/utilities/operation-schedule/test-send', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
   fetchAttachmentBlob: async (attachmentId: string, mode: 'view' | 'download' = 'view'): Promise<Blob> => {
     const res = await fetchWithAuth(`${API_BASE}/attachments/${attachmentId}/${mode}`);
     if (!res.ok) {

@@ -126,8 +126,9 @@ routes('NotificationsController', { 'getNotifications markAsRead': session });
 routes('UserConnectionsController', { getConnections: 'settings:view', forceDisconnect: 'settings:users' });
 routes('MailController', { 'getStatus verifySmtp getConfig updateConfig getUsers updateUserPreference bulkUpdateUserPreferences testSend': 'settings:system' });
 routes('UtilitiesController', {
-  'getPoints getPointByIdOrCode getPeriodBaselines getReadings getStatusLogs getAnalytics getCumulativeReport getTrendMatrixReport': 'utilities:view',
-  'createPoint updatePoint': 'utilities:manage_points', 'batchSetBaselines setBaselineReading batchSetPeriodBaselines': 'utilities:baseline',
+  'getPoints getPointByIdOrCode getPeriodBaselines getReadings getStatusLogs getAnalytics getCumulativeReport getTrendMatrixReport getOperationScheduleConfig getOperationSchedule getOperationScheduleLogs': 'utilities:view',
+  'createPoint updatePoint updateOperationScheduleConfig syncOperationSchedule testSendOperationSchedule': ['utilities:manage_points', 'settings:system'],
+  'batchSetBaselines setBaselineReading batchSetPeriodBaselines': 'utilities:baseline',
   deletePoint: 'utilities:delete_point', recordReading: 'utilities:record', updateReading: 'utilities:edit_reading',
   voidReading: 'utilities:void_reading', recalculateReadings: 'utilities:recalculate', recordSystemStatus: 'utilities:status_toggle',
   syncEvnReadings: { any: ['utilities:record'], machine: 'evn' },
