@@ -19,6 +19,7 @@ import {
   Zap,
   Calendar,
   Mail,
+  Clock,
 } from 'lucide-react';
 import { PageHeader, Tabs } from '../components/common';
 import { Card, CardContent } from '@/components/ui/card';
@@ -31,6 +32,7 @@ const StandardParametersTab = lazy(() => import('../components/settings/Standard
 const ChecklistLibraryTab = lazy(() => import('../components/settings/ChecklistLibraryTab').then((module) => ({ default: module.ChecklistLibraryTab })));
 const SystemSettingsTab = lazy(() => import('../components/settings/SystemSettingsTab').then((module) => ({ default: module.SystemSettingsTab })));
 const MailSettingsTab = lazy(() => import('../components/settings/MailSettingsTab').then((module) => ({ default: module.MailSettingsTab })));
+const UtilityOperationScheduleTab = lazy(() => import('../components/utilities/UtilityOperationScheduleTab').then((module) => ({ default: module.UtilityOperationScheduleTab })));
 const UtilitySettingsTab = lazy(() => import('../components/settings/UtilitySettingsTab').then((module) => ({ default: module.UtilitySettingsTab })));
 const RolesSettingsTab = lazy(() => import('../components/settings/RolesSettingsTab').then((module) => ({ default: module.RolesSettingsTab })));
 const UsersSettingsTab = lazy(() => import('../components/settings/UsersSettingsTab').then((module) => ({ default: module.UsersSettingsTab })));
@@ -53,6 +55,7 @@ export type SettingsTabId =
   | 'utility-settings'
   | 'system-settings'
   | 'mail-settings'
+  | 'operation-schedule-mail'
   | 'users'
   | 'roles'
   | 'technicians'
@@ -89,6 +92,7 @@ const SETTINGS_GROUPS: NavGroup[] = [
       { id: 'utility-settings', label: 'Chỉ số đầu kỳ Điện & Nước', icon: Zap, permissions: ['settings:view', 'settings:system', 'utilities:baseline'] },
       { id: 'system-settings', label: 'Tham số hệ thống', icon: Settings, permissions: ['settings:view', 'settings:system'] },
       { id: 'mail-settings', label: 'Cấu hình Email & Nhận tin', icon: Mail, permissions: ['settings:system'] },
+      { id: 'operation-schedule-mail', label: 'Lịch Bật/Tắt & Nhắc Mail', icon: Clock, permissions: ['settings:view', 'settings:system', 'utilities:manage_points'] },
     ],
   },
   {
@@ -224,6 +228,7 @@ export const SettingsPage: React.FC = () => {
               {activeTab === 'utility-settings' && <UtilitySettingsTab />}
               {activeTab === 'system-settings' && <SystemSettingsTab onNavigateTab={setActiveTab} />}
               {activeTab === 'mail-settings' && <MailSettingsTab />}
+              {activeTab === 'operation-schedule-mail' && <UtilityOperationScheduleTab />}
               {activeTab === 'users' && <UsersSettingsTab />}
               {activeTab === 'roles' && <RolesSettingsTab />}
               {activeTab === 'technicians' && <TechniciansSettingsTab />}

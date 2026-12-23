@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { BarChart3, Calendar, Clock, Cpu, FileText, QrCode, RefreshCw, Settings, Zap } from 'lucide-react';
+import { BarChart3, Calendar, Cpu, FileText, QrCode, RefreshCw, Settings, Zap } from 'lucide-react';
 import { PageHeader, Tabs } from '../components/common';
 import { UtilityOverviewTab } from '../components/utilities/UtilityOverviewTab';
 import { UtilityPointsTab } from '../components/utilities/UtilityPointsTab';
@@ -8,7 +8,6 @@ import { UtilityReadingsTab } from '../components/utilities/UtilityReadingsTab';
 import { UtilityPointModal } from '../components/utilities/UtilityPointModal';
 import { UtilityQrPrintModal } from '../components/utilities/UtilityQrPrintModal';
 import { UtilityStatusLogsTab } from '../components/utilities/UtilityStatusLogsTab';
-import { UtilityOperationScheduleTab } from '../components/utilities/UtilityOperationScheduleTab';
 import { VoidReadingModal } from '../components/utilities/VoidReadingModal';
 import { useUtilitiesPage } from '../hooks/useUtilitiesPage';
 import { Button } from '@/components/ui/button';
@@ -62,7 +61,6 @@ export const UtilitiesPage: React.FC = () => {
           { key: 'overview', label: 'Tổng quan & Giám sát', shortLabel: 'Tổng quan', icon: BarChart3 },
           { key: 'readings', label: 'Sổ ghi Điện & Nước', shortLabel: 'Sổ ghi', icon: FileText, count: filteredReadings.length },
           { key: 'statusLogs', label: 'Lịch sử Bật / Tắt', shortLabel: 'Bật / Tắt', icon: Cpu, count: statusLogs.length },
-          { key: 'operationSchedule', label: 'Lịch Bật/Tắt & Nhắc Mail', shortLabel: 'Lịch Bật/Tắt', icon: Clock },
           { key: 'points', label: 'Danh mục điểm đo & Tem', shortLabel: 'Điểm đo', icon: Settings, count: points.length },
           { key: 'cumulative', label: 'Báo cáo tích lũy', shortLabel: 'Báo cáo kỳ', icon: Calendar },
         ]}
@@ -71,7 +69,6 @@ export const UtilitiesPage: React.FC = () => {
       {activeTab === 'overview' && <UtilityOverviewTab model={utilityViewModel} />}
       {activeTab === 'readings' && <UtilityReadingsTab model={utilityViewModel} />}
       {activeTab === 'statusLogs' && <UtilityStatusLogsTab model={utilityViewModel} />}
-      {activeTab === 'operationSchedule' && <UtilityOperationScheduleTab />}
       {activeTab === 'points' && <UtilityPointsTab model={utilityViewModel} />}
       {activeTab === 'cumulative' && (
         <Suspense fallback={<div className="py-12 text-center text-sm text-muted-foreground">Đang tải báo cáo tích lũy...</div>}>

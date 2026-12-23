@@ -12,7 +12,7 @@ export const useUtilitiesPage = () => {
   const { confirm } = useConfirmDialog();
   const { can, isAdmin } = usePermissions();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'readings' | 'statusLogs' | 'points' | 'cumulative' | 'operationSchedule'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'readings' | 'statusLogs' | 'points' | 'cumulative'>('overview');
   const [loading, setLoading] = useState(false);
 
   // Dữ liệu chính
