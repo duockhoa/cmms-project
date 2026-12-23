@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   RefreshCw,
   Settings,
@@ -16,7 +16,9 @@ import {
   Plus,
   X,
   Users,
+  Search,
 } from 'lucide-react';
+import { removeVietnameseTones } from '@/components/common/SearchableSelect';
 import { api } from '@/services/api';
 import { useToast } from '@/components/common/Toast';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -176,6 +178,8 @@ export const UtilityOperationScheduleTab: React.FC = () => {
   const [staffSuggestions, setStaffSuggestions] = useState<
     Array<{ id: string; name: string; email: string; department?: string }>
   >([]);
+  const [staffSearch, setStaffSearch] = useState('');
+  const [staffDeptFilter, setStaffDeptFilter] = useState('ALL');
 
   // Test send state
   const [testModalOpen, setTestModalOpen] = useState(false);
@@ -240,7 +244,39 @@ export const UtilityOperationScheduleTab: React.FC = () => {
       setFormSyncInterval(String(config.syncIntervalMinutes || 10));
     }
     setNewEmailInput('');
+    setStaffSearch('');
+    setStaffDeptFilter('ALL');
     setSettingsOpen(true);
+  };
+
+  const staffDepartments = useMemo(() => {
+    const set = new Set<string>();
+    for (const u of staffSuggestions) {
+      if (u.department) set.add(u.department);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
+  }, [staffSuggestions]);
+
+  const filteredStaffSuggestions = useMemo(() => {
+    const q = removeVietnameseTones(staffSearch.trim());
+    return staffSuggestions.filter((u) => {
+      if (staffDeptFilter !== 'ALL' && (u.department || '') !== staffDeptFilter) return false;
+      if (!q) return true;
+      return (
+        removeVietnameseTones(u.name || '').includes(q) ||
+        removeVietnameseTones(u.email || '').includes(q) ||
+        removeVietnameseTones(u.department || '').includes(q)
+      );
+    });
+  }, [staffSuggestions, staffSearch, staffDeptFilter]);
+
+  const toggleStaffEmail = (email: string) => {
+    const lower = email.toLowerCase();
+    setFormRecipients((prev) =>
+      prev.some((e) => e.toLowerCase() === lower)
+        ? prev.filter((e) => e.toLowerCase() !== lower)
+        : [...prev, email],
+    );
   };
 
   const handleAddEmail = (raw?: string) => {
@@ -869,30 +905,80 @@ export const UtilityOperationScheduleTab: React.FC = () => {
                   </Button>
                 </div>
 
-                {/* Quick pick from CMMS staff */}
+                {/* Searchable & filterable CMMS staff email picker */}
                 {staffSuggestions.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="text-[11px] text-muted-foreground">
-                      Chọn nhanh từ nhân sự CMMS (ưu tiên Cơ Điện):
+                  <div className="rounded-lg border border-border bg-muted/20 p-2.5 space-y-2">
+                    <div className="text-[11px] font-medium text-muted-foreground">
+                      Tìm & chọn nhân sự CMMS để lấy email (ưu tiên Cơ Điện):
                     </div>
-                    <select
-                      aria-label="Chọn nhanh nhân sự"
-                      defaultValue=""
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          handleAddEmail(e.target.value);
-                          e.target.value = '';
-                        }
-                      }}
-                      className="flex h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs"
-                    >
-                      <option value="">-- Chọn nhân sự để thêm email --</option>
-                      {staffSuggestions.map((u) => (
-                        <option key={u.id} value={u.email}>
-                          {u.name} ({u.department || 'Khác'}) — {u.email}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <div className="relative flex-1">
+                        <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Input
+                          id="cfg-staff-search"
+                          value={staffSearch}
+                          onChange={(e) => setStaffSearch(e.target.value)}
+                          placeholder="Tìm theo tên, email hoặc bộ phận..."
+                          className="h-8 pl-8 text-xs"
+                        />
+                      </div>
+                      <select
+                        id="cfg-staff-dept"
+                        aria-label="Lọc nhân sự theo bộ phận"
+                        value={staffDeptFilter}
+                        onChange={(e) => setStaffDeptFilter(e.target.value)}
+                        className="h-8 rounded-md border border-input bg-background px-2 text-xs sm:w-44"
+                      >
+                        <option value="ALL">Tất cả bộ phận ({staffSuggestions.length})</option>
+                        {staffDepartments.map((dept) => (
+                          <option key={dept} value={dept}>
+                            {dept}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="max-h-40 overflow-y-auto rounded-md border border-border bg-background divide-y divide-border">
+                      {filteredStaffSuggestions.length === 0 ? (
+                        <div className="py-4 text-center text-[11px] text-muted-foreground">
+                          Không tìm thấy nhân sự phù hợp.
+                        </div>
+                      ) : (
+                        filteredStaffSuggestions.map((u) => {
+                          const checked = formRecipients.some(
+                            (e) => e.toLowerCase() === u.email.toLowerCase(),
+                          );
+                          return (
+                            <label
+                              key={u.id}
+                              className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs cursor-pointer hover:bg-muted/40 ${
+                                checked ? 'bg-primary/5' : ''
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => toggleStaffEmail(u.email)}
+                                  className="h-3.5 w-3.5 accent-primary cursor-pointer shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <span className="font-medium text-foreground">{u.name}</span>
+                                  {u.department && (
+                                    <span className="text-[11px] text-muted-foreground">
+                                      {' '}• {u.department}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <span className="font-mono text-[11px] text-muted-foreground truncate max-w-[200px]">
+                                {u.email}
+                              </span>
+                            </label>
+                          );
+                        })
+                      )}
+                    </div>
                   </div>
                 )}
 
