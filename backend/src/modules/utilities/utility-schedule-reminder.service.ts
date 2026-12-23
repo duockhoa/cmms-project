@@ -18,10 +18,30 @@ export const UTILITY_SCHEDULE_CONFIG_KEY = 'UTILITY_SCHEDULE_REMINDER_CONFIG';
 const DEFAULT_SHEET_URL =
   'https://docs.google.com/spreadsheets/d/1LPoiHcwaxJB1t1f63sYkL58UEwDxFU1sF9qXV47G_l8/edit?gid=873368356#gid=873368356';
 
+export type ScheduleRecipientMode =
+  | 'CUSTOM_ONLY'
+  | 'ATTENDANCE_SHIFT'
+  | 'ATTENDANCE_SHIFT_PLUS_CUSTOM';
+
+export interface OnDutyStaffMember {
+  employeeCode: string;
+  fullName: string;
+  email: string | null;
+  departmentName?: string;
+  shiftCode?: string;
+  shiftName?: string;
+  startTime?: string;
+  endTime?: string;
+  source?: string;
+}
+
 export interface UtilityScheduleReminderConfig {
   enabled: boolean;
   sheetUrl: string;
   recipientEmails: string[];
+  recipientMode: ScheduleRecipientMode;
+  attendanceDepartment: string;
+  fallbackToCustomWhenNoShift: boolean;
   onOffsets: number[]; // e.g. [-10, -5]
   offOffsets: number[]; // e.g. [-5, 5]
   syncIntervalMinutes: number;
@@ -216,6 +236,9 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
       enabled: true,
       sheetUrl: DEFAULT_SHEET_URL,
       recipientEmails: [],
+      recipientMode: 'CUSTOM_ONLY',
+      attendanceDepartment: 'Cơ Điện',
+      fallbackToCustomWhenNoShift: true,
       onOffsets: [-10, -5],
       offOffsets: [-5, 5],
       syncIntervalMinutes: 10,
@@ -233,6 +256,11 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
 
     try {
       const parsed = JSON.parse(row.value);
+      const mode: ScheduleRecipientMode =
+        parsed.recipientMode === 'ATTENDANCE_SHIFT' ||
+        parsed.recipientMode === 'ATTENDANCE_SHIFT_PLUS_CUSTOM'
+          ? parsed.recipientMode
+          : 'CUSTOM_ONLY';
       return {
         enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : defaults.enabled,
         sheetUrl:
@@ -240,6 +268,15 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
             ? parsed.sheetUrl.trim()
             : defaults.sheetUrl,
         recipientEmails: parseEmailList(parsed.recipientEmails),
+        recipientMode: mode,
+        attendanceDepartment:
+          typeof parsed.attendanceDepartment === 'string' && parsed.attendanceDepartment.trim()
+            ? parsed.attendanceDepartment.trim()
+            : defaults.attendanceDepartment,
+        fallbackToCustomWhenNoShift:
+          typeof parsed.fallbackToCustomWhenNoShift === 'boolean'
+            ? parsed.fallbackToCustomWhenNoShift
+            : defaults.fallbackToCustomWhenNoShift,
         onOffsets:
           Array.isArray(parsed.onOffsets) && parsed.onOffsets.length > 0
             ? Array.from(
@@ -290,6 +327,13 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
         : {}),
       ...(dto.recipientEmails !== undefined
         ? { recipientEmails: parseEmailList(dto.recipientEmails) }
+        : {}),
+      ...(dto.recipientMode !== undefined ? { recipientMode: dto.recipientMode } : {}),
+      ...(typeof dto.attendanceDepartment === 'string' && dto.attendanceDepartment.trim()
+        ? { attendanceDepartment: dto.attendanceDepartment.trim() }
+        : {}),
+      ...(typeof dto.fallbackToCustomWhenNoShift === 'boolean'
+        ? { fallbackToCustomWhenNoShift: dto.fallbackToCustomWhenNoShift }
         : {}),
       ...(dto.onOffsets !== undefined
         ? {
@@ -733,6 +777,173 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
     };
   }
 
+  // ─── ATTENDANCE SHIFT INTEGRATION (CHẤM CÔNG :3000) ─────────────────────────
+
+  private getAttendanceIntegrationConfig() {
+    return {
+      apiBaseUrl: (
+        process.env.DK_REQUEST_API_BASE_URL || 'http://localhost:3000/api/v1'
+      ).replace(/\/+$/, ''),
+      secret:
+        process.env.EQUIPMENT_INTEGRATION_SECRET || 'dkpharma_req_cmms_sync_2026',
+    };
+  }
+
+  async fetchOnDutyStaffFromAttendance(params: {
+    date: string;
+    time: string;
+    department?: string;
+  }): Promise<{
+    available: boolean;
+    staff: OnDutyStaffMember[];
+    error?: string;
+  }> {
+    const { apiBaseUrl, secret } = this.getAttendanceIntegrationConfig();
+    const dept = (params.department || 'Cơ Điện').trim();
+    const url = `${apiBaseUrl}/integrations/equipment/on-duty-staff?date=${encodeURIComponent(
+      params.date,
+    )}&time=${encodeURIComponent(params.time)}&department=${encodeURIComponent(dept)}`;
+
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'x-integration-key': secret,
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) {
+        const text = await res.text().catch(() => res.statusText);
+        return { available: false, staff: [], error: `HTTP ${res.status}: ${text}` };
+      }
+      const data: any = await res.json();
+      const rawStaff: OnDutyStaffMember[] = Array.isArray(data?.staff) ? data.staff : [];
+
+      // Enrich missing emails from CMMS User table by hrmId === employeeCode
+      const missingCodes = rawStaff
+        .filter((s) => !s.email || String(s.email).endsWith('@local.hrm'))
+        .map((s) => String(s.employeeCode || '').trim())
+        .filter(Boolean);
+
+      if (missingCodes.length > 0 && this.prisma.user?.findMany) {
+        const cmmsUsers = await this.prisma.user.findMany({
+          where: {
+            hrmId: { in: missingCodes },
+            isActive: true,
+            accessBlocked: false,
+            mergedIntoId: null,
+          },
+          select: { hrmId: true, email: true },
+        });
+        const emailByHrmId = new Map(
+          cmmsUsers
+            .filter((u) => u.hrmId && u.email && !u.email.endsWith('@local.hrm'))
+            .map((u) => [String(u.hrmId), String(u.email)]),
+        );
+        for (const member of rawStaff) {
+          if (!member.email || member.email.endsWith('@local.hrm')) {
+            const fallbackEmail = emailByHrmId.get(String(member.employeeCode || '').trim());
+            if (fallbackEmail) member.email = fallbackEmail;
+          }
+        }
+      }
+
+      return { available: true, staff: rawStaff };
+    } catch (err: any) {
+      this.logger.warn(`[UTILITY-SCHED] Attendance on-duty lookup failed: ${err?.message}`);
+      return { available: false, staff: [], error: err?.message || 'Lỗi kết nối Chấm công' };
+    }
+  }
+
+  async resolveRecipientsForSlot(
+    scheduleDate: string,
+    scheduledTime: string,
+    config: UtilityScheduleReminderConfig,
+  ): Promise<{
+    emails: string[];
+    onDutyStaff: OnDutyStaffMember[];
+    source: 'CUSTOM_ONLY' | 'ATTENDANCE_SHIFT' | 'ATTENDANCE_SHIFT_PLUS_CUSTOM' | 'FALLBACK_CUSTOM';
+    shiftNote?: string;
+  }> {
+    if (config.recipientMode === 'CUSTOM_ONLY') {
+      return {
+        emails: parseEmailList(config.recipientEmails),
+        onDutyStaff: [],
+        source: 'CUSTOM_ONLY',
+      };
+    }
+
+    const attRes = await this.fetchOnDutyStaffFromAttendance({
+      date: scheduleDate,
+      time: scheduledTime,
+      department: config.attendanceDepartment,
+    });
+
+    const shiftEmails = parseEmailList(
+      attRes.staff.map((s) => s.email).filter((e): e is string => Boolean(e)),
+    );
+    const shiftSummary =
+      attRes.staff.length > 0
+        ? `Ca trực Chấm công (${config.attendanceDepartment}): ${attRes.staff
+            .map((s) => `${s.fullName}${s.shiftName ? ` [${s.shiftName}]` : ''}`)
+            .join(', ')}`
+        : undefined;
+
+    if (config.recipientMode === 'ATTENDANCE_SHIFT_PLUS_CUSTOM') {
+      const merged = parseEmailList([...shiftEmails, ...config.recipientEmails]);
+      return {
+        emails: merged,
+        onDutyStaff: attRes.staff,
+        source: shiftEmails.length > 0 ? 'ATTENDANCE_SHIFT_PLUS_CUSTOM' : 'FALLBACK_CUSTOM',
+        shiftNote: shiftSummary,
+      };
+    }
+
+    // ATTENDANCE_SHIFT
+    if (shiftEmails.length > 0) {
+      return {
+        emails: shiftEmails,
+        onDutyStaff: attRes.staff,
+        source: 'ATTENDANCE_SHIFT',
+        shiftNote: shiftSummary,
+      };
+    }
+
+    if (config.fallbackToCustomWhenNoShift && config.recipientEmails.length > 0) {
+      return {
+        emails: parseEmailList(config.recipientEmails),
+        onDutyStaff: [],
+        source: 'FALLBACK_CUSTOM',
+        shiftNote: `Không tìm thấy nhân sự trực ca lúc ${scheduledTime} trên Chấm công — gửi dự phòng về danh sách email cố định.`,
+      };
+    }
+
+    return {
+      emails: [],
+      onDutyStaff: [],
+      source: 'ATTENDANCE_SHIFT',
+    };
+  }
+
+  async previewOnDutyForSlot(date?: string, time?: string) {
+    const config = await this.getConfig();
+    const vn = getVietnamDateParts();
+    const targetDate =
+      date && /^\d{4}-\d{2}-\d{2}$/.test(date.trim()) ? date.trim() : vn.dateStr;
+    const targetTime =
+      time && /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim() : minutesToTime(vn.totalMinutes);
+
+    const resolved = await this.resolveRecipientsForSlot(targetDate, targetTime, config);
+    return {
+      date: targetDate,
+      time: targetTime,
+      department: config.attendanceDepartment,
+      recipientMode: config.recipientMode,
+      ...resolved,
+    };
+  }
+
   async processDueReminders(now = new Date()): Promise<{
     checkedDate: string;
     currentTime: string;
@@ -751,7 +962,10 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
       };
     }
 
-    if (!config.recipientEmails || config.recipientEmails.length === 0) {
+    if (
+      config.recipientMode === 'CUSTOM_ONLY' &&
+      (!config.recipientEmails || config.recipientEmails.length === 0)
+    ) {
       return {
         checkedDate: vn.dateStr,
         currentTime: minutesToTime(vn.totalMinutes),
@@ -816,6 +1030,18 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
         });
         if (alreadySent) continue;
 
+        const resolvedRecipients = await this.resolveRecipientsForSlot(
+          vn.dateStr,
+          slot.scheduledTime,
+          config,
+        );
+        if (resolvedRecipients.emails.length === 0) {
+          this.logger.warn(
+            `[UTILITY-SCHED] No recipients resolved for ${vn.dateStr} ${slot.actionType} ${slot.scheduledTime} (mode=${config.recipientMode})`,
+          );
+          continue;
+        }
+
         const emailPayload = this.buildReminderEmailContent({
           scheduleDate: vn.dateStr,
           actionType: slot.actionType,
@@ -824,16 +1050,25 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
           items: slot.items,
         });
 
+        const recipientName =
+          resolvedRecipients.onDutyStaff.length > 0
+            ? resolvedRecipients.onDutyStaff.map((s) => s.fullName).join(', ')
+            : 'Nhân viên vận hành Cơ Điện';
+
+        const notesWithShift = resolvedRecipients.shiftNote
+          ? `${emailPayload.notes}\n${resolvedRecipients.shiftNote}`
+          : emailPayload.notes;
+
         const delivery = await this.mailService.sendDkPharmaEmailDetailed({
-          to: config.recipientEmails,
-          recipientName: 'Nhân viên vận hành Cơ Điện',
+          to: resolvedRecipients.emails,
+          recipientName,
           subject: emailPayload.subject,
           title: emailPayload.title,
           badgeText: emailPayload.badgeText,
           badgeColor: emailPayload.badgeColor,
           summaryMessage: emailPayload.summaryMessage,
           metadata: emailPayload.metadata,
-          notes: emailPayload.notes,
+          notes: notesWithShift,
           actionText: emailPayload.actionText,
           actionPath: emailPayload.actionPath,
         });
@@ -853,7 +1088,7 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
             offsetMinutes: offset,
             equipmentCount: slot.items.length,
             equipmentNamesJson: JSON.stringify(slot.items.map((i) => i.equipmentName)),
-            recipientsJson: JSON.stringify(config.recipientEmails),
+            recipientsJson: JSON.stringify(resolvedRecipients.emails),
             status: logStatus,
             errorMessage: delivery.success ? null : delivery.message,
           },
@@ -881,16 +1116,6 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
     const offsetMinutes =
       dto.offsetMinutes !== undefined ? dto.offsetMinutes : actionType === 'ON' ? -10 : -5;
 
-    const recipients = dto.overrideEmail?.trim()
-      ? parseEmailList(dto.overrideEmail)
-      : config.recipientEmails;
-
-    if (recipients.length === 0) {
-      throw new BadRequestException(
-        'Chưa có email người nhận. Vui lòng nhập danh sách email nhận trong Cài đặt hoặc điền email gửi thử.',
-      );
-    }
-
     const entries = await this.prisma.utilityOperationScheduleEntry.findMany({
       where: { scheduleDate: targetDate },
       orderBy: [{ turnOnTime: 'asc' }, { equipmentName: 'asc' }],
@@ -906,6 +1131,20 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
         ? filteredByAction[0]?.turnOnTime
         : filteredByAction[0]?.turnOffTime) ||
       (actionType === 'ON' ? '08:00' : '17:00');
+
+    let recipients: string[] = [];
+    if (dto.overrideEmail?.trim()) {
+      recipients = parseEmailList(dto.overrideEmail);
+    } else {
+      const resolved = await this.resolveRecipientsForSlot(targetDate, chosenTime, config);
+      recipients = resolved.emails;
+    }
+
+    if (recipients.length === 0) {
+      throw new BadRequestException(
+        'Chưa có email người nhận (không tìm thấy nhân sự trực ca trên Chấm công và chưa có email cố định). Vui lòng kiểm tra Cài đặt hoặc điền email gửi thử.',
+      );
+    }
 
     const slotItems = filteredByAction.filter((e) =>
       actionType === 'ON' ? e.turnOnTime === chosenTime : e.turnOffTime === chosenTime,

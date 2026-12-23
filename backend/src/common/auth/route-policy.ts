@@ -126,7 +126,7 @@ routes('NotificationsController', { 'getNotifications markAsRead': session });
 routes('UserConnectionsController', { getConnections: 'settings:view', forceDisconnect: 'settings:users' });
 routes('MailController', { 'getStatus verifySmtp getConfig updateConfig getUsers updateUserPreference bulkUpdateUserPreferences testSend': 'settings:system' });
 routes('UtilitiesController', {
-  'getPoints getPointByIdOrCode getPeriodBaselines getReadings getStatusLogs getAnalytics getCumulativeReport getTrendMatrixReport getOperationScheduleConfig getOperationSchedule getOperationScheduleLogs': 'utilities:view',
+  'getPoints getPointByIdOrCode getPeriodBaselines getReadings getStatusLogs getAnalytics getCumulativeReport getTrendMatrixReport getOperationScheduleConfig getOperationSchedule getOperationScheduleLogs previewOperationScheduleOnDuty': 'utilities:view',
   'createPoint updatePoint updateOperationScheduleConfig syncOperationSchedule testSendOperationSchedule': ['utilities:manage_points', 'settings:system'],
   'batchSetBaselines setBaselineReading batchSetPeriodBaselines': 'utilities:baseline',
   deletePoint: 'utilities:delete_point', recordReading: 'utilities:record', updateReading: 'utilities:edit_reading',

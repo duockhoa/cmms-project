@@ -65,6 +65,30 @@ export class UpdateUtilityScheduleConfigDto {
   @Min(2)
   @Max(120)
   syncIntervalMinutes?: number;
+
+  @ApiPropertyOptional({
+    enum: ['CUSTOM_ONLY', 'ATTENDANCE_SHIFT', 'ATTENDANCE_SHIFT_PLUS_CUSTOM'],
+    description:
+      'Chế độ chọn người nhận: CUSTOM_ONLY (chỉ email cấu hình riêng), ATTENDANCE_SHIFT (tự lấy nhân sự đang trực ca bên Chấm công), ATTENDANCE_SHIFT_PLUS_CUSTOM (ca trực Chấm công + email cố định)',
+  })
+  @IsOptional()
+  @IsIn(['CUSTOM_ONLY', 'ATTENDANCE_SHIFT', 'ATTENDANCE_SHIFT_PLUS_CUSTOM'])
+  recipientMode?: 'CUSTOM_ONLY' | 'ATTENDANCE_SHIFT' | 'ATTENDANCE_SHIFT_PLUS_CUSTOM';
+
+  @ApiPropertyOptional({
+    description: 'Tên bộ phận tra cứu ca trực bên hệ thống Chấm công (mặc định: Cơ Điện)',
+    example: 'Cơ Điện',
+  })
+  @IsOptional()
+  @IsString()
+  attendanceDepartment?: string;
+
+  @ApiPropertyOptional({
+    description: 'Nếu bên Chấm công chưa chia ca hoặc không có ai trực ca thì tự động gửi dự phòng về danh sách email cố định',
+  })
+  @IsOptional()
+  @IsBoolean()
+  fallbackToCustomWhenNoShift?: boolean;
 }
 
 export class TestSendUtilityScheduleDto {

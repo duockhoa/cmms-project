@@ -15,6 +15,7 @@ import {
   History,
   Plus,
   X,
+  Users,
 } from 'lucide-react';
 import { api } from '@/services/api';
 import { useToast } from '@/components/common/Toast';
@@ -36,6 +37,9 @@ interface ScheduleConfig {
   enabled: boolean;
   sheetUrl: string;
   recipientEmails: string[];
+  recipientMode?: 'CUSTOM_ONLY' | 'ATTENDANCE_SHIFT' | 'ATTENDANCE_SHIFT_PLUS_CUSTOM';
+  attendanceDepartment?: string;
+  fallbackToCustomWhenNoShift?: boolean;
   onOffsets: number[];
   offOffsets: number[];
   syncIntervalMinutes: number;
@@ -149,10 +153,26 @@ export const UtilityOperationScheduleTab: React.FC = () => {
   const [formEnabled, setFormEnabled] = useState(true);
   const [formSheetUrl, setFormSheetUrl] = useState('');
   const [formRecipients, setFormRecipients] = useState<string[]>([]);
+  const [formRecipientMode, setFormRecipientMode] = useState<
+    'CUSTOM_ONLY' | 'ATTENDANCE_SHIFT' | 'ATTENDANCE_SHIFT_PLUS_CUSTOM'
+  >('CUSTOM_ONLY');
+  const [formAttendanceDept, setFormAttendanceDept] = useState('Cơ Điện');
+  const [formFallbackCustom, setFormFallbackCustom] = useState(true);
   const [newEmailInput, setNewEmailInput] = useState('');
   const [formOnOffsets, setFormOnOffsets] = useState('-10, -5');
   const [formOffOffsets, setFormOffOffsets] = useState('-5, 5');
   const [formSyncInterval, setFormSyncInterval] = useState('10');
+  const [onDutyByTime, setOnDutyByTime] = useState<
+    Record<
+      string,
+      {
+        loading?: boolean;
+        emails: string[];
+        onDutyStaff: Array<{ fullName: string; email?: string | null; shiftName?: string }>;
+        source?: string;
+      }
+    >
+  >({});
   const [staffSuggestions, setStaffSuggestions] = useState<
     Array<{ id: string; name: string; email: string; department?: string }>
   >([]);
@@ -212,6 +232,9 @@ export const UtilityOperationScheduleTab: React.FC = () => {
       setFormEnabled(config.enabled);
       setFormSheetUrl(config.sheetUrl || '');
       setFormRecipients(config.recipientEmails || []);
+      setFormRecipientMode(config.recipientMode || 'CUSTOM_ONLY');
+      setFormAttendanceDept(config.attendanceDepartment || 'Cơ Điện');
+      setFormFallbackCustom(config.fallbackToCustomWhenNoShift !== false);
       setFormOnOffsets((config.onOffsets || [-10, -5]).join(', '));
       setFormOffOffsets((config.offOffsets || [-5, 5]).join(', '));
       setFormSyncInterval(String(config.syncIntervalMinutes || 10));
@@ -261,6 +284,9 @@ export const UtilityOperationScheduleTab: React.FC = () => {
         enabled: formEnabled,
         sheetUrl: formSheetUrl.trim(),
         recipientEmails: formRecipients,
+        recipientMode: formRecipientMode,
+        attendanceDepartment: formAttendanceDept.trim() || 'Cơ Điện',
+        fallbackToCustomWhenNoShift: formFallbackCustom,
         onOffsets: parseOffsets(formOnOffsets, [-10, -5]),
         offOffsets: parseOffsets(formOffOffsets, [-5, 5]),
         syncIntervalMinutes: Math.max(2, Number(formSyncInterval) || 10),
@@ -331,6 +357,31 @@ export const UtilityOperationScheduleTab: React.FC = () => {
     }
   };
 
+  const handlePreviewOnDuty = async (time: string) => {
+    setOnDutyByTime((prev) => ({
+      ...prev,
+      [time]: { ...(prev[time] || { emails: [], onDutyStaff: [] }), loading: true },
+    }));
+    try {
+      const res = await api.previewUtilityScheduleOnDuty({ date: selectedDate, time });
+      setOnDutyByTime((prev) => ({
+        ...prev,
+        [time]: {
+          loading: false,
+          emails: Array.isArray(res?.emails) ? res.emails : [],
+          onDutyStaff: Array.isArray(res?.onDutyStaff) ? res.onDutyStaff : [],
+          source: res?.source,
+        },
+      }));
+    } catch (err: any) {
+      toast.error('Không tra cứu được ca trực', err?.message || 'Lỗi kết nối Chấm công');
+      setOnDutyByTime((prev) => ({
+        ...prev,
+        [time]: { ...(prev[time] || { emails: [], onDutyStaff: [] }), loading: false },
+      }));
+    }
+  };
+
   const todayStr = getLocalDateStr(0);
   const tomorrowStr = getLocalDateStr(1);
 
@@ -357,7 +408,11 @@ export const UtilityOperationScheduleTab: React.FC = () => {
               </Badge>
               <Badge variant="secondary" className="text-[11px] gap-1">
                 <Mail className="h-3 w-3" />
-                {config?.recipientEmails?.length || 0} email nhận riêng
+                {config?.recipientMode === 'ATTENDANCE_SHIFT'
+                  ? `Theo ca trực Chấm công (${config.attendanceDepartment || 'Cơ Điện'})`
+                  : config?.recipientMode === 'ATTENDANCE_SHIFT_PLUS_CUSTOM'
+                    ? `Ca trực Chấm công + ${config.recipientEmails?.length || 0} email cố định`
+                    : `${config?.recipientEmails?.length || 0} email nhận riêng`}
               </Badge>
             </div>
             <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -418,12 +473,14 @@ export const UtilityOperationScheduleTab: React.FC = () => {
         </div>
 
         {/* Warnings */}
-        {config && config.recipientEmails.length === 0 && (
+        {config &&
+          (config.recipientMode || 'CUSTOM_ONLY') === 'CUSTOM_ONLY' &&
+          config.recipientEmails.length === 0 && (
           <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>
               Chưa cấu hình <strong>danh sách email nhận riêng</strong>. Vui lòng bấm{' '}
-              <strong>"Cài đặt & Email nhận"</strong> để thêm email nhân viên Cơ Điện vận hành đi ca.
+              <strong>"Cài đặt & Email nhận"</strong> để thêm email hoặc bật chế độ lấy tự động theo ca trực Chấm công.
             </span>
           </div>
         )}
@@ -517,18 +574,57 @@ export const UtilityOperationScheduleTab: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  {canManage && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 px-2 text-xs gap-1"
-                      onClick={() => openTestModal(slot)}
-                    >
-                      <Send className="h-3 w-3" /> Test mail
-                    </Button>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {config?.recipientMode && config.recipientMode !== 'CUSTOM_ONLY' && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs gap-1"
+                        disabled={onDutyByTime[slot.scheduledTime]?.loading}
+                        onClick={() => handlePreviewOnDuty(slot.scheduledTime)}
+                      >
+                        <Users className="h-3 w-3" />
+                        {onDutyByTime[slot.scheduledTime]?.loading ? 'Đang tra...' : 'Xem ca trực'}
+                      </Button>
+                    )}
+                    {canManage && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs gap-1"
+                        onClick={() => openTestModal(slot)}
+                      >
+                        <Send className="h-3 w-3" /> Test mail
+                      </Button>
+                    )}
+                  </div>
                 </div>
+
+                {/* On-duty shift preview (if loaded) */}
+                {onDutyByTime[slot.scheduledTime] && !onDutyByTime[slot.scheduledTime].loading && (
+                  <div className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-[11px] space-y-1">
+                    <div className="font-semibold text-foreground flex items-center gap-1">
+                      <Users className="h-3 w-3 text-primary" />
+                      Nhân sự nhận mail lúc {slot.scheduledTime}:
+                    </div>
+                    {onDutyByTime[slot.scheduledTime].onDutyStaff.length > 0 ? (
+                      <div className="text-muted-foreground">
+                        {onDutyByTime[slot.scheduledTime].onDutyStaff
+                          .map((s) => `${s.fullName}${s.shiftName ? ` (${s.shiftName})` : ''}`)
+                          .join(', ')}
+                      </div>
+                    ) : (
+                      <div className="text-amber-700">
+                        Chấm công chưa có nhân sự trực ca lúc {slot.scheduledTime}
+                        {onDutyByTime[slot.scheduledTime].emails.length > 0
+                          ? ` → Dự phòng gửi tới: ${onDutyByTime[slot.scheduledTime].emails.join(', ')}`
+                          : ' (chưa có email dự phòng)'}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Equipment list */}
                 <div className="rounded-lg border border-border divide-y divide-border text-xs">
@@ -699,9 +795,62 @@ export const UtilityOperationScheduleTab: React.FC = () => {
                 </div>
               </div>
 
+              {/* Recipient Mode Selection (Chấm công integration) */}
+              <div className="space-y-2.5 rounded-lg border border-border bg-muted/20 p-3.5">
+                <div className="space-y-1">
+                  <Label htmlFor="cfg-recipient-mode">Chế độ chọn người nhận Email</Label>
+                  <select
+                    id="cfg-recipient-mode"
+                    value={formRecipientMode}
+                    onChange={(e) => setFormRecipientMode(e.target.value as any)}
+                    className="flex h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs"
+                  >
+                    <option value="ATTENDANCE_SHIFT">
+                      Tự động lấy nhân sự đang trực ca bên hệ thống Chấm công
+                    </option>
+                    <option value="ATTENDANCE_SHIFT_PLUS_CUSTOM">
+                      Nhân sự đang trực ca Chấm công + Danh sách email cố định (CC thêm)
+                    </option>
+                    <option value="CUSTOM_ONLY">
+                      Chỉ gửi cho danh sách email cấu hình riêng (không lấy theo ca)
+                    </option>
+                  </select>
+                </div>
+
+                {formRecipientMode !== 'CUSTOM_ONLY' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="space-y-1">
+                      <Label htmlFor="cfg-att-dept">Bộ phận tra cứu ca trực (Chấm công)</Label>
+                      <Input
+                        id="cfg-att-dept"
+                        value={formAttendanceDept}
+                        onChange={(e) => setFormAttendanceDept(e.target.value)}
+                        placeholder="Cơ Điện"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2 pt-5">
+                      <input
+                        id="cfg-fallback"
+                        type="checkbox"
+                        checked={formFallbackCustom}
+                        onChange={(e) => setFormFallbackCustom(e.target.checked)}
+                        className="h-4 w-4 accent-primary cursor-pointer"
+                      />
+                      <Label htmlFor="cfg-fallback" className="cursor-pointer font-normal">
+                        Nếu chưa chia ca → gửi dự phòng về email cố định
+                      </Label>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Dedicated recipient emails */}
               <div className="space-y-2">
-                <Label>Danh sách Email nhận riêng (chỉ gửi cho các email này)</Label>
+                <Label>
+                  {formRecipientMode === 'CUSTOM_ONLY'
+                    ? 'Danh sách Email nhận riêng (chỉ gửi cho các email này)'
+                    : 'Danh sách Email cố định (dùng để gửi thêm hoặc dự phòng khi chưa chia ca)'}
+                </Label>
                 <div className="flex gap-2">
                   <Input
                     id="cfg-new-email"

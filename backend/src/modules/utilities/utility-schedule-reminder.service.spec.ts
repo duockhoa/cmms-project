@@ -192,4 +192,59 @@ describe('UtilityScheduleReminderService', () => {
     expect(parsed.sheetYear).toBe(2026);
     expect(dec22).toHaveLength(7);
   });
+
+  it('resolves on-duty shift staff from Attendance API in ATTENDANCE_SHIFT mode and sends only to them', async () => {
+    settingsMap.set(
+      UTILITY_SCHEDULE_CONFIG_KEY,
+      JSON.stringify({
+        enabled: true,
+        recipientMode: 'ATTENDANCE_SHIFT',
+        attendanceDepartment: 'Cơ Điện',
+        recipientEmails: ['fallback@dkpharma.vn'],
+        fallbackToCustomWhenNoShift: true,
+        onOffsets: [-10, -5],
+        offOffsets: [-5, 5],
+      }),
+    );
+
+    prisma.utilityOperationScheduleEntry.findMany.mockResolvedValue([
+      {
+        id: 'e1',
+        scheduleDate: '2026-12-23',
+        groupName: 'Hệ thống phụ trợ',
+        equipmentName: 'HVAC 6 (siro dược liệu)',
+        turnOnTime: '06:00',
+        turnOffTime: '21:00',
+      },
+    ]);
+
+    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        date: '2026-12-23',
+        time: '06:00',
+        department: 'Cơ Điện',
+        total: 1,
+        staff: [
+          {
+            employeeCode: '1174',
+            fullName: 'Hoàng Lê Vinh',
+            email: 'vinhvit1991@gmail.com',
+            shiftName: 'Ca 1 (06:00 - 14:00)',
+          },
+        ],
+      }),
+    } as any);
+
+    // 05:50 VN = 2026-12-22T22:50:00Z
+    const res = await service.processDueReminders(new Date('2026-12-22T22:50:00.000Z'));
+    expect(res.sentCount).toBe(1);
+    const callArg = mailService.sendDkPharmaEmailDetailed.mock.calls[0][0];
+    expect(callArg.to).toEqual(['vinhvit1991@gmail.com']);
+    expect(callArg.recipientName).toContain('Hoàng Lê Vinh');
+    expect(callArg.notes).toContain('Ca 1 (06:00 - 14:00)');
+
+    fetchSpy.mockRestore();
+  });
 });

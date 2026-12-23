@@ -306,6 +306,21 @@ export class UtilitiesController {
   }
 
   @ApiStandardResponse({
+    summary: 'Xem trước danh sách nhân sự trực ca (từ hệ thống Chấm công) sẽ nhận email tại mốc giờ',
+    method: 'GET',
+    path: '/utilities/operation-schedule/on-duty-preview',
+  })
+  @ApiQuery({ name: 'date', required: false, description: 'Ngày (YYYY-MM-DD)' })
+  @ApiQuery({ name: 'time', required: false, description: 'Giờ (HH:mm)' })
+  @Get('operation-schedule/on-duty-preview')
+  async previewOperationScheduleOnDuty(
+    @Query('date') date?: string,
+    @Query('time') time?: string,
+  ) {
+    return this.scheduleReminderService.previewOnDutyForSlot(date, time);
+  }
+
+  @ApiStandardResponse({
     summary: 'Gửi email kiểm thử nhắc bật/tắt cho một khung giờ cụ thể',
     method: 'POST',
     path: '/utilities/operation-schedule/test-send',

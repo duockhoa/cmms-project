@@ -1333,6 +1333,9 @@ export const api = {
     enabled?: boolean;
     sheetUrl?: string;
     recipientEmails?: string[];
+    recipientMode?: 'CUSTOM_ONLY' | 'ATTENDANCE_SHIFT' | 'ATTENDANCE_SHIFT_PLUS_CUSTOM';
+    attendanceDepartment?: string;
+    fallbackToCustomWhenNoShift?: boolean;
     onOffsets?: number[];
     offOffsets?: number[];
     syncIntervalMinutes?: number;
@@ -1347,6 +1350,8 @@ export const api = {
     request(`/utilities/operation-schedule${toQueryString({ date })}`),
   getUtilityOperationScheduleLogs: (params?: { date?: string; limit?: number }) =>
     request(`/utilities/operation-schedule/logs${toQueryString(params)}`),
+  previewUtilityScheduleOnDuty: (params?: { date?: string; time?: string }) =>
+    request(`/utilities/operation-schedule/on-duty-preview${toQueryString(params)}`),
   testSendUtilityOperationSchedule: (data: {
     date?: string;
     actionType?: 'ON' | 'OFF';
