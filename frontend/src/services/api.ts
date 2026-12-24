@@ -1336,6 +1336,11 @@ export const api = {
     recipientMode?: 'CUSTOM_ONLY' | 'ATTENDANCE_SHIFT' | 'ATTENDANCE_SHIFT_PLUS_CUSTOM';
     attendanceDepartment?: string;
     fallbackToCustomWhenNoShift?: boolean;
+    enableMismatchAlert?: boolean;
+    earlyOnGraceMinutes?: number;
+    earlyOffGraceMinutes?: number;
+    forgotOnMinutes?: number;
+    anomalyAlertEmails?: string[];
     onOffsets?: number[];
     offOffsets?: number[];
     syncIntervalMinutes?: number;
@@ -1352,6 +1357,16 @@ export const api = {
     request(`/utilities/operation-schedule/logs${toQueryString(params)}`),
   previewUtilityScheduleOnDuty: (params?: { date?: string; time?: string }) =>
     request(`/utilities/operation-schedule/on-duty-preview${toQueryString(params)}`),
+  getUtilityScheduleMappings: () => request('/utilities/operation-schedule/mappings'),
+  saveUtilityScheduleMappings: (mappings: Array<{ sheetEquipmentName: string; utilityPointId?: string | null }>) =>
+    request('/utilities/operation-schedule/mappings', {
+      method: 'PUT',
+      body: JSON.stringify({ mappings }),
+    }),
+  checkUtilityScheduleAction: (pointId: string, targetStatus: string) =>
+    request(`/utilities/operation-schedule/check-action${toQueryString({ pointId, targetStatus })}`),
+  getUtilityScheduleAnomalies: (params?: { date?: string; limit?: number }) =>
+    request(`/utilities/operation-schedule/anomalies${toQueryString(params)}`),
   testSendUtilityOperationSchedule: (data: {
     date?: string;
     actionType?: 'ON' | 'OFF';

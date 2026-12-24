@@ -1685,3 +1685,37 @@ model UtilityScheduleReminderLog {
   @@index([scheduleDate])
   @@index([sentAt])
 }
+
+model UtilitySchedulePointMapping {
+  id                 String   @id @default(uuid())
+  sheetEquipmentName String   @unique @db.VarChar(255)
+  utilityPointId     String   @db.VarChar(64)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([utilityPointId])
+}
+
+model UtilityScheduleAnomalyLog {
+  id                 String   @id @default(uuid())
+  dedupeKey          String?  @unique @db.VarChar(191)
+  scheduleDate       String   @db.VarChar(10) // YYYY-MM-DD
+  utilityPointId     String?  @db.VarChar(64)
+  utilityPointCode   String?  @db.VarChar(64)
+  utilityPointName   String   @db.VarChar(255)
+  sheetEquipmentName String?  @db.VarChar(255)
+  anomalyType        String   @db.VarChar(32) // UNSCHEDULED_ON | WRONG_TIME_ON | EARLY_OFF | FORGOT_ON | FORGOT_OFF
+  actualStatus       String   @db.VarChar(32) // RUNNING | OFF
+  expectedWindow     String?  @db.VarChar(128) // e.g. "08:00 - 17:00" or "Không có lịch"
+  actorId            String?  @db.VarChar(64)
+  actorName          String?  @db.VarChar(191)
+  reason             String?  @db.Text
+  notifiedEmailsJson String?  @db.Text
+  createdAt          DateTime @default(now())
+
+  @@index([scheduleDate])
+  @@index([utilityPointId])
+  @@index([anomalyType])
+  @@index([createdAt])
+}

@@ -7,8 +7,10 @@ import {
   IsString,
   Max,
   Min,
+  ValidateNested,
 } from 'class-validator';
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateUtilityScheduleConfigDto {
   @ApiPropertyOptional({ description: 'Bật/tắt tự động đồng bộ & gửi email nhắc lịch bật/tắt' })
@@ -89,6 +91,60 @@ export class UpdateUtilityScheduleConfigDto {
   @IsOptional()
   @IsBoolean()
   fallbackToCustomWhenNoShift?: boolean;
+
+  @ApiPropertyOptional({ description: 'Bật/tắt cơ chế cảnh báo ngược khi vận hành bật/tắt lệch lịch Google Sheet' })
+  @IsOptional()
+  @IsBoolean()
+  enableMismatchAlert?: boolean;
+
+  @ApiPropertyOptional({ description: 'Số phút cho phép bật sớm trước giờ lịch (mặc định 20 phút)', minimum: 0, maximum: 120 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(120)
+  earlyOnGraceMinutes?: number;
+
+  @ApiPropertyOptional({ description: 'Số phút cho phép tắt sớm trước giờ lịch (mặc định 15 phút)', minimum: 0, maximum: 120 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(120)
+  earlyOffGraceMinutes?: number;
+
+  @ApiPropertyOptional({ description: 'Số phút quá giờ bật mà máy vẫn OFF sẽ báo quên bật (mặc định 10 phút)', minimum: 1, maximum: 120 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(120)
+  forgotOnMinutes?: number;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Danh sách email quản lý nhận cảnh báo ngược khi bật/tắt sai lịch (nếu trống sẽ dùng danh sách email nhận nhắc)',
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  anomalyAlertEmails?: string[];
+}
+
+export class UtilityScheduleMappingItemDto {
+  @ApiProperty({ description: 'Tên hệ thống trên Google Sheet' })
+  @IsString()
+  sheetEquipmentName: string;
+
+  @ApiPropertyOptional({ description: 'ID điểm phụ trợ (UtilityPoint) trong CMMS (để trống để bỏ gắn)' })
+  @IsOptional()
+  @IsString()
+  utilityPointId?: string | null;
+}
+
+export class SaveUtilityScheduleMappingsDto {
+  @ApiProperty({ type: [UtilityScheduleMappingItemDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => UtilityScheduleMappingItemDto)
+  mappings: UtilityScheduleMappingItemDto[];
 }
 
 export class TestSendUtilityScheduleDto {

@@ -127,8 +127,9 @@ routes('UserConnectionsController', { getConnections: 'settings:view', forceDisc
 routes('MailController', { 'getStatus verifySmtp getConfig updateConfig getUsers updateUserPreference bulkUpdateUserPreferences testSend': 'settings:system' });
 routes('UtilitiesController', {
   'getPoints getPointByIdOrCode getPeriodBaselines getReadings getStatusLogs getAnalytics getCumulativeReport getTrendMatrixReport': 'utilities:view',
-  'getOperationScheduleConfig getOperationSchedule getOperationScheduleLogs previewOperationScheduleOnDuty': ['utilities:view', 'settings:view', 'settings:system'],
-  'createPoint updatePoint updateOperationScheduleConfig syncOperationSchedule testSendOperationSchedule': ['utilities:manage_points', 'settings:system'],
+  'getOperationScheduleConfig getOperationSchedule getOperationScheduleLogs previewOperationScheduleOnDuty getOperationScheduleMappings getOperationScheduleAnomalies': ['utilities:view', 'settings:view', 'settings:system'],
+  checkOperationScheduleAction: ['utilities:status_toggle', 'utilities:view', 'settings:system'],
+  'createPoint updatePoint updateOperationScheduleConfig syncOperationSchedule testSendOperationSchedule saveOperationScheduleMappings': ['utilities:manage_points', 'settings:system'],
   'batchSetBaselines setBaselineReading batchSetPeriodBaselines': 'utilities:baseline',
   deletePoint: 'utilities:delete_point', recordReading: 'utilities:record', updateReading: 'utilities:edit_reading',
   voidReading: 'utilities:void_reading', recalculateReadings: 'utilities:recalculate', recordSystemStatus: 'utilities:status_toggle',

@@ -84,6 +84,17 @@ export const useUtilitiesPage = () => {
   });
   const [savingEditReading, setSavingEditReading] = useState(false);
 
+  // Cảnh báo lệch lịch Google Sheet khi bấm Bật / Tắt (Tầng 1)
+  const [mismatchWarning, setMismatchWarning] = useState<{
+    point: any;
+    nextStatus: string;
+    anomalyType: string | null;
+    message: string;
+    expectedWindow: string;
+  } | null>(null);
+  const [mismatchReason, setMismatchReason] = useState('');
+  const [submittingMismatch, setSubmittingMismatch] = useState(false);
+
   // Modal State cho Thêm/Sửa Điểm đo
   const [showPointModal, setShowPointModal] = useState(false);
   const [editingPoint, setEditingPoint] = useState<any | null>(null);
@@ -490,18 +501,65 @@ export const useUtilitiesPage = () => {
     }
   };
 
-  // Đổi trạng thái nhanh của Hệ thống phụ trợ
-  const handleQuickToggleStatus = async (point: any, nextStatus: string) => {
+  // Đổi trạng thái nhanh của Hệ thống phụ trợ (có kiểm tra Tầng 1 so với lịch Google Sheet)
+  const executeToggleStatus = async (point: any, nextStatus: string, reason: string) => {
     try {
       await api.recordUtilitySystemStatus({
         pointId: point.id,
         status: nextStatus as any,
-        reason: `Chuyển trạng thái nhanh trên Dashboard sang ${nextStatus}`,
+        reason,
       });
       toast.success('Thành công', `Đã cập nhật trạng thái ${point.name} thành [${nextStatus}].`);
       loadData();
     } catch (err: any) {
       toast.error('Lỗi cập nhật', err?.message || 'Không thể đổi trạng thái.');
+    }
+  };
+
+  const handleQuickToggleStatus = async (point: any, nextStatus: string) => {
+    if (nextStatus === 'RUNNING' || nextStatus === 'OFF') {
+      try {
+        const check = await api.checkUtilityScheduleAction(point.id, nextStatus);
+        if (check?.isMismatch) {
+          setMismatchReason('');
+          setMismatchWarning({
+            point,
+            nextStatus,
+            anomalyType: check.anomalyType || null,
+            message: check.message || 'Thao tác đang lệch so với lịch Google Sheet hôm nay.',
+            expectedWindow: check.expectedWindow || 'Không có lịch',
+          });
+          return;
+        }
+      } catch {
+        // Nếu API kiểm tra lịch lỗi mạng thì vẫn cho phép vận hành bình thường
+      }
+    }
+    await executeToggleStatus(
+      point,
+      nextStatus,
+      `Chuyển trạng thái nhanh trên Dashboard sang ${nextStatus}`,
+    );
+  };
+
+  const handleConfirmMismatchToggle = async () => {
+    if (!mismatchWarning) return;
+    const cleanReason = mismatchReason.trim();
+    if (!cleanReason) {
+      toast.warning('Thiếu lý do ngoại lệ', 'Vui lòng nhập lý do trước khi xác nhận bật/tắt ngoài lịch.');
+      return;
+    }
+    setSubmittingMismatch(true);
+    try {
+      await executeToggleStatus(
+        mismatchWarning.point,
+        mismatchWarning.nextStatus,
+        `[Ngoại lệ lệch lịch] ${cleanReason}`,
+      );
+      setMismatchWarning(null);
+      setMismatchReason('');
+    } finally {
+      setSubmittingMismatch(false);
     }
   };
 
@@ -791,6 +849,8 @@ export const useUtilitiesPage = () => {
     navigate, activeTab, setActiveTab, loadData, loading, filteredReadings,
     statusLogs, points, utilityViewModel, showPointModal, printPoint,
     voidModalReading, editModalReading,
+    mismatchWarning, setMismatchWarning, mismatchReason, setMismatchReason,
+    submittingMismatch, handleConfirmMismatchToggle,
   };
 };
 

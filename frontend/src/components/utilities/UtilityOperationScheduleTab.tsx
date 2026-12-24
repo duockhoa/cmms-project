@@ -17,6 +17,8 @@ import {
   X,
   Users,
   Search,
+  Link2,
+  ShieldAlert,
 } from 'lucide-react';
 import { removeVietnameseTones } from '@/components/common/SearchableSelect';
 import { api } from '@/services/api';
@@ -42,6 +44,11 @@ interface ScheduleConfig {
   recipientMode?: 'CUSTOM_ONLY' | 'ATTENDANCE_SHIFT' | 'ATTENDANCE_SHIFT_PLUS_CUSTOM';
   attendanceDepartment?: string;
   fallbackToCustomWhenNoShift?: boolean;
+  enableMismatchAlert?: boolean;
+  earlyOnGraceMinutes?: number;
+  earlyOffGraceMinutes?: number;
+  forgotOnMinutes?: number;
+  anomalyAlertEmails?: string[];
   onOffsets: number[];
   offOffsets: number[];
   syncIntervalMinutes: number;
@@ -147,7 +154,23 @@ export const UtilityOperationScheduleTab: React.FC = () => {
   const [entries, setEntries] = useState<any[]>([]);
   const [config, setConfig] = useState<ScheduleConfig | null>(null);
   const [logs, setLogs] = useState<ReminderLog[]>([]);
+  const [anomalies, setAnomalies] = useState<any[]>([]);
   const [vietnamNow, setVietnamNow] = useState('');
+
+  // Mapping dialog state
+  const [mappingOpen, setMappingOpen] = useState(false);
+  const [mappingLoading, setMappingLoading] = useState(false);
+  const [savingMappings, setSavingMappings] = useState(false);
+  const [mappingRows, setMappingRows] = useState<
+    Array<{
+      sheetEquipmentName: string;
+      groupName?: string | null;
+      manualPointId: string | null;
+      suggestedPointId: string | null;
+      effectivePointId: string | null;
+    }>
+  >([]);
+  const [auxPoints, setAuxPoints] = useState<Array<{ id: string; code: string; name: string }>>([]);
 
   // Settings Modal state
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -160,6 +183,11 @@ export const UtilityOperationScheduleTab: React.FC = () => {
   >('CUSTOM_ONLY');
   const [formAttendanceDept, setFormAttendanceDept] = useState('Cơ Điện');
   const [formFallbackCustom, setFormFallbackCustom] = useState(true);
+  const [formEnableMismatch, setFormEnableMismatch] = useState(true);
+  const [formEarlyOnGrace, setFormEarlyOnGrace] = useState('20');
+  const [formEarlyOffGrace, setFormEarlyOffGrace] = useState('15');
+  const [formForgotOnMin, setFormForgotOnMin] = useState('10');
+  const [formAnomalyEmails, setFormAnomalyEmails] = useState('');
   const [newEmailInput, setNewEmailInput] = useState('');
   const [formOnOffsets, setFormOnOffsets] = useState('-10, -5');
   const [formOffOffsets, setFormOffOffsets] = useState('-5, 5');
@@ -192,15 +220,17 @@ export const UtilityOperationScheduleTab: React.FC = () => {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [schedRes, logsRes] = await Promise.all([
+      const [schedRes, logsRes, anomRes] = await Promise.all([
         api.getUtilityOperationSchedule(selectedDate),
         api.getUtilityOperationScheduleLogs({ date: selectedDate, limit: 30 }),
+        api.getUtilityScheduleAnomalies({ date: selectedDate, limit: 30 }),
       ]);
       setSlots(Array.isArray(schedRes?.slots) ? schedRes.slots : []);
       setEntries(Array.isArray(schedRes?.entries) ? schedRes.entries : []);
       setConfig(schedRes?.config || null);
       setVietnamNow(schedRes?.vietnamNow || '');
       setLogs(Array.isArray(logsRes) ? logsRes : []);
+      setAnomalies(Array.isArray(anomRes) ? anomRes : []);
     } catch (err: any) {
       toast.error('Lỗi tải lịch bật/tắt', err?.message || 'Không thể tải dữ liệu');
     } finally {
@@ -239,6 +269,11 @@ export const UtilityOperationScheduleTab: React.FC = () => {
       setFormRecipientMode(config.recipientMode || 'CUSTOM_ONLY');
       setFormAttendanceDept(config.attendanceDepartment || 'Cơ Điện');
       setFormFallbackCustom(config.fallbackToCustomWhenNoShift !== false);
+      setFormEnableMismatch(config.enableMismatchAlert !== false);
+      setFormEarlyOnGrace(String(config.earlyOnGraceMinutes ?? 20));
+      setFormEarlyOffGrace(String(config.earlyOffGraceMinutes ?? 15));
+      setFormForgotOnMin(String(config.forgotOnMinutes ?? 10));
+      setFormAnomalyEmails((config.anomalyAlertEmails || []).join(', '));
       setFormOnOffsets((config.onOffsets || [-10, -5]).join(', '));
       setFormOffOffsets((config.offOffsets || [-5, 5]).join(', '));
       setFormSyncInterval(String(config.syncIntervalMinutes || 10));
@@ -323,6 +358,14 @@ export const UtilityOperationScheduleTab: React.FC = () => {
         recipientMode: formRecipientMode,
         attendanceDepartment: formAttendanceDept.trim() || 'Cơ Điện',
         fallbackToCustomWhenNoShift: formFallbackCustom,
+        enableMismatchAlert: formEnableMismatch,
+        earlyOnGraceMinutes: Math.max(0, Number(formEarlyOnGrace) || 0),
+        earlyOffGraceMinutes: Math.max(0, Number(formEarlyOffGrace) || 0),
+        forgotOnMinutes: Math.max(1, Number(formForgotOnMin) || 10),
+        anomalyAlertEmails: formAnomalyEmails
+          .split(/[\n,;]+/)
+          .map((s) => s.trim())
+          .filter(Boolean),
         onOffsets: parseOffsets(formOnOffsets, [-10, -5]),
         offOffsets: parseOffsets(formOffOffsets, [-5, 5]),
         syncIntervalMinutes: Math.max(2, Number(formSyncInterval) || 10),
@@ -418,6 +461,38 @@ export const UtilityOperationScheduleTab: React.FC = () => {
     }
   };
 
+  const openMappingsModal = async () => {
+    setMappingOpen(true);
+    setMappingLoading(true);
+    try {
+      const res = await api.getUtilityScheduleMappings();
+      setMappingRows(Array.isArray(res?.items) ? res.items : []);
+      setAuxPoints(Array.isArray(res?.points) ? res.points : []);
+    } catch (err: any) {
+      toast.error('Lỗi tải ánh xạ', err?.message || 'Không thể tải danh sách ánh xạ thiết bị');
+    } finally {
+      setMappingLoading(false);
+    }
+  };
+
+  const handleSaveMappings = async () => {
+    setSavingMappings(true);
+    try {
+      await api.saveUtilityScheduleMappings(
+        mappingRows.map((r) => ({
+          sheetEquipmentName: r.sheetEquipmentName,
+          utilityPointId: r.manualPointId || null,
+        })),
+      );
+      toast.success('Đã lưu ánh xạ', 'Cập nhật ánh xạ hệ thống Google Sheet ↔ CMMS thành công.');
+      setMappingOpen(false);
+    } catch (err: any) {
+      toast.error('Lưu ánh xạ thất bại', err?.message || 'Lỗi lưu ánh xạ');
+    } finally {
+      setSavingMappings(false);
+    }
+  };
+
   const todayStr = getLocalDateStr(0);
   const tomorrowStr = getLocalDateStr(1);
 
@@ -491,6 +566,14 @@ export const UtilityOperationScheduleTab: React.FC = () => {
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
                   {syncing ? 'Đang đồng bộ...' : 'Đồng bộ Sheet ngay'}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={openMappingsModal}
+                  className="gap-1.5"
+                >
+                  <Link2 className="h-3.5 w-3.5" /> Ánh xạ thiết bị
                 </Button>
                 <Button
                   variant="outline"
@@ -697,6 +780,63 @@ export const UtilityOperationScheduleTab: React.FC = () => {
         </div>
       )}
 
+      {/* Reverse Anomaly Alerts Log */}
+      {anomalies.length > 0 && (
+        <Card className="p-4 space-y-2.5 border-red-200 bg-red-50/20">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-red-700 m-0 flex items-center gap-1.5">
+            <ShieldAlert className="h-4 w-4" /> Cảnh báo ngược lệch lịch ngày{' '}
+            {selectedDate.split('-').reverse().join('/')} ({anomalies.length})
+          </h4>
+          <div className="rounded-lg border border-red-200 bg-background overflow-x-auto">
+            <table className="w-full text-xs border-collapse">
+              <thead className="bg-red-50/60 text-left text-[11px] text-red-900">
+                <tr className="border-b border-red-200">
+                  <th className="px-3 py-2">Thời điểm</th>
+                  <th className="px-3 py-2">Loại lệch</th>
+                  <th className="px-3 py-2">Hệ thống</th>
+                  <th className="px-3 py-2">Lịch Sheet</th>
+                  <th className="px-3 py-2">Người thao tác & Lý do</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {anomalies.map((a) => {
+                  const typeLabel: Record<string, string> = {
+                    UNSCHEDULED_ON: 'Bật máy không có lịch',
+                    WRONG_TIME_ON: 'Bật sai khung giờ',
+                    EARLY_OFF: 'Tắt sớm trước giờ',
+                    FORGOT_ON: 'Quên bật máy',
+                    FORGOT_OFF: 'Quên tắt máy',
+                  };
+                  return (
+                    <tr key={a.id}>
+                      <td className="px-3 py-2 whitespace-nowrap font-mono">
+                        {new Date(a.createdAt).toLocaleTimeString('vi-VN')}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-[11px]">
+                          {typeLabel[a.anomalyType] || a.anomalyType}
+                        </Badge>
+                      </td>
+                      <td className="px-3 py-2 font-medium text-foreground">
+                        {a.utilityPointName}
+                        {a.utilityPointCode ? ` (${a.utilityPointCode})` : ''}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap font-mono text-muted-foreground">
+                        {a.expectedWindow || '—'}
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground">
+                        <strong className="text-foreground">{a.actorName || 'Hệ thống'}</strong>
+                        {a.reason ? ` • ${a.reason}` : ''}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
       {/* Sent Reminder Logs */}
       {logs.length > 0 && (
         <Card className="p-4 space-y-2.5">
@@ -880,6 +1020,80 @@ export const UtilityOperationScheduleTab: React.FC = () => {
                 )}
               </div>
 
+              {/* Reverse Mismatch Alert Settings */}
+              <div className="space-y-2.5 rounded-lg border border-red-200/80 bg-red-50/30 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-red-900">Cảnh báo ngược khi bật/tắt nhầm so với lịch Sheet</div>
+                    <div className="text-[11px] text-red-800/80">
+                      Hiện cảnh báo ngay khi bấm Bật/Tắt lệch lịch & gửi email ngược cho quản lý nếu bật nhầm, tắt sớm hoặc quên bật/tắt.
+                    </div>
+                  </div>
+                  <input
+                    id="cfg-enable-mismatch"
+                    type="checkbox"
+                    checked={formEnableMismatch}
+                    onChange={(e) => setFormEnableMismatch(e.target.checked)}
+                    className="h-4 w-4 accent-primary cursor-pointer"
+                  />
+                </div>
+
+                {formEnableMismatch && (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div className="space-y-1">
+                        <Label htmlFor="cfg-early-on" className="text-[11px]">Cho phép bật sớm (phút)</Label>
+                        <Input
+                          id="cfg-early-on"
+                          type="number"
+                          min={0}
+                          max={120}
+                          className="h-8 text-xs"
+                          value={formEarlyOnGrace}
+                          onChange={(e) => setFormEarlyOnGrace(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="cfg-early-off" className="text-[11px]">Cho phép tắt sớm (phút)</Label>
+                        <Input
+                          id="cfg-early-off"
+                          type="number"
+                          min={0}
+                          max={120}
+                          className="h-8 text-xs"
+                          value={formEarlyOffGrace}
+                          onChange={(e) => setFormEarlyOffGrace(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="cfg-forgot-on" className="text-[11px]">Báo quên bật sau (phút)</Label>
+                        <Input
+                          id="cfg-forgot-on"
+                          type="number"
+                          min={1}
+                          max={120}
+                          className="h-8 text-xs"
+                          value={formForgotOnMin}
+                          onChange={(e) => setFormForgotOnMin(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="cfg-anom-emails" className="text-[11px]">
+                        Email Quản lý nhận cảnh báo ngược (ngăn cách bằng dấu phẩy — hệ thống tự gửi kèm ca trực hiện tại)
+                      </Label>
+                      <Input
+                        id="cfg-anom-emails"
+                        className="h-8 text-xs"
+                        value={formAnomalyEmails}
+                        onChange={(e) => setFormAnomalyEmails(e.target.value)}
+                        placeholder="VD: hiepmaihoa1977@gmail.com, hoangcuong18971994@gmail.com"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Dedicated recipient emails */}
               <div className="space-y-2">
                 <Label>
@@ -1026,6 +1240,90 @@ export const UtilityOperationScheduleTab: React.FC = () => {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Mapping Dialog: Google Sheet <-> CMMS UtilityPoint */}
+      <Dialog open={mappingOpen} onOpenChange={(o) => !o && !savingMappings && setMappingOpen(false)}>
+        <DialogContent className="max-w-3xl max-h-[85vh] flex flex-col p-0 gap-0 overflow-hidden">
+          <DialogHeader className="px-6 py-4 border-b border-border shrink-0">
+            <DialogTitle className="flex items-center gap-2">
+              <Link2 className="h-4 w-4 text-primary" />
+              Ánh xạ Hệ thống Google Sheet ↔ Điểm phụ trợ CMMS
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3 text-xs">
+            <p className="text-muted-foreground m-0">
+              Hệ thống tự động khớp theo tên chính (VD: <code>HVAC 04- Siro Thuốc</code> ↔ <code>HVAC 4</code>). Bạn có thể chọn ghi đè thủ công bên dưới nếu tên khác nhau.
+            </p>
+
+            {mappingLoading ? (
+              <div className="py-10 text-center text-muted-foreground">
+                <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2 text-primary" />
+                Đang tải danh sách ánh xạ...
+              </div>
+            ) : mappingRows.length === 0 ? (
+              <div className="py-8 text-center text-muted-foreground">
+                Chưa có dữ liệu từ Google Sheet. Hãy bấm "Đồng bộ Sheet ngay" trước.
+              </div>
+            ) : (
+              <div className="rounded-lg border border-border overflow-hidden">
+                <table className="w-full text-xs border-collapse">
+                  <thead className="bg-muted/50 text-left text-[11px] text-muted-foreground">
+                    <tr className="border-b border-border">
+                      <th className="px-3 py-2">Tên trên Google Sheet</th>
+                      <th className="px-3 py-2">Điểm phụ trợ CMMS tương ứng</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {mappingRows.map((row, idx) => (
+                      <tr key={row.sheetEquipmentName}>
+                        <td className="px-3 py-2">
+                          <div className="font-medium text-foreground">{row.sheetEquipmentName}</div>
+                          {row.suggestedPointId && !row.manualPointId && (
+                            <div className="text-[11px] text-emerald-700">✓ Đã tự động khớp</div>
+                          )}
+                        </td>
+                        <td className="px-3 py-2">
+                          <select
+                            aria-label={`Ánh xạ cho ${row.sheetEquipmentName}`}
+                            value={row.manualPointId ?? row.suggestedPointId ?? ''}
+                            onChange={(e) => {
+                              const val = e.target.value || null;
+                              setMappingRows((prev) =>
+                                prev.map((r, i) =>
+                                  i === idx ? { ...r, manualPointId: val, effectivePointId: val } : r,
+                                ),
+                              );
+                            }}
+                            className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                          >
+                            <option value="">-- Không liên kết (chỉ gửi nhắc mail) --</option>
+                            {auxPoints.map((pt) => (
+                              <option key={pt.id} value={pt.id}>
+                                {pt.code} — {pt.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="px-6 py-3.5 border-t border-border shrink-0 sm:justify-end bg-card">
+            <Button type="button" variant="outline" onClick={() => setMappingOpen(false)} disabled={savingMappings}>
+              Đóng
+            </Button>
+            <Button type="button" onClick={handleSaveMappings} disabled={savingMappings || mappingLoading} className="gap-1.5">
+              {savingMappings ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              Lưu ánh xạ
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

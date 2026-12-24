@@ -9,6 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
 import { parseEmailList } from '../mail/mail-config.service';
 import {
+  SaveUtilityScheduleMappingsDto,
   TestSendUtilityScheduleDto,
   UpdateUtilityScheduleConfigDto,
 } from './dto/utility-schedule-reminder.dto';
@@ -42,6 +43,11 @@ export interface UtilityScheduleReminderConfig {
   recipientMode: ScheduleRecipientMode;
   attendanceDepartment: string;
   fallbackToCustomWhenNoShift: boolean;
+  enableMismatchAlert: boolean;
+  earlyOnGraceMinutes: number;
+  earlyOffGraceMinutes: number;
+  forgotOnMinutes: number;
+  anomalyAlertEmails: string[];
   onOffsets: number[]; // e.g. [-10, -5]
   offOffsets: number[]; // e.g. [-5, 5]
   syncIntervalMinutes: number;
@@ -194,6 +200,31 @@ export function minutesToTime(totalMinutes: number): string {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
+/**
+ * Chuẩn hóa tên thiết bị để tự động khớp Google Sheet <-> UtilityPoint trong CMMS.
+ * VD: "HVAC 04- Siro Thuốc" -> "hvac 4", "HVAC 6 - siro dược liệu" -> "hvac 6", "Điều hòa PX4" -> "dieu hoa px4"
+ */
+export function extractCanonicalEquipmentKey(rawName?: string | null): string {
+  if (!rawName) return '';
+  let text = String(rawName)
+    .replace(/\([^)]*\)/g, ' ') // bỏ ghi chú trong ngoặc nếu có
+    .split(/\s*-\s*/)[0] // lấy phần tên chính trước dấu '-'
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Chuẩn hóa số có số 0 đứng đầu: "hvac 04" -> "hvac 4", "px 04" -> "px 4"
+  text = text.replace(/\b0+(\d+)\b/g, '$1');
+  // Chuẩn hóa dính chữ + số cho HVAC: "hvac04" -> "hvac 4"
+  text = text.replace(/\bhvac\s*0*(\d+)\b/g, 'hvac $1');
+  return text;
+}
+
 @Injectable()
 export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(UtilityScheduleReminderService.name);
@@ -239,6 +270,11 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
       recipientMode: 'CUSTOM_ONLY',
       attendanceDepartment: 'Cơ Điện',
       fallbackToCustomWhenNoShift: true,
+      enableMismatchAlert: true,
+      earlyOnGraceMinutes: 20,
+      earlyOffGraceMinutes: 15,
+      forgotOnMinutes: 10,
+      anomalyAlertEmails: [],
       onOffsets: [-10, -5],
       offOffsets: [-5, 5],
       syncIntervalMinutes: 10,
@@ -277,6 +313,23 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
           typeof parsed.fallbackToCustomWhenNoShift === 'boolean'
             ? parsed.fallbackToCustomWhenNoShift
             : defaults.fallbackToCustomWhenNoShift,
+        enableMismatchAlert:
+          typeof parsed.enableMismatchAlert === 'boolean'
+            ? parsed.enableMismatchAlert
+            : defaults.enableMismatchAlert,
+        earlyOnGraceMinutes:
+          Number.isInteger(parsed.earlyOnGraceMinutes) && parsed.earlyOnGraceMinutes >= 0
+            ? parsed.earlyOnGraceMinutes
+            : defaults.earlyOnGraceMinutes,
+        earlyOffGraceMinutes:
+          Number.isInteger(parsed.earlyOffGraceMinutes) && parsed.earlyOffGraceMinutes >= 0
+            ? parsed.earlyOffGraceMinutes
+            : defaults.earlyOffGraceMinutes,
+        forgotOnMinutes:
+          Number.isInteger(parsed.forgotOnMinutes) && parsed.forgotOnMinutes >= 1
+            ? parsed.forgotOnMinutes
+            : defaults.forgotOnMinutes,
+        anomalyAlertEmails: parseEmailList(parsed.anomalyAlertEmails),
         onOffsets:
           Array.isArray(parsed.onOffsets) && parsed.onOffsets.length > 0
             ? Array.from(
@@ -334,6 +387,21 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
         : {}),
       ...(typeof dto.fallbackToCustomWhenNoShift === 'boolean'
         ? { fallbackToCustomWhenNoShift: dto.fallbackToCustomWhenNoShift }
+        : {}),
+      ...(typeof dto.enableMismatchAlert === 'boolean'
+        ? { enableMismatchAlert: dto.enableMismatchAlert }
+        : {}),
+      ...(dto.earlyOnGraceMinutes !== undefined
+        ? { earlyOnGraceMinutes: dto.earlyOnGraceMinutes }
+        : {}),
+      ...(dto.earlyOffGraceMinutes !== undefined
+        ? { earlyOffGraceMinutes: dto.earlyOffGraceMinutes }
+        : {}),
+      ...(dto.forgotOnMinutes !== undefined
+        ? { forgotOnMinutes: dto.forgotOnMinutes }
+        : {}),
+      ...(dto.anomalyAlertEmails !== undefined
+        ? { anomalyAlertEmails: parseEmailList(dto.anomalyAlertEmails) }
         : {}),
       ...(dto.onOffsets !== undefined
         ? {
@@ -424,41 +492,105 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
     const dataStartRow = dayHeaderRowIdx + (hasSubHeader ? 2 : 1);
 
     let currentGroup = 'Hệ thống phụ trợ';
-    const entries: ParsedSheetEntry[] = [];
+    const entryMap = new Map<string, ParsedSheetEntry>();
     const maxDaysInMonth = new Date(sheetYear, sheetMonth, 0).getDate();
+    let inExtraHoursTable = false;
 
     for (let r = dataStartRow; r < matrix.length; r++) {
       const row = matrix[r];
+      const joinedRow = row.join(' ').toLowerCase();
+
+      // Detect start of Table 2 ("Đăng ký thêm giờ") or repeated header row
+      if (joinedRow.includes('đăng ký thêm giờ') || joinedRow.includes('kế hoạch sử dụng điều hòa')) {
+        inExtraHoursTable = true;
+        continue;
+      }
+      if (
+        (row[0] || '').trim().toLowerCase() === 'stt' &&
+        (joinedRow.includes('tên hệ thống') || joinedRow.includes('thiết bị'))
+      ) {
+        inExtraHoursTable = true;
+        continue;
+      }
+      if (row.some((cell) => /^\s*(bật|tắt)\s*$/i.test(cell || '')) && !(row[1] || '').trim()) {
+        continue;
+      }
+
       const stt = (row[0] || '').trim();
       const name = (row[1] || '').trim();
       if (!name) continue;
 
-      // Section header row (no STT, has title text, and no time cells)
-      const hasAnyTimeCell = Array.from(dayColMap.values()).some(
+      const hasAnyValueCell = Array.from(dayColMap.values()).some(
         ({ onCol, offCol }) =>
-          normalizeScheduleTime(row[onCol]) || normalizeScheduleTime(row[offCol]),
+          Boolean((row[onCol] || '').trim()) || Boolean((row[offCol] || '').trim()),
       );
-      if (!stt && !hasAnyTimeCell) {
+      if (!stt && !hasAnyValueCell) {
         currentGroup = name;
         continue;
       }
 
       for (const [dayNum, { onCol, offCol }] of dayColMap.entries()) {
         if (dayNum > maxDaysInMonth) continue;
-        const turnOnTime = normalizeScheduleTime(row[onCol]);
-        const turnOffTime = normalizeScheduleTime(row[offCol]);
-        if (!turnOnTime && !turnOffTime) continue;
-
         const scheduleDate = `${sheetYear}-${String(sheetMonth).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-        entries.push({
-          scheduleDate,
-          groupName: currentGroup,
-          equipmentName: name,
-          turnOnTime,
-          turnOffTime,
-        });
+        const key = `${scheduleDate}|${name}`;
+
+        if (!inExtraHoursTable) {
+          const turnOnTime = normalizeScheduleTime(row[onCol]);
+          const turnOffTime = normalizeScheduleTime(row[offCol]);
+          if (!turnOnTime && !turnOffTime) continue;
+
+          entryMap.set(key, {
+            scheduleDate,
+            groupName: currentGroup,
+            equipmentName: name,
+            turnOnTime,
+            turnOffTime,
+          });
+        } else {
+          // Table 2: "Đăng ký thêm giờ" — supports either HH:mm override or extra hours number (e.g. "2" = +2h)
+          const rawOn = (row[onCol] || '').trim();
+          const rawOff = (row[offCol] || '').trim();
+          if (!rawOn && !rawOff) continue;
+
+          const extraOnTime = normalizeScheduleTime(rawOn);
+          const extraOffTime = normalizeScheduleTime(rawOff);
+          const existing = entryMap.get(key);
+
+          if (extraOnTime || extraOffTime) {
+            if (existing) {
+              // Expand window to cover extra registration
+              if (extraOnTime && (!existing.turnOnTime || extraOnTime < existing.turnOnTime)) {
+                existing.turnOnTime = extraOnTime;
+              }
+              if (extraOffTime && (!existing.turnOffTime || extraOffTime > existing.turnOffTime)) {
+                existing.turnOffTime = extraOffTime;
+              }
+            } else {
+              entryMap.set(key, {
+                scheduleDate,
+                groupName: currentGroup,
+                equipmentName: name,
+                turnOnTime: extraOnTime,
+                turnOffTime: extraOffTime,
+              });
+            }
+          } else {
+            // Numeric extra hours (e.g. "2" or "1.5") -> extend turnOffTime by N hours
+            const rawNum = (rawOn || rawOff).replace(',', '.');
+            const extraHours = parseFloat(rawNum);
+            if (Number.isFinite(extraHours) && extraHours > 0 && existing?.turnOffTime) {
+              const extendedMin = Math.min(
+                23 * 60 + 59,
+                timeToMinutes(existing.turnOffTime) + Math.round(extraHours * 60),
+              );
+              existing.turnOffTime = minutesToTime(extendedMin);
+            }
+          }
+        }
       }
     }
+
+    const entries = Array.from(entryMap.values());
 
     return {
       sheetTitle: titleParts.join(' — ') || `Lịch vận hành tháng ${sheetMonth}/${sheetYear}`,
@@ -1030,6 +1162,21 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
         });
         if (alreadySent) continue;
 
+        // Tối ưu mốc nhắc sau giờ TẮT (+5p): nếu máy đã map & đã được bấm OFF trên CMMS thì lọc bỏ không nhắc thừa
+        let activeItems = slot.items;
+        if (slot.actionType === 'OFF' && offset > 0) {
+          const pointStatusMap = await this.buildSheetNameToPointStatusMap();
+          const stillRunning = slot.items.filter((it) => {
+            const pt = pointStatusMap.get(it.equipmentName);
+            if (!pt) return true; // chưa map điểm -> vẫn gửi nhắc bình thường
+            return pt.currentStatus === 'RUNNING';
+          });
+          if (stillRunning.length === 0) {
+            continue;
+          }
+          activeItems = stillRunning;
+        }
+
         const resolvedRecipients = await this.resolveRecipientsForSlot(
           vn.dateStr,
           slot.scheduledTime,
@@ -1047,7 +1194,7 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
           actionType: slot.actionType,
           scheduledTime: slot.scheduledTime,
           offsetMinutes: offset,
-          items: slot.items,
+          items: activeItems,
         });
 
         const recipientName =
@@ -1086,15 +1233,63 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
             actionType: slot.actionType,
             scheduledTime: slot.scheduledTime,
             offsetMinutes: offset,
-            equipmentCount: slot.items.length,
-            equipmentNamesJson: JSON.stringify(slot.items.map((i) => i.equipmentName)),
+            equipmentCount: activeItems.length,
+            equipmentNamesJson: JSON.stringify(activeItems.map((i) => i.equipmentName)),
             recipientsJson: JSON.stringify(resolvedRecipients.emails),
             status: logStatus,
             errorMessage: delivery.success ? null : delivery.message,
           },
         });
 
+        // Nếu quá giờ tắt (+offset) mà máy đã map vẫn RUNNING -> ghi nhận anomaly FORGOT_OFF
+        if (slot.actionType === 'OFF' && offset > 0 && config.enableMismatchAlert) {
+          const pointStatusMap = await this.buildSheetNameToPointStatusMap();
+          for (const it of activeItems) {
+            const pt = pointStatusMap.get(it.equipmentName);
+            if (pt && pt.currentStatus === 'RUNNING') {
+              await this.recordForgotAnomalyIfNew({
+                dedupeKey: `${vn.dateStr}|FORGOT_OFF|${pt.id}|${slot.scheduledTime}`,
+                scheduleDate: vn.dateStr,
+                point: pt,
+                sheetEquipmentName: it.equipmentName,
+                anomalyType: 'FORGOT_OFF',
+                actualStatus: 'RUNNING',
+                expectedWindow: `${it.turnOnTime || '—'} - ${it.turnOffTime || '—'}`,
+                config,
+                scheduledTime: slot.scheduledTime,
+              });
+            }
+          }
+        }
+
         sentCount++;
+      }
+    }
+
+    // Quét thêm lỗi QUÊN BẬT (FORGOT_ON): quá giờ bật forgotOnMinutes mà máy đã map vẫn chưa RUNNING
+    if (config.enableMismatchAlert && config.forgotOnMinutes > 0) {
+      const pointStatusMap = await this.buildSheetNameToPointStatusMap();
+      for (const slot of grouped.values()) {
+        if (slot.actionType !== 'ON') continue;
+        const triggerMin = timeToMinutes(slot.scheduledTime) + config.forgotOnMinutes;
+        if (vn.totalMinutes < triggerMin || vn.totalMinutes > triggerMin + 1) continue;
+
+        for (const it of slot.items) {
+          const pt = pointStatusMap.get(it.equipmentName);
+          if (pt && pt.currentStatus !== 'RUNNING') {
+            await this.recordForgotAnomalyIfNew({
+              dedupeKey: `${vn.dateStr}|FORGOT_ON|${pt.id}|${slot.scheduledTime}`,
+              scheduleDate: vn.dateStr,
+              point: pt,
+              sheetEquipmentName: it.equipmentName,
+              anomalyType: 'FORGOT_ON',
+              actualStatus: pt.currentStatus || 'OFF',
+              expectedWindow: `${it.turnOnTime || '—'} - ${it.turnOffTime || '—'}`,
+              config,
+              scheduledTime: slot.scheduledTime,
+            });
+          }
+        }
       }
     }
 
@@ -1191,5 +1386,473 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
       scheduledTime: chosenTime,
       equipmentCount: itemsToSend.length,
     };
+  }
+
+  // ─── MAPPING (GOOGLE SHEET <-> UTILITY POINT) & REVERSE ANOMALY ALERTS ─────
+
+  private async getAuxiliaryPoints() {
+    if (!this.prisma.utilityPoint?.findMany) return [];
+    const points = await this.prisma.utilityPoint.findMany({
+      where: { isActive: true },
+      select: { id: true, code: true, name: true, type: true, location: true, currentStatus: true },
+      orderBy: { code: 'asc' },
+    });
+    return points.filter((p) => p.type !== 'ELECTRICITY' && p.type !== 'WATER');
+  }
+
+  private async buildSheetNameToPointStatusMap() {
+    const [points, manualMappings, distinctEntries] = await Promise.all([
+      this.getAuxiliaryPoints(),
+      this.prisma.utilitySchedulePointMapping?.findMany
+        ? this.prisma.utilitySchedulePointMapping.findMany({ where: { isActive: true } })
+        : Promise.resolve([]),
+      this.prisma.utilityOperationScheduleEntry.findMany({
+        select: { equipmentName: true },
+        distinct: ['equipmentName'],
+      }),
+    ]);
+
+    const pointById = new Map(points.map((p) => [p.id, p]));
+    const pointByCanonical = new Map<string, (typeof points)[number]>();
+    for (const p of points) {
+      const key = extractCanonicalEquipmentKey(p.name);
+      if (key && !pointByCanonical.has(key)) pointByCanonical.set(key, p);
+    }
+
+    const result = new Map<string, (typeof points)[number]>();
+    for (const m of manualMappings) {
+      const pt = pointById.get(m.utilityPointId);
+      if (pt) result.set(m.sheetEquipmentName, pt);
+    }
+    for (const e of distinctEntries) {
+      if (result.has(e.equipmentName)) continue;
+      const key = extractCanonicalEquipmentKey(e.equipmentName);
+      const matched = key ? pointByCanonical.get(key) : undefined;
+      if (matched) result.set(e.equipmentName, matched);
+    }
+    return result;
+  }
+
+  async getMappings() {
+    const [points, manualMappings, distinctEntries] = await Promise.all([
+      this.getAuxiliaryPoints(),
+      this.prisma.utilitySchedulePointMapping.findMany({ where: { isActive: true } }),
+      this.prisma.utilityOperationScheduleEntry.findMany({
+        select: { equipmentName: true, groupName: true },
+        distinct: ['equipmentName'],
+        orderBy: { equipmentName: 'asc' },
+      }),
+    ]);
+
+    const manualBySheet = new Map(manualMappings.map((m) => [m.sheetEquipmentName, m.utilityPointId]));
+    const pointByCanonical = new Map<string, (typeof points)[number]>();
+    for (const p of points) {
+      const key = extractCanonicalEquipmentKey(p.name);
+      if (key && !pointByCanonical.has(key)) pointByCanonical.set(key, p);
+    }
+
+    const items = distinctEntries.map((e) => {
+      const canonical = extractCanonicalEquipmentKey(e.equipmentName);
+      const suggested = canonical ? pointByCanonical.get(canonical) : undefined;
+      const manualPointId = manualBySheet.get(e.equipmentName) || null;
+      return {
+        sheetEquipmentName: e.equipmentName,
+        groupName: e.groupName,
+        canonicalKey: canonical,
+        manualPointId,
+        suggestedPointId: suggested?.id || null,
+        effectivePointId: manualPointId || suggested?.id || null,
+      };
+    });
+
+    return { items, points };
+  }
+
+  async saveMappings(dto: SaveUtilityScheduleMappingsDto) {
+    const rows = Array.isArray(dto.mappings) ? dto.mappings : [];
+    await this.prisma.$transaction(async (tx) => {
+      for (const m of rows) {
+        const name = (m.sheetEquipmentName || '').trim();
+        if (!name) continue;
+        if (!m.utilityPointId) {
+          await tx.utilitySchedulePointMapping.deleteMany({
+            where: { sheetEquipmentName: name },
+          });
+        } else {
+          await tx.utilitySchedulePointMapping.upsert({
+            where: { sheetEquipmentName: name },
+            update: { utilityPointId: m.utilityPointId, isActive: true },
+            create: { sheetEquipmentName: name, utilityPointId: m.utilityPointId, isActive: true },
+          });
+        }
+      }
+    });
+    return this.getMappings();
+  }
+
+  async checkActionAgainstSchedule(
+    pointId: string,
+    targetStatus: 'RUNNING' | 'OFF' | string,
+    now = new Date(),
+  ): Promise<{
+    isMismatch: boolean;
+    anomalyType: 'UNSCHEDULED_ON' | 'WRONG_TIME_ON' | 'EARLY_OFF' | null;
+    message: string;
+    expectedWindow: string;
+    sheetEquipmentName: string | null;
+    pointName: string;
+    pointCode: string;
+  }> {
+    const config = await this.getConfig();
+    const point = this.prisma.utilityPoint?.findUnique
+      ? await this.prisma.utilityPoint.findUnique({
+          where: { id: pointId },
+          select: { id: true, code: true, name: true, type: true },
+        })
+      : null;
+
+    const pointName = point?.name || pointId;
+    const pointCode = point?.code || '';
+
+    if (!config.enableMismatchAlert || !point || (targetStatus !== 'RUNNING' && targetStatus !== 'OFF')) {
+      return {
+        isMismatch: false,
+        anomalyType: null,
+        message: 'Hợp lệ',
+        expectedWindow: '',
+        sheetEquipmentName: null,
+        pointName,
+        pointCode,
+      };
+    }
+
+    const vn = getVietnamDateParts(now);
+
+    // Find all schedule entries for today that match this point (via manual mapping or canonical key)
+    const [manualMaps, todayEntries] = await Promise.all([
+      this.prisma.utilitySchedulePointMapping?.findMany
+        ? this.prisma.utilitySchedulePointMapping.findMany({
+            where: { utilityPointId: point.id, isActive: true },
+          })
+        : Promise.resolve([]),
+      this.prisma.utilityOperationScheduleEntry.findMany({
+        where: { scheduleDate: vn.dateStr },
+      }),
+    ]);
+
+    // Check if sheet even has data for this month (avoid false positives when sheet hasn't been synced yet)
+    const anyEntriesCount =
+      todayEntries.length > 0
+        ? todayEntries.length
+        : await this.prisma.utilityOperationScheduleEntry.count({
+            where: { sheetMonth: vn.month, sheetYear: vn.year },
+          });
+    if (anyEntriesCount === 0) {
+      return {
+        isMismatch: false,
+        anomalyType: null,
+        message: 'Chưa có dữ liệu lịch Google Sheet cho tháng hiện tại.',
+        expectedWindow: '',
+        sheetEquipmentName: null,
+        pointName,
+        pointCode,
+      };
+    }
+
+    const manualSheetNames = new Set(manualMaps.map((m) => m.sheetEquipmentName));
+    const pointCanonical = extractCanonicalEquipmentKey(point.name);
+
+    const matchedToday = todayEntries.filter(
+      (e) =>
+        manualSheetNames.has(e.equipmentName) ||
+        (pointCanonical && extractCanonicalEquipmentKey(e.equipmentName) === pointCanonical),
+    );
+
+    // Check if this point is even tracked on the sheet (in any day of this month)
+    if (matchedToday.length === 0) {
+      if (targetStatus === 'OFF') {
+        // Turning OFF an unscheduled system is always safe/good
+        return {
+          isMismatch: false,
+          anomalyType: null,
+          message: 'Tắt hệ thống hợp lệ.',
+          expectedWindow: 'Không có lịch hôm nay',
+          sheetEquipmentName: Array.from(manualSheetNames)[0] || null,
+          pointName,
+          pointCode,
+        };
+      }
+
+      // Verify if this point corresponds to any known sheet equipment (tracked on sheet)
+      let isTrackedOnSheet = manualSheetNames.size > 0;
+      if (!isTrackedOnSheet && pointCanonical) {
+        const monthEquipNames = await this.prisma.utilityOperationScheduleEntry.findMany({
+          where: { sheetMonth: vn.month, sheetYear: vn.year },
+          select: { equipmentName: true },
+          distinct: ['equipmentName'],
+        });
+        isTrackedOnSheet = monthEquipNames.some(
+          (e) => extractCanonicalEquipmentKey(e.equipmentName) === pointCanonical,
+        );
+      }
+
+      if (!isTrackedOnSheet) {
+        return {
+          isMismatch: false,
+          anomalyType: null,
+          message: 'Hệ thống này không nằm trong danh sách theo dõi của Google Sheet.',
+          expectedWindow: '',
+          sheetEquipmentName: null,
+          pointName,
+          pointCode,
+        };
+      }
+
+      return {
+        isMismatch: true,
+        anomalyType: 'UNSCHEDULED_ON',
+        message: `Hệ thống "${point.name}" KHÔNG CÓ LỊCH chạy ngày hôm nay (${vn.dateStr.split('-').reverse().join('/')}). Bạn có đang bật nhầm hệ thống không?`,
+        expectedWindow: 'Không có lịch hôm nay',
+        sheetEquipmentName: Array.from(manualSheetNames)[0] || point.name,
+        pointName,
+        pointCode,
+      };
+    }
+
+    // Has schedule today -> compute combined [earliestOn, latestOff] window
+    const onTimes = matchedToday.map((e) => e.turnOnTime).filter((t): t is string => Boolean(t)).sort();
+    const offTimes = matchedToday.map((e) => e.turnOffTime).filter((t): t is string => Boolean(t)).sort();
+    const firstOn = onTimes[0] || null;
+    const lastOff = offTimes[offTimes.length - 1] || null;
+    const expectedWindow = `${firstOn || '—'} - ${lastOff || '—'}`;
+    const sheetName = matchedToday[0].equipmentName;
+    const nowTimeStr = minutesToTime(vn.totalMinutes);
+
+    if (targetStatus === 'RUNNING') {
+      if (firstOn) {
+        const allowedStart = timeToMinutes(firstOn) - config.earlyOnGraceMinutes;
+        if (vn.totalMinutes < allowedStart) {
+          return {
+            isMismatch: true,
+            anomalyType: 'WRONG_TIME_ON',
+            message: `Hệ thống "${point.name}" có lịch bật lúc ${firstOn} (lịch: ${expectedWindow}), hiện tại mới ${nowTimeStr} (sớm hơn ngưỡng cho phép ${config.earlyOnGraceMinutes} phút).`,
+            expectedWindow,
+            sheetEquipmentName: sheetName,
+            pointName,
+            pointCode,
+          };
+        }
+      }
+      if (lastOff && vn.totalMinutes > timeToMinutes(lastOff) + 15) {
+        return {
+          isMismatch: true,
+          anomalyType: 'WRONG_TIME_ON',
+          message: `Hệ thống "${point.name}" đã hết giờ chạy lúc ${lastOff} (lịch: ${expectedWindow}), hiện tại là ${nowTimeStr}. Bạn có đang bật nhầm không?`,
+          expectedWindow,
+          sheetEquipmentName: sheetName,
+          pointName,
+          pointCode,
+        };
+      }
+    }
+
+    if (targetStatus === 'OFF' && lastOff) {
+      const allowedOff = timeToMinutes(lastOff) - config.earlyOffGraceMinutes;
+      if (vn.totalMinutes < allowedOff && (!firstOn || vn.totalMinutes >= timeToMinutes(firstOn) - config.earlyOnGraceMinutes)) {
+        return {
+          isMismatch: true,
+          anomalyType: 'EARLY_OFF',
+          message: `Hệ thống "${point.name}" có lịch chạy tới ${lastOff} (hiện tại mới ${nowTimeStr}, sớm hơn ${config.earlyOffGraceMinutes} phút). Tắt sớm có thể ảnh hưởng sản xuất!`,
+          expectedWindow,
+          sheetEquipmentName: sheetName,
+          pointName,
+          pointCode,
+        };
+      }
+    }
+
+    return {
+      isMismatch: false,
+      anomalyType: null,
+      message: `Đúng lịch (${expectedWindow}).`,
+      expectedWindow,
+      sheetEquipmentName: sheetName,
+      pointName,
+      pointCode,
+    };
+  }
+
+  private async resolveAnomalyRecipients(
+    scheduleDate: string,
+    nowTime: string,
+    config: UtilityScheduleReminderConfig,
+  ): Promise<string[]> {
+    const managerEmails = parseEmailList(config.anomalyAlertEmails);
+    const shiftResolved = await this.resolveRecipientsForSlot(scheduleDate, nowTime, config);
+    return parseEmailList([...managerEmails, ...shiftResolved.emails]);
+  }
+
+  async evaluateAndRecordActionAnomaly(
+    pointId: string,
+    targetStatus: string,
+    actor: any,
+    reason?: string,
+    now = new Date(),
+  ) {
+    try {
+      const check = await this.checkActionAgainstSchedule(pointId, targetStatus, now);
+      if (!check.isMismatch || !check.anomalyType) return null;
+
+      const vn = getVietnamDateParts(now);
+      const nowTime = minutesToTime(vn.totalMinutes);
+      const config = await this.getConfig();
+      const recipients = await this.resolveAnomalyRecipients(vn.dateStr, nowTime, config);
+      const actorName = actor?.name || actor?.email || 'Nhân viên vận hành';
+
+      const log = await this.prisma.utilityScheduleAnomalyLog.create({
+        data: {
+          scheduleDate: vn.dateStr,
+          utilityPointId: pointId,
+          utilityPointCode: check.pointCode || null,
+          utilityPointName: check.pointName,
+          sheetEquipmentName: check.sheetEquipmentName,
+          anomalyType: check.anomalyType,
+          actualStatus: targetStatus,
+          expectedWindow: check.expectedWindow,
+          actorId: actor?.id || null,
+          actorName,
+          reason: reason?.trim() || null,
+          notifiedEmailsJson: JSON.stringify(recipients),
+        },
+      });
+
+      const titleMap: Record<string, string> = {
+        UNSCHEDULED_ON: `CẢNH BÁO BẬT NHẦM: ${check.pointName} (Không có lịch hôm nay)`,
+        WRONG_TIME_ON: `CẢNH BÁO BẬT SAI GIỜ: ${check.pointName} (Lịch: ${check.expectedWindow})`,
+        EARLY_OFF: `CẢNH BÁO TẮT SỚM: ${check.pointName} (Lịch tắt: ${check.expectedWindow})`,
+      };
+
+      // In-app notification
+      if (this.prisma.notification?.create) {
+        await this.prisma.notification.create({
+          data: {
+            department: 'Cơ Điện',
+            title: titleMap[check.anomalyType] || `Cảnh báo lệch lịch: ${check.pointName}`,
+            message: `${actorName} vừa chuyển "${check.pointName}" sang ${targetStatus} lúc ${nowTime}. ${check.message}${reason ? ` Lý do: ${reason}` : ''}`,
+          },
+        });
+      }
+
+      // Reverse Alert Email
+      if (recipients.length > 0) {
+        await this.mailService.sendDkPharmaEmailDetailed({
+          to: recipients,
+          recipientName: 'Quản lý & Ca trực Cơ Điện',
+          subject: `[CMMS] [CẢNH BÁO LỆCH LỊCH] ${check.pointName} — ${check.anomalyType === 'EARLY_OFF' ? 'Tắt sớm' : 'Bật sai lịch'} lúc ${nowTime}`,
+          title: titleMap[check.anomalyType] || 'Cảnh báo vận hành lệch lịch Google Sheet',
+          badgeText: 'CẢNH BÁO LỆCH LỊCH',
+          badgeColor: 'red',
+          summaryMessage: check.message,
+          metadata: [
+            { label: 'Hệ thống', value: `${check.pointName}${check.pointCode ? ` (${check.pointCode})` : ''}` },
+            { label: 'Thao tác vừa thực hiện', value: `${targetStatus === 'RUNNING' ? 'BẬT MÁY' : 'TẮT MÁY'} lúc ${nowTime}` },
+            { label: 'Lịch đăng ký trên Sheet', value: check.expectedWindow || 'Không có lịch' },
+            { label: 'Người thực hiện', value: actorName },
+            ...(reason ? [{ label: 'Lý do ghi nhận', value: reason }] : []),
+          ],
+          notes: 'Vui lòng kiểm tra lại ngay tại hiện trường xem có bật/tắt nhầm hệ thống hay chạy bổ sung ngoài kế hoạch.',
+          actionText: 'Kiểm tra trạng thái hệ thống phụ trợ',
+          actionPath: '/utilities',
+        });
+      }
+
+      return log;
+    } catch (err: any) {
+      this.logger.warn(`[UTILITY-ANOMALY] Error evaluating action anomaly: ${err?.message}`);
+      return null;
+    }
+  }
+
+  private async recordForgotAnomalyIfNew(params: {
+    dedupeKey: string;
+    scheduleDate: string;
+    point: { id: string; code: string; name: string };
+    sheetEquipmentName: string;
+    anomalyType: 'FORGOT_ON' | 'FORGOT_OFF';
+    actualStatus: string;
+    expectedWindow: string;
+    config: UtilityScheduleReminderConfig;
+    scheduledTime: string;
+  }) {
+    const existing = await this.prisma.utilityScheduleAnomalyLog.findUnique({
+      where: { dedupeKey: params.dedupeKey },
+      select: { id: true },
+    });
+    if (existing) return;
+
+    const recipients = await this.resolveAnomalyRecipients(
+      params.scheduleDate,
+      params.scheduledTime,
+      params.config,
+    );
+
+    await this.prisma.utilityScheduleAnomalyLog.create({
+      data: {
+        dedupeKey: params.dedupeKey,
+        scheduleDate: params.scheduleDate,
+        utilityPointId: params.point.id,
+        utilityPointCode: params.point.code,
+        utilityPointName: params.point.name,
+        sheetEquipmentName: params.sheetEquipmentName,
+        anomalyType: params.anomalyType,
+        actualStatus: params.actualStatus,
+        expectedWindow: params.expectedWindow,
+        actorName: 'Hệ thống tự động kiểm tra',
+        reason:
+          params.anomalyType === 'FORGOT_ON'
+            ? `Đã quá giờ bật ${params.scheduledTime} (+${params.config.forgotOnMinutes}p) nhưng trạng thái máy trên CMMS vẫn đang ${params.actualStatus}.`
+            : `Đã quá giờ tắt ${params.scheduledTime} nhưng trạng thái máy trên CMMS vẫn đang RUNNING.`,
+        notifiedEmailsJson: JSON.stringify(recipients),
+      },
+    });
+
+    if (params.anomalyType === 'FORGOT_ON' && recipients.length > 0) {
+      await this.mailService.sendDkPharmaEmailDetailed({
+        to: recipients,
+        recipientName: 'Quản lý & Ca trực Cơ Điện',
+        subject: `[CMMS] [QUÊN BẬT MÁY ${params.scheduledTime}] ${params.point.name} vẫn đang TẮT`,
+        title: `Cảnh báo: ${params.point.name} chưa được bật sau ${params.config.forgotOnMinutes} phút`,
+        badgeText: 'CHƯA BẬT MÁY',
+        badgeColor: 'red',
+        summaryMessage: `Hệ thống "${params.point.name}" có lịch bật lúc ${params.scheduledTime} (${params.expectedWindow}), nhưng đã quá ${params.config.forgotOnMinutes} phút mà trạng thái trên CMMS vẫn đang ${params.actualStatus}.`,
+        metadata: [
+          { label: 'Hệ thống', value: `${params.point.name} (${params.point.code})` },
+          { label: 'Lịch đăng ký', value: params.expectedWindow },
+          { label: 'Trạng thái hiện tại', value: params.actualStatus },
+        ],
+        notes: 'Vui lòng kiểm tra và bật hệ thống ngay để đảm bảo điều kiện sản xuất cho phân xưởng.',
+        actionText: 'Mở điều khiển hệ thống phụ trợ',
+        actionPath: '/utilities',
+      });
+    }
+  }
+
+  async getAnomalyLogs(params?: { date?: string; limit?: number }) {
+    const limit = Math.min(200, Math.max(1, Number(params?.limit) || 50));
+    const logs = await this.prisma.utilityScheduleAnomalyLog.findMany({
+      where: params?.date ? { scheduleDate: params.date } : undefined,
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    });
+    return logs.map((l) => ({
+      ...l,
+      notifiedEmails: (() => {
+        try {
+          return l.notifiedEmailsJson ? JSON.parse(l.notifiedEmailsJson) : [];
+        } catch {
+          return [];
+        }
+      })(),
+    }));
   }
 }

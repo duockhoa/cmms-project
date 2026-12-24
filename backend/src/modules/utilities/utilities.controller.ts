@@ -15,6 +15,7 @@ import { ApiStandardResponse } from '../../common/decorators/api-standard-respon
 import { UtilitiesService } from './utilities.service';
 import { UtilityScheduleReminderService } from './utility-schedule-reminder.service';
 import {
+  SaveUtilityScheduleMappingsDto,
   TestSendUtilityScheduleDto,
   UpdateUtilityScheduleConfigDto,
 } from './dto/utility-schedule-reminder.dto';
@@ -173,7 +174,16 @@ export class UtilitiesController {
   // ==========================================
   @Post('system-status')
   async recordSystemStatus(@Body() body: any, @Req() req: any) {
-    return this.utilitiesService.recordSystemStatus(body, req.user);
+    const statusLog = await this.utilitiesService.recordSystemStatus(body, req.user);
+    if (statusLog?.pointId && (body?.status === 'RUNNING' || body?.status === 'OFF')) {
+      void this.scheduleReminderService.evaluateAndRecordActionAnomaly(
+        statusLog.pointId,
+        body.status,
+        req.user,
+        body?.reason,
+      );
+    }
+    return statusLog;
   }
 
   @Get('system-status/history')
@@ -328,5 +338,58 @@ export class UtilitiesController {
   @Post('operation-schedule/test-send')
   async testSendOperationSchedule(@Body() dto: TestSendUtilityScheduleDto) {
     return this.scheduleReminderService.testSendReminder(dto);
+  }
+
+  @ApiStandardResponse({
+    summary: 'Lấy bảng ánh xạ tên hệ thống trên Google Sheet <-> Điểm phụ trợ CMMS',
+    method: 'GET',
+    path: '/utilities/operation-schedule/mappings',
+  })
+  @Get('operation-schedule/mappings')
+  async getOperationScheduleMappings() {
+    return this.scheduleReminderService.getMappings();
+  }
+
+  @ApiStandardResponse({
+    summary: 'Lưu bảng ánh xạ tên hệ thống Google Sheet <-> Điểm phụ trợ CMMS',
+    method: 'PUT',
+    path: '/utilities/operation-schedule/mappings',
+  })
+  @Put('operation-schedule/mappings')
+  async saveOperationScheduleMappings(@Body() dto: SaveUtilityScheduleMappingsDto) {
+    return this.scheduleReminderService.saveMappings(dto);
+  }
+
+  @ApiStandardResponse({
+    summary: 'Kiểm tra thao tác Bật/Tắt có lệch lịch Google Sheet hôm nay không (Tầng 1 - Pre-check)',
+    method: 'GET',
+    path: '/utilities/operation-schedule/check-action',
+  })
+  @ApiQuery({ name: 'pointId', required: true })
+  @ApiQuery({ name: 'targetStatus', required: true, description: 'RUNNING | OFF' })
+  @Get('operation-schedule/check-action')
+  async checkOperationScheduleAction(
+    @Query('pointId') pointId: string,
+    @Query('targetStatus') targetStatus: string,
+  ) {
+    return this.scheduleReminderService.checkActionAgainstSchedule(pointId, targetStatus);
+  }
+
+  @ApiStandardResponse({
+    summary: 'Xem nhật ký cảnh báo ngược (bật nhầm, bật sai giờ, tắt sớm, quên bật/tắt)',
+    method: 'GET',
+    path: '/utilities/operation-schedule/anomalies',
+  })
+  @ApiQuery({ name: 'date', required: false, description: 'YYYY-MM-DD' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @Get('operation-schedule/anomalies')
+  async getOperationScheduleAnomalies(
+    @Query('date') date?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.scheduleReminderService.getAnomalyLogs({
+      date,
+      limit: limit ? parseInt(limit, 10) : 50,
+    });
   }
 }

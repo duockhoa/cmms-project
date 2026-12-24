@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import {
   UtilityScheduleReminderService,
   UTILITY_SCHEDULE_CONFIG_KEY,
+  extractCanonicalEquipmentKey,
 } from './utility-schedule-reminder.service';
 
 describe('UtilityScheduleReminderService', () => {
@@ -29,8 +30,24 @@ describe('UtilityScheduleReminderService', () => {
       },
       utilityOperationScheduleEntry: {
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
         createMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      utilityPoint: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findUnique: jest.fn().mockResolvedValue(null),
+      },
+      utilitySchedulePointMapping: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      utilityScheduleAnomalyLog: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+        create: jest.fn(({ data }: any) => Promise.resolve({ id: 'anom-1', ...data })),
+      },
+      notification: {
+        create: jest.fn().mockResolvedValue({ id: 'notif-1' }),
       },
       utilityScheduleReminderLog: {
         findUnique: jest.fn(({ where }: any) =>
@@ -246,5 +263,94 @@ describe('UtilityScheduleReminderService', () => {
     expect(callArg.notes).toContain('Ca 1 (06:00 - 14:00)');
 
     fetchSpy.mockRestore();
+  });
+
+  it('normalizes canonical equipment keys and merges Table 2 (Đăng ký thêm giờ) into turnOffTime', () => {
+    expect(extractCanonicalEquipmentKey('HVAC 04- Siro Thuốc')).toBe('hvac 4');
+    expect(extractCanonicalEquipmentKey('HVAC 4')).toBe('hvac 4');
+    expect(extractCanonicalEquipmentKey('HVAC 6 - siro dược liệu')).toBe('hvac 6');
+
+    const twoTableCsv = [
+      'tháng 12 năm 2026,,KẾ HOẠCH SỬ DỤNG ĐIỀU HÒA,,',
+      'STT,Tên hệ thống phụ trợ và thiết bị,1,,',
+      ',,Bật,Tắt,',
+      ',Hệ thống phụ trợ,,,',
+      '1,HVAC 6 - siro dược liệu,08:00,17:00,',
+      'Đăng ký thêm giờ,,,,',
+      'STT,Tên hệ thống phụ trợ và thiết bị,1,,',
+      ',,Bật,Tắt,',
+      '1,HVAC 6 - siro dược liệu,,2,',
+    ].join('\n');
+
+    const parsed = service.parseScheduleCsv(twoTableCsv);
+    expect(parsed.entries).toHaveLength(1);
+    expect(parsed.entries[0].turnOnTime).toBe('08:00');
+    expect(parsed.entries[0].turnOffTime).toBe('19:00');
+  });
+
+  it('detects UNSCHEDULED_ON, WRONG_TIME_ON, EARLY_OFF and records reverse alert email', async () => {
+    settingsMap.set(
+      UTILITY_SCHEDULE_CONFIG_KEY,
+      JSON.stringify({
+        enabled: true,
+        enableMismatchAlert: true,
+        earlyOnGraceMinutes: 20,
+        earlyOffGraceMinutes: 15,
+        anomalyAlertEmails: ['manager@dkpharma.vn'],
+        recipientMode: 'CUSTOM_ONLY',
+        recipientEmails: ['operator@dkpharma.vn'],
+      }),
+    );
+
+    prisma.utilityPoint.findUnique.mockResolvedValue({
+      id: 'pt-6',
+      code: 'PT-06',
+      name: 'HVAC 6',
+      type: 'SYSTEM_AUX',
+    });
+
+    // Case 1: Scheduled 14:00-21:00, operator turns ON at 06:05 VN -> WRONG_TIME_ON
+    prisma.utilityOperationScheduleEntry.findMany.mockResolvedValue([
+      {
+        id: 'e1',
+        scheduleDate: '2026-12-24',
+        equipmentName: 'HVAC 6 - siro dược liệu',
+        turnOnTime: '14:00',
+        turnOffTime: '21:00',
+      },
+    ]);
+    const wrongTimeCheck = await service.checkActionAgainstSchedule(
+      'pt-6',
+      'RUNNING',
+      new Date('2026-12-23T23:05:00.000Z'), // 06:05 VN
+    );
+    expect(wrongTimeCheck.isMismatch).toBe(true);
+    expect(wrongTimeCheck.anomalyType).toBe('WRONG_TIME_ON');
+
+    // Case 2: Turning OFF at 17:00 VN when schedule ends 21:00 -> EARLY_OFF
+    const earlyOffCheck = await service.checkActionAgainstSchedule(
+      'pt-6',
+      'OFF',
+      new Date('2026-12-24T10:00:00.000Z'), // 17:00 VN
+    );
+    expect(earlyOffCheck.isMismatch).toBe(true);
+    expect(earlyOffCheck.anomalyType).toBe('EARLY_OFF');
+
+    // Case 3: Reverse alert records log & emails both manager + operator
+    const recorded = await service.evaluateAndRecordActionAnomaly(
+      'pt-6',
+      'RUNNING',
+      { id: 'u1', name: 'Hoàng Lê Vinh' },
+      'Chạy thử bảo trì',
+      new Date('2026-12-23T23:05:00.000Z'),
+    );
+    expect(recorded).toBeTruthy();
+    expect(prisma.utilityScheduleAnomalyLog.create).toHaveBeenCalledTimes(1);
+    expect(mailService.sendDkPharmaEmailDetailed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ['manager@dkpharma.vn', 'operator@dkpharma.vn'],
+        badgeText: 'CẢNH BÁO LỆCH LỊCH',
+      }),
+    );
   });
 });
