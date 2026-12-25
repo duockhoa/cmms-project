@@ -975,14 +975,14 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
   const getRatingLabel = (rating?: string) => {
     switch (rating) {
       case 'EXCELLENT':
-        return '⭐ Xuất sắc (Vượt tiến độ / Chuẩn xác cao)';
+        return 'Xuất sắc (Vượt tiến độ / Chuẩn xác cao)';
       case 'GOOD':
-        return '✅ Đạt chuẩn chất lượng kỹ thuật';
+        return 'Đạt chuẩn chất lượng kỹ thuật';
       case 'ACCEPTABLE':
-        return '🆗 Chấp nhận được';
+        return 'Chấp nhận được';
       case 'REWORK':
       case 'POOR':
-        return '⚠️ Không đạt / Yêu cầu sửa chữa lại';
+        return 'Không đạt / Yêu cầu sửa chữa lại';
       default:
         return rating || 'Chưa đánh giá';
     }
@@ -1331,7 +1331,7 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                 <StatusBadge status={job.status} />
                 {job.acceptanceRating === 'REWORK' && job.status === 'IN_PROGRESS' && (
                   <Badge variant="outline" className="border-destructive/40 bg-destructive/10 text-xs font-bold text-destructive">
-                    ⚠️ CẦN SỬA CHỮA LẠI THEO YÊU CẦU NGHIỆM THU
+                    CẦN SỬA CHỮA LẠI THEO YÊU CẦU NGHIỆM THU
                   </Badge>
                 )}
               </dd>
@@ -2046,9 +2046,9 @@ export const FabricationDetailView: React.FC<FabricationDetailViewProps> = ({
                   value={acceptanceRating}
                   onChange={(e) => setAcceptanceRating(e.target.value)}
                 >
-                  <option value="EXCELLENT">⭐ Xuất sắc</option>
-                  <option value="GOOD">✅ Đạt chuẩn</option>
-                  <option value="ACCEPTABLE">🆗 Chấp nhận được</option>
+                  <option value="EXCELLENT">Xuất sắc</option>
+                  <option value="GOOD">Đạt chuẩn</option>
+                  <option value="ACCEPTABLE">Chấp nhận được</option>
                 </select>
               </div>
 

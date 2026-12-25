@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   AdminDeliveryMode,
@@ -105,14 +105,35 @@ export class MailConfigService {
   private getEncryptionKey(): Buffer {
     const sessionSecret = (this.configService.get<string>('SESSION_ENCRYPTION_KEY') || '').trim();
     if (/^[a-f0-9]{64}$/i.test(sessionSecret)) {
-      return Buffer.from(sessionSecret, 'hex');
+      return createHmac('sha256', Buffer.from(sessionSecret, 'hex'))
+        .update('mail-config-v1')
+        .digest();
+    }
+    const secretMaterial =
+      (this.configService.get<string>('MAIL_ENCRYPTION_KEY') || '').trim() ||
+      (this.configService.get<string>('HRM_JWT_SECRET') || '').trim() ||
+      (this.configService.get<string>('JWT_SECRET') || '').trim();
+    if (!secretMaterial) {
+      throw new Error(
+        'Mail encryption key is not configured (set MAIL_ENCRYPTION_KEY, SESSION_ENCRYPTION_KEY, or HRM_JWT_SECRET).',
+      );
+    }
+    return createHmac('sha256', secretMaterial).update('mail-config-v1').digest();
+  }
+
+  private getLegacyEncryptionKeys(): Buffer[] {
+    const keys: Buffer[] = [];
+    const sessionSecret = (this.configService.get<string>('SESSION_ENCRYPTION_KEY') || '').trim();
+    if (/^[a-f0-9]{64}$/i.test(sessionSecret)) {
+      keys.push(Buffer.from(sessionSecret, 'hex'));
     }
     const fallbackMaterial =
       (this.configService.get<string>('HRM_JWT_SECRET') || '').trim() ||
-      (this.configService.get<string>('JWT_SECRET') || '').trim() ||
-      (this.configService.get<string>('DATABASE_URL') || '').trim() ||
-      'dk-cmms-mail-config-fallback-key';
-    return createHash('sha256').update(`mail-config:${fallbackMaterial}`).digest();
+      (this.configService.get<string>('JWT_SECRET') || '').trim();
+    if (fallbackMaterial) {
+      keys.push(createHash('sha256').update(`mail-config:${fallbackMaterial}`).digest());
+    }
+    return keys;
   }
 
   private encryptSecret(plaintext: string): string {
@@ -124,18 +145,29 @@ export class MailConfigService {
   }
 
   private decryptSecret(encoded: string): string {
+    const parts = encoded.split('.');
+    if (parts.length !== 3) return '';
+    const [nonce, tag, ciphertext] = parts.map((part) => Buffer.from(part, 'base64url'));
+    const candidateKeys: Buffer[] = [];
     try {
-      const parts = encoded.split('.');
-      if (parts.length !== 3) return '';
-      const [nonce, tag, ciphertext] = parts.map((part) => Buffer.from(part, 'base64url'));
-      const decipher = createDecipheriv('aes-256-gcm', this.getEncryptionKey(), nonce);
-      decipher.setAAD(Buffer.from('mail-smtp-pass'));
-      decipher.setAuthTag(tag);
-      return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
-    } catch (err) {
-      this.logger.warn('[MAIL] Unable to decrypt stored SMTP password; falling back to env if configured.');
-      return '';
+      candidateKeys.push(this.getEncryptionKey());
+    } catch {
+      // Fail closed if no key is configured
     }
+    candidateKeys.push(...this.getLegacyEncryptionKeys());
+
+    for (const key of candidateKeys) {
+      try {
+        const decipher = createDecipheriv('aes-256-gcm', key, nonce);
+        decipher.setAAD(Buffer.from('mail-smtp-pass'));
+        decipher.setAuthTag(tag);
+        return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+      } catch {
+        // Try next candidate key
+      }
+    }
+    this.logger.warn('[MAIL] Unable to decrypt stored SMTP password; falling back to env if configured.');
+    return '';
   }
 
   private getEnvDefaults(): { config: MailConfigData; envPassword: string } {

@@ -266,7 +266,7 @@ export const OperationParametersTab: React.FC<OperationParametersTabProps> = ({ 
         <form onSubmit={handleSaveConfig} className="space-y-4">
           {!editingParam && standardParameters.length > 0 && (
             <div className="space-y-1.5 border-b border-dashed border-border pb-4">
-              <Label className="text-xs font-semibold text-primary">🌟 Chọn nhanh từ thư viện chuẩn</Label>
+              <Label className="text-xs font-semibold text-primary">Chọn nhanh từ thư viện chuẩn</Label>
               <select
                 className={selectClassName}
                 onChange={(e) => {

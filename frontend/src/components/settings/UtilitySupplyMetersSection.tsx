@@ -93,7 +93,7 @@ export const UtilitySupplyMetersSection: React.FC<UtilitySupplyMetersSectionProp
 
                 <h5 className="mb-1 text-[15px] font-bold text-foreground">{meter.name}</h5>
                 <div className="mb-3.5 text-xs text-muted-foreground">
-                  📍 {meter.location} {meter.multiplier > 1 && `• Hệ số CT: ×${meter.multiplier}`}
+                  {meter.location} {meter.multiplier > 1 && `• Hệ số CT: ×${meter.multiplier}`}
                 </div>
 
                 {/* Hộp Thông tin mốc chu kỳ tính toán */}

@@ -118,7 +118,7 @@ export const EquipmentParameterAssignTab: React.FC = () => {
               {hasChanges && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300/70 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-200">
                   <span>
-                    ⚠️ Có thay đổi chưa lưu! Bấm <strong>"Lưu thiết lập"</strong> để lưu lại các thông số đã chọn.
+                    Có thay đổi chưa lưu! Bấm <strong>"Lưu thiết lập"</strong> để lưu lại các thông số đã chọn.
                   </span>
                   <Button type="button" size="sm" onClick={handleSaveAll} disabled={saving} className="h-7 gap-1 px-2.5 text-xs">
                     <Save className="h-3.5 w-3.5" /> Lưu ngay

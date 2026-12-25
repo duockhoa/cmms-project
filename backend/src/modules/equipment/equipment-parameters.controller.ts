@@ -62,14 +62,18 @@ export class EquipmentParametersController {
 
   @Put(':id')
   async updateParameter(
+    @Param('equipmentId') equipmentId: string,
     @Param('id') id: string,
     @Body() dto: UpdateEquipmentParameterDto,
   ) {
-    return this.service.updateParameter(id, dto);
+    return this.service.updateParameter(equipmentId, id, dto);
   }
 
   @Delete(':id')
-  async deleteParameter(@Param('id') id: string) {
-    return this.service.deleteParameter(id);
+  async deleteParameter(
+    @Param('equipmentId') equipmentId: string,
+    @Param('id') id: string,
+  ) {
+    return this.service.deleteParameter(equipmentId, id);
   }
 }

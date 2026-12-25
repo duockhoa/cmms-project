@@ -103,7 +103,7 @@ export const UtilityScanFormPanel: React.FC<UtilityScanFormPanelProps> = ({
                 <AlertTriangle size={20} className="mt-0.5 shrink-0" />
                 <div>
                   <div className="mb-0.5 text-sm font-bold">
-                    ⛔ CẢNH BÁO CHẶN: Số sau không được nhỏ hơn số trước!
+                    CẢNH BÁO CHẶN: Số sau không được nhỏ hơn số trước!
                   </div>
                   <div>
                     Chỉ số vừa nhập (<strong>{currentNum}</strong>) nhỏ hơn chỉ số kỳ trước (<strong>{formatVN(previousValue)} {selectedPoint.unit}</strong>). Chỉ số đồng hồ không được phép giảm. Nút lưu đã bị khóa, vui lòng kiểm tra lại mặt đồng hồ thực tế!

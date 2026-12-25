@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: parseInt(env.PORT || '5174'),
       strictPort: true,
-      host: true,
+      host: env.VITE_DEV_HOST || '127.0.0.1',
     },
     build: {
       chunkSizeWarningLimit: 600,

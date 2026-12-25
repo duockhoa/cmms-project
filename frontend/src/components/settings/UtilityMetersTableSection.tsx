@@ -60,9 +60,9 @@ export const UtilityMetersTableSection: React.FC<UtilityMetersTableSectionProps>
         <div className="inline-flex overflow-hidden rounded-md border border-border bg-card">
           {([
             { id: 'ALL', label: 'Tất cả', activeCls: 'bg-primary text-primary-foreground' },
-            { id: 'ELECTRICITY', label: '⚡ Điện', activeCls: 'bg-amber-600 text-white' },
-            { id: 'WATER', label: '💧 Nước', activeCls: 'bg-sky-600 text-white' },
-            { id: 'SUPPLY', label: '⭐ Tổng cấp', activeCls: 'bg-violet-600 text-white' },
+            { id: 'ELECTRICITY', label: 'Điện', activeCls: 'bg-amber-600 text-white' },
+            { id: 'WATER', label: 'Nước', activeCls: 'bg-sky-600 text-white' },
+            { id: 'SUPPLY', label: 'Tổng cấp', activeCls: 'bg-violet-600 text-white' },
           ] as const).map((tab, idx) => (
             <button
               key={tab.id}
@@ -136,7 +136,7 @@ export const UtilityMetersTableSection: React.FC<UtilityMetersTableSectionProps>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {meter.isSupplyMeter && (
                           <Badge variant="outline" className="border-violet-500/40 bg-violet-500/10 px-1.5 py-0 text-[10px] font-bold text-violet-700 dark:text-violet-400">
-                            ⭐ TỔNG CẤP
+                            TỔNG CẤP
                           </Badge>
                         )}
                         {meter.isExcludedFromTotal && (
@@ -145,7 +145,7 @@ export const UtilityMetersTableSection: React.FC<UtilityMetersTableSectionProps>
                             className="border-amber-500/40 bg-amber-500/10 px-1.5 py-0 text-[10px] font-bold text-amber-700 dark:text-amber-400"
                             title="Đồng hồ đo đối chứng - Không tính vào Tổng cấp & Không tính vào Tổng dùng"
                           >
-                            ⚖️ ĐỐI CHỨNG
+                            ĐỐI CHỨNG
                           </Badge>
                         )}
                       </div>
@@ -153,7 +153,7 @@ export const UtilityMetersTableSection: React.FC<UtilityMetersTableSectionProps>
 
                     <TableCell>
                       <div className="font-semibold text-foreground">{meter.name}</div>
-                      <div className="text-[11px] text-muted-foreground">📍 {meter.location}</div>
+                      <div className="text-[11px] text-muted-foreground">{meter.location}</div>
                     </TableCell>
 
                     <TableCell>

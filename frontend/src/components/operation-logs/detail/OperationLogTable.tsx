@@ -106,7 +106,7 @@ export const OperationLogTable: React.FC<any> = ({
                         className="h-auto gap-0.5 rounded px-1.5 py-0.5 text-xs font-bold"
                         title="Giá trị đo vượt ngưỡng tiêu chuẩn!"
                       >
-                        ⚠️ {valObj.value}
+                        {valObj.value}
                       </Badge>
                     ) : (
                       <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
@@ -121,11 +121,11 @@ export const OperationLogTable: React.FC<any> = ({
               <td className="px-2 py-1.5 text-center">
                 {session.isVoided ? (
                   <Badge variant="secondary" className="text-[10.5px] font-bold">
-                    🚫 Đã hủy
+                    Đã hủy
                   </Badge>
                 ) : hasOutlier ? (
                   <Badge variant="destructive" className="text-[10.5px] font-bold">
-                    ⚠️ Lệch chuẩn
+                    Lệch chuẩn
                   </Badge>
                 ) : (
                   <Badge
@@ -142,7 +142,7 @@ export const OperationLogTable: React.FC<any> = ({
                 {session.notes && <div>{session.notes}</div>}
                 {session.isVoided && (
                   <div className="mt-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-                    🚫 Hủy bởi {session.voidedByName}: {session.voidReason}
+                    Hủy bởi {session.voidedByName}: {session.voidReason}
                   </div>
                 )}
                 {!session.notes && !session.isVoided && '—'}

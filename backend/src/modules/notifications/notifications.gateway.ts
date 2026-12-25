@@ -68,7 +68,8 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
       });
 
       const headers = client.handshake.headers || {};
-      const rawIp = (headers['x-forwarded-for'] as string) || client.handshake.address || '';
+      const trustProxy = Boolean((process.env.TRUST_PROXY || '').trim());
+      const rawIp = (trustProxy ? (headers['x-forwarded-for'] as string) : '') || client.handshake.address || '';
       const ipAddress = rawIp.split(',')[0].trim().replace(/^::ffff:/, '') || '127.0.0.1';
       const userAgent = (headers['user-agent'] as string) || '';
 

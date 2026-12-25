@@ -19,7 +19,7 @@ export class NotificationsController {
 
   @ApiStandardResponse({ summary: 'Đánh dấu thông báo đã đọc', method: 'PATCH', path: '/notifications/{id}/read' })
   @Patch(':id/read')
-  async markAsRead(@Param('id') id: string) {
-    return this.notificationsService.markAsRead(id);
+  async markAsRead(@Param('id') id: string, @Req() req: any) {
+    return this.notificationsService.markAsRead(id, req.user);
   }
 }

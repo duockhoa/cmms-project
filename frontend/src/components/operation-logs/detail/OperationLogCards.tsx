@@ -60,11 +60,11 @@ export const OperationLogCards: React.FC<any> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               {session.isVoided ? (
                 <Badge variant="secondary" className="text-[11px] font-bold">
-                  🚫 Đã hủy (Sai số liệu)
+                  Đã hủy (Sai số liệu)
                 </Badge>
               ) : hasOutlier ? (
                 <Badge variant="destructive" className="text-[11px] font-bold">
-                  ⚠️ {session.outlierCount} lệch chuẩn
+                  {session.outlierCount} lệch chuẩn
                 </Badge>
               ) : (
                 <Badge

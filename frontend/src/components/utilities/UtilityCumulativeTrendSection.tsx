@@ -506,7 +506,7 @@ export const UtilityCumulativeTrendSection: React.FC<UtilityCumulativeTrendSecti
                           >
                             {hasUnverified ? (
                               <span title="Chỉ số bất thường / Chưa xác định điện lượng" className="inline-flex items-center gap-0.5 text-destructive">
-                                ⚠️ N/A
+                                N/A
                               </span>
                             ) : isNonZero ? (
                               <span>

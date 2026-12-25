@@ -299,9 +299,9 @@ export class AttachmentsService {
       throw new BadRequestException('Vui lòng cung cấp tệp tải lên');
     }
 
-    // Validation: Entity and caller scope
-    await this.validateParentEntity(entityType, entityId);
+    // Validation: Caller scope first (avoid entity-existence oracle), then parent entity existence
     await this.assertEntityAccess(entityType, entityId, actor, 'write');
+    await this.validateParentEntity(entityType, entityId);
     if (workOrderId) await this.assertWorkOrderScope(workOrderId, actor as UserWithPermissions);
     if (executionLogId) await this.assertEntityAccess('WorkOrderExecutionLog', executionLogId, actor, 'write');
 
@@ -336,9 +336,21 @@ export class AttachmentsService {
     }
     const originalName = path.basename(file.originalname);
 
-    // Generate safe UUID name
+    // Generate safe UUID name with extension mapped strictly from verified MIME type
+    const mimeToExt: Record<string, string> = {
+      'image/jpeg': '.jpg',
+      'image/jpg': '.jpg',
+      'image/png': '.png',
+      'image/webp': '.webp',
+      'image/gif': '.gif',
+      'application/pdf': '.pdf',
+      'application/msword': '.doc',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+      'application/vnd.ms-excel': '.xls',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+    };
     const fileUuid = crypto.randomUUID();
-    const ext = path.extname(originalName).toLowerCase();
+    const ext = mimeToExt[file.mimetype] || '.bin';
     const fileName = `${fileUuid}${ext}`;
     const storagePath = path.join(this.uploadDir, fileName);
 
@@ -374,9 +386,18 @@ export class AttachmentsService {
     return this.getScopedAttachment(id, actor, 'read');
   }
 
+  private resolveSafeUploadPath(storagePath: string): string {
+    const uploadRoot = path.resolve(this.uploadDir);
+    const resolved = path.resolve(process.cwd(), storagePath);
+    if (!resolved.startsWith(uploadRoot + path.sep)) {
+      throw new BadRequestException('Đường dẫn tệp lưu trữ không hợp lệ');
+    }
+    return resolved;
+  }
+
   async downloadFile(id: string, actor: UserWithPermissions) {
     const attachment = await this.getScopedAttachment(id, actor, 'read');
-    const fullPath = path.join(process.cwd(), attachment.storagePath);
+    const fullPath = this.resolveSafeUploadPath(attachment.storagePath);
     if (!fs.existsSync(fullPath)) {
       throw new NotFoundException('Tệp vật lý không tồn tại trên hệ thống lưu trữ');
     }
@@ -423,7 +444,7 @@ export class AttachmentsService {
       const policy = RETENTION_POLICIES[attachment.entityType] || 'SOFT_DELETE';
 
       if (policy === 'HARD_DELETE') {
-        const fullPath = path.join(process.cwd(), attachment.storagePath);
+        const fullPath = this.resolveSafeUploadPath(attachment.storagePath);
         if (fs.existsSync(fullPath)) {
           try {
             fs.unlinkSync(fullPath);

@@ -104,7 +104,8 @@ export class McpController implements OnModuleInit, OnModuleDestroy {
   // ==========================================
   @Post('oauth/register')
   @HttpCode(HttpStatus.CREATED)
-  registerClient(@Body() body: any) {
+  registerClient(@Body() body: any, @Req() req?: Request) {
+    if (req) this.sessions.throttle(req);
     if (globalOAuthClients.size >= 1000) throw new UnauthorizedException('OAuth client limit reached');
     const clientId = 'cmms-' + crypto.randomBytes(8).toString('hex');
     const clientSecret = 'secret-' + crypto.randomBytes(16).toString('hex');

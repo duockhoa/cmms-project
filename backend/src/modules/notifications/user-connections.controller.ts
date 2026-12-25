@@ -43,11 +43,10 @@ export class UserConnectionsController {
   async forceDisconnect(@Param('id') id: string) {
     const session = await this.connectionsService.forceDisconnect(id);
     if (session && session.socketId && this.gateway.server) {
-      const client = this.gateway.server.sockets?.sockets?.get(session.socketId);
-      if (client) {
-        client.emit('session:terminated', { message: 'Phiên kết nối của bạn đã được quản trị viên ngắt.' });
-        client.disconnect(true);
-      }
+      this.gateway.server
+        .to(session.socketId)
+        .emit('session:terminated', { message: 'Phiên kết nối của bạn đã được quản trị viên ngắt.' });
+      this.gateway.server.in(session.socketId).disconnectSockets(true);
     }
     return { success: true, message: 'Đã ngắt phiên kết nối thành công.' };
   }

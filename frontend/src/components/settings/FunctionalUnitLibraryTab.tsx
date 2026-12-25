@@ -374,9 +374,6 @@ export const FunctionalUnitLibraryTab: React.FC = () => {
                     <option key={cat} value={cat} />
                   ))}
                 </datalist>
-                <p className="text-[11px] text-muted-foreground">
-                  💡 Chọn từ danh sách gợi ý hoặc tự gõ nhóm mới
-                </p>
               </div>
             </div>
 
@@ -417,7 +414,7 @@ export const FunctionalUnitLibraryTab: React.FC = () => {
                 Bạn có chắc chắn muốn xóa cụm <strong className="text-destructive">{itemToDelete.name}</strong> khỏi Thư viện dùng chung?
                 {(itemToDelete._count?.functionalUnits || 0) > 0 && (
                   <div className="mt-2 rounded bg-amber-500/15 px-2 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
-                    ⚠️ Hiện có {itemToDelete._count?.functionalUnits} thiết bị đang sử dụng cụm này. Việc xóa khỏi thư viện sẽ chỉ gỡ liên kết mẫu, dữ liệu trên các máy vẫn được giữ nguyên.
+                    Hiện có {itemToDelete._count?.functionalUnits} thiết bị đang sử dụng cụm này. Việc xóa khỏi thư viện sẽ chỉ gỡ liên kết mẫu, dữ liệu trên các máy vẫn được giữ nguyên.
                   </div>
                 )}
               </div>

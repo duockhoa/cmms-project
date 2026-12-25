@@ -49,10 +49,10 @@ export const OperationLogToolbar: React.FC<any> = ({
               )}
               title="Lọc xem riêng một thông số hoặc xem tất cả"
             >
-              <option value="ALL">📊 Tất cả ({parameters.length} thông số)</option>
+              <option value="ALL">Tất cả ({parameters.length} thông số)</option>
               {parameters.map((p: any) => (
                 <option key={p.id} value={p.id}>
-                  🔍 {p.name} {p.unit ? `(${p.unit})` : ''}
+                  {p.name} {p.unit ? `(${p.unit})` : ''}
                 </option>
               ))}
             </select>
@@ -95,7 +95,7 @@ export const OperationLogToolbar: React.FC<any> = ({
                 : 'bg-card text-emerald-600 hover:bg-muted dark:text-emerald-400',
             )}
           >
-            ✅ Đạt ({normalCount})
+            Đạt ({normalCount})
           </button>
           <button
             type="button"
@@ -107,7 +107,7 @@ export const OperationLogToolbar: React.FC<any> = ({
                 : 'bg-card text-destructive hover:bg-muted',
             )}
           >
-            ⚠️ Vượt ({outlierCount})
+            Vượt ({outlierCount})
           </button>
           <button
             type="button"
@@ -119,7 +119,7 @@ export const OperationLogToolbar: React.FC<any> = ({
                 : 'bg-card text-rose-600 hover:bg-muted dark:text-rose-400',
             )}
           >
-            🚫 Đã hủy ({voidedCount})
+            Đã hủy ({voidedCount})
           </button>
         </div>
 

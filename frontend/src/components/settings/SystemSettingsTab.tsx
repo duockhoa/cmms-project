@@ -365,9 +365,9 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({ onNavigate
                                   : 'text-blue-700 dark:text-blue-400'
                               }`}
                             >
-                              {isElec ? '⚡ TỔNG CẤP ĐIỆN' : '💧 TỔNG CẤP NƯỚC'} ({m.code})
+                              {isElec ? 'TỔNG CẤP ĐIỆN' : 'TỔNG CẤP NƯỚC'} ({m.code})
                             </span>
-                            <span className="text-[11px] text-muted-foreground">📍 {m.location}</span>
+                            <span className="text-[11px] text-muted-foreground">{m.location}</span>
                           </div>
                           <div className="mb-1 text-sm font-semibold text-foreground">
                             {m.name}

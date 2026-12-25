@@ -201,11 +201,15 @@ export class HrmIdentityService {
       if (!selected.user.isActive || selected.user.accessBlocked || selected.user.mergedIntoId) throw new UnauthorizedException('Tài khoản QLTB đã ngừng hoạt động.');
       return selected.user;
     }
-    const adminCodes = [this.config.get<string>('ADMIN_EMPLOYEE_CODE'),
-      ...(this.config.get<string>('SUPER_ADMIN_EMPLOYEE_CODES') || '').split(',')].filter(Boolean);
+    const adminCodes = [
+      this.config.get<string>('ADMIN_EMPLOYEE_CODE'),
+      ...(this.config.get<string>('SUPER_ADMIN_EMPLOYEE_CODES') || '').split(','),
+    ]
+      .map((code) => (code || '').trim())
+      .filter(Boolean);
     // These settings contain employee codes, never HRM database primary keys.
-    const employeeCode = String(profile.username ?? profile.employeeCode ?? profile.employee_code ?? '');
-    const admin = adminCodes.some(code => code.trim() === employeeCode);
+    const employeeCode = String(profile.username ?? profile.employeeCode ?? profile.employee_code ?? '').trim();
+    const admin = Boolean(employeeCode) && adminCodes.includes(employeeCode);
     try {
       return await this.prisma.user.create({
         data: {

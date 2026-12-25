@@ -613,7 +613,15 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
       if (!res.ok) {
         throw new Error(`Google Sheets trả về HTTP ${res.status}`);
       }
+      const MAX_CSV_BYTES = 5 * 1024 * 1024;
+      const contentLength = Number(res.headers.get('content-length') || '0');
+      if (contentLength > MAX_CSV_BYTES) {
+        throw new Error('Dung lượng file Google Sheet vượt quá giới hạn cho phép (5MB).');
+      }
       csvText = await res.text();
+      if (Buffer.byteLength(csvText, 'utf8') > MAX_CSV_BYTES) {
+        throw new Error('Dung lượng dữ liệu Google Sheet vượt quá giới hạn cho phép (5MB).');
+      }
     } catch (err: any) {
       const errorMsg = `Không tải được Google Sheet: ${err?.message || 'Lỗi mạng'}`;
       await this.saveConfig({
@@ -916,8 +924,7 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
       apiBaseUrl: (
         process.env.DK_REQUEST_API_BASE_URL || 'http://localhost:3000/api/v1'
       ).replace(/\/+$/, ''),
-      secret:
-        process.env.EQUIPMENT_INTEGRATION_SECRET || 'dkpharma_req_cmms_sync_2026',
+      secret: (process.env.EQUIPMENT_INTEGRATION_SECRET || '').trim(),
     };
   }
 
@@ -931,6 +938,13 @@ export class UtilityScheduleReminderService implements OnModuleInit, OnModuleDes
     error?: string;
   }> {
     const { apiBaseUrl, secret } = this.getAttendanceIntegrationConfig();
+    if (!secret) {
+      return {
+        available: false,
+        staff: [],
+        error: 'EQUIPMENT_INTEGRATION_SECRET chưa được cấu hình trên máy chủ CMMS.',
+      };
+    }
     const dept = (params.department || 'Cơ Điện').trim();
     const url = `${apiBaseUrl}/integrations/equipment/on-duty-staff?date=${encodeURIComponent(
       params.date,

@@ -29,7 +29,14 @@ export class AttachmentsController {
   constructor(private readonly attachmentsService: AttachmentsService) {}
 
   @Post()
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: (Number(process.env.MAX_ATTACHMENT_SIZE_MB) || 10) * 1024 * 1024,
+        files: 1,
+      },
+    }),
+  )
   async uploadFile(
     @UploadedFile(FileValidationPipe) file: any,
     @Body('entityType') entityType: string,
@@ -67,6 +74,7 @@ export class AttachmentsController {
   async downloadFile(@Param('id') id: string, @Req() req: any, @Res() res: Response) {
     const fileInfo = await this.attachmentsService.downloadFile(id, req.user);
     res.setHeader('Content-Type', fileInfo.fileType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="${encodeURIComponent(fileInfo.originalName)}"`
@@ -78,6 +86,8 @@ export class AttachmentsController {
   async viewFile(@Param('id') id: string, @Req() req: any, @Res() res: Response) {
     const fileInfo = await this.attachmentsService.downloadFile(id, req.user);
     res.setHeader('Content-Type', fileInfo.fileType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.setHeader(
       'Content-Disposition',
       `inline; filename="${encodeURIComponent(fileInfo.originalName)}"`

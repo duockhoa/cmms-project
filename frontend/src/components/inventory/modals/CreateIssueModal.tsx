@@ -97,7 +97,7 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
             options={inventoryOptions}
             value={selectedItemId}
             onChange={(val) => setSelectedItemId(val)}
-            placeholder="🔍 Nhập mã vật tư hoặc tên để tìm kiếm..."
+            placeholder="Nhập mã vật tư hoặc tên để tìm kiếm..."
             searchPlaceholder="Gõ mã VT, tên phụ tùng..."
             required
           />

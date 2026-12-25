@@ -8,6 +8,7 @@ import { ApiStandardResponse } from '../../common/decorators/api-standard-respon
 import { hasPermission } from '../../common/utils/rbac.helper';
 import { UserMergeService } from './user-merge.service';
 import { ConfirmUserMergeDto, PreviewUserMergeDto } from './dto/merge-users.dto';
+import { CreateUserDto, UpdateUserDto } from './dto/user.dto';
 
 @ApiTags('Người dùng')
 @ApiBearerAuth()
@@ -144,8 +145,8 @@ export class UsersController {
     path: '/users/{id}',
   })
   @Get(':id')
-  async getUserById(@Param('id') id: string) {
-    return this.usersService.getUserById(id);
+  async getUserById(@Param('id') id: string, @Req() req: any) {
+    return this.usersService.getUserById(id, req.user);
   }
 
   @ApiStandardResponse({
@@ -206,7 +207,7 @@ export class UsersController {
 
   @ApiOperation({ summary: 'Tạo mới người dùng thủ công' })
   @Post()
-  async createUser(@Body() body: any, @Req() req: any) {
+  async createUser(@Body() body: CreateUserDto, @Req() req: any) {
     this.assertPermission(req.user, 'settings:users');
     return this.usersService.createUser(body);
   }
@@ -215,7 +216,7 @@ export class UsersController {
   @Patch(':id')
   async updateUser(
     @Param('id') id: string,
-    @Body() body: any,
+    @Body() body: UpdateUserDto,
     @Req() req: any,
   ) {
     this.assertPermission(req.user, 'settings:users');

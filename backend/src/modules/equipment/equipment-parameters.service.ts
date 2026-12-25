@@ -35,7 +35,11 @@ export class EquipmentParametersService {
     });
   }
 
-  async updateParameter(id: string, data: UpdateEquipmentParameterDto) {
+  async updateParameter(equipmentId: string, id: string, data: UpdateEquipmentParameterDto) {
+    const existing = await this.prisma.equipmentParameter.findFirst({ where: { id, equipmentId } });
+    if (!existing) {
+      throw new NotFoundException(`Parameter ${id} not found for equipment ${equipmentId}`);
+    }
     return this.prisma.equipmentParameter.update({
       where: { id },
       data,
@@ -64,7 +68,11 @@ export class EquipmentParametersService {
     return this.getParameters(equipmentId);
   }
 
-  async deleteParameter(id: string) {
+  async deleteParameter(equipmentId: string, id: string) {
+    const existing = await this.prisma.equipmentParameter.findFirst({ where: { id, equipmentId } });
+    if (!existing) {
+      throw new NotFoundException(`Parameter ${id} not found for equipment ${equipmentId}`);
+    }
     return this.prisma.equipmentParameter.delete({
       where: { id },
     });
@@ -200,8 +208,8 @@ export class EquipmentParametersService {
 
     for (const item of items) {
       if (item.id) {
-        await this.prisma.equipmentParameter.update({
-          where: { id: item.id },
+        const res = await this.prisma.equipmentParameter.updateMany({
+          where: { id: item.id, equipmentId },
           data: {
             name: item.name,
             unit: item.unit,
@@ -211,6 +219,9 @@ export class EquipmentParametersService {
             isActive: item.isActive !== undefined ? item.isActive : true,
           },
         });
+        if (res.count === 0) {
+          throw new NotFoundException(`Parameter ${item.id} not found for equipment ${equipmentId}`);
+        }
       } else {
         await this.prisma.equipmentParameter.create({
           data: {

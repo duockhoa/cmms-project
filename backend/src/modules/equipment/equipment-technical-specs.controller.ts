@@ -48,14 +48,18 @@ export class EquipmentTechnicalSpecsController {
 
   @Put(':id')
   updateSpec(
+    @Param('equipmentId') equipmentId: string,
     @Param('id') id: string,
     @Body() body: { name?: string; value?: string; unit?: string; category?: string; notes?: string },
   ) {
-    return this.service.updateSpec(id, body);
+    return this.service.updateSpec(equipmentId, id, body);
   }
 
   @Delete(':id')
-  deleteSpec(@Param('id') id: string) {
-    return this.service.deleteSpec(id);
+  deleteSpec(
+    @Param('equipmentId') equipmentId: string,
+    @Param('id') id: string,
+  ) {
+    return this.service.deleteSpec(equipmentId, id);
   }
 }

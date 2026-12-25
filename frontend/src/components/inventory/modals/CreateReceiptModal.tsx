@@ -213,7 +213,7 @@ export const CreateReceiptModal: React.FC<CreateReceiptModalProps> = ({
                         options={catalogOptions}
                         value={row.inventoryItemId}
                         onChange={(val) => handleItemChange(idx, 'inventoryItemId', val)}
-                        placeholder="🔍 Gõ mã VT hoặc tên..."
+                        placeholder="Gõ mã VT hoặc tên..."
                         required
                       />
                     </TableCell>

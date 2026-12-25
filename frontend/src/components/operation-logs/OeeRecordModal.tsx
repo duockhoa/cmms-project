@@ -98,7 +98,7 @@ export const OeeRecordModal: React.FC<OeeRecordModalProps> = ({
                         <span className="font-semibold text-foreground">{eq.name}</span>
                         {eq.isCritical && (
                           <Badge variant="outline" className="border-amber-300 bg-amber-500/10 px-1.5 py-0 text-[10px] font-bold text-amber-700 dark:border-amber-800 dark:text-amber-400">
-                            ★ Trọng yếu
+                            Trọng yếu
                           </Badge>
                         )}
                       </div>

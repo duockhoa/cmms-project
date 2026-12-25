@@ -292,7 +292,7 @@ export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps>
                               </span>
                             ) : valObj.isOutlier ? (
                               <Badge variant="outline" className="border-destructive/40 bg-destructive/10 px-2 py-0.5 text-xs font-bold text-destructive">
-                                ⚠️ {valObj.value}
+                                {valObj.value}
                               </Badge>
                             ) : (
                               <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
@@ -306,7 +306,7 @@ export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps>
                       <TableCell className="text-center">
                         {session.isVoided ? (
                           <Badge variant="secondary" className="text-[11px] font-bold">
-                            🚫 Đã hủy
+                            Đã hủy
                           </Badge>
                         ) : hasOutlier ? (
                           <Badge variant="outline" className="gap-1 border-destructive/40 bg-destructive/10 text-[11px] font-bold text-destructive">
@@ -323,7 +323,7 @@ export const EquipmentOperationLogsTab: React.FC<EquipmentOperationLogsTabProps>
                         {session.notes && <div>{session.notes}</div>}
                         {session.isVoided && (
                           <div className="mt-0.5 text-[11px] font-semibold text-destructive">
-                            🚫 Hủy bởi {session.voidedByName}: {session.voidReason}
+                            Hủy bởi {session.voidedByName}: {session.voidReason}
                           </div>
                         )}
                         {!session.notes && !session.isVoided && '—'}

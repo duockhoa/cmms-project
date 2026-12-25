@@ -12,8 +12,15 @@ export class ResourceAccessService {
     const actor = request.user;
     const params = request.params || {};
     const body = request.body || {};
-    if (controller === 'UsersController' && (body.role !== undefined || body.roleId !== undefined) && !hasPermission(actor, 'settings:roles')) {
-      throw new ForbiddenException('Cần quyền quản lý nhóm quyền để thay đổi vai trò.');
+    if (
+      controller === 'UsersController' &&
+      (body.role !== undefined ||
+        body.roleId !== undefined ||
+        body.dataScopeOverride !== undefined ||
+        body.managedDepartments !== undefined) &&
+      !hasPermission(actor, 'settings:roles')
+    ) {
+      throw new ForbiddenException('Cần quyền quản lý nhóm quyền để thay đổi vai trò hoặc phạm vi dữ liệu.');
     }
     if (controller === 'EquipmentController' && typeof body.department === 'string' && body.department.trim()) {
       const scope = resolveExplicitDataScope(actor);
@@ -51,8 +58,12 @@ export class ResourceAccessService {
     }
     // RequestsController: Nhân viên có quyền requests:create được báo sự cố cho mọi máy móc trong nhà máy mà không bị chặn phạm vi bộ phận
     if (controller === 'FunctionalUnitsController' && params.equipmentId) {
-      // Cho phép tra cứu cụm chức năng khi tạo báo sự cố
-      if (!hasPermission(actor, 'requests:create') && !hasPermission(actor, 'equipment:view')) {
+      // Chỉ cho phép tra cứu (GET) cụm chức năng khi tạo báo sự cố / xem thiết bị; mọi thao tác ghi phải kiểm tra phạm vi bộ phận
+      const isReadLookup =
+        String(request.method || '').toUpperCase() === 'GET' &&
+        handler === 'getByEquipment' &&
+        (hasPermission(actor, 'requests:create') || hasPermission(actor, 'equipment:view'));
+      if (!isReadLookup) {
         await this.assert('equipment', { id: params.equipmentId }, equipmentScope(actor));
       }
     }

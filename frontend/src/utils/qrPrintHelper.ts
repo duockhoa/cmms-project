@@ -9,6 +9,19 @@ export interface QRPrintItem {
   category?: string;
 }
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeQrDataUrl(dataUrl: string): string {
+  return /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl) ? dataUrl : '';
+}
+
 /**
  * In 1 tem QR duy nhất (khổ decal / máy in nhiệt hoặc A4 đơn)
  */
@@ -19,15 +32,24 @@ export async function printSingleQRTag(item: QRPrintItem) {
   // Tạo mã QR offline Base64 Data URL ngay tại máy trạm
   let qrDataUrl = '';
   try {
-    qrDataUrl = await QRCode.toDataURL(payload, {
-      width: 260,
-      margin: 1,
-      errorCorrectionLevel: 'M',
-    });
+    qrDataUrl = safeQrDataUrl(
+      await QRCode.toDataURL(payload, {
+        width: 260,
+        margin: 1,
+        errorCorrectionLevel: 'M',
+      }),
+    );
   } catch (err) {
     console.error('Lỗi tạo mã QR:', err);
-    qrDataUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(payload)}`;
   }
+  if (!qrDataUrl) {
+    alert('Không thể tạo mã QR hợp lệ cho thiết bị này!');
+    return;
+  }
+
+  const safeCode = escapeHtml(code);
+  const safeName = escapeHtml(item.name || '');
+  const safeLocation = item.location ? escapeHtml(item.location) : '';
 
   const printWindow = window.open('', '_blank', 'width=600,height=650');
   if (!printWindow) {
@@ -39,7 +61,7 @@ export async function printSingleQRTag(item: QRPrintItem) {
 <html>
 <head>
   <meta charset="utf-8">
-  <title>In tem QR - ${code}</title>
+  <title>In tem QR - ${safeCode}</title>
   <style>
     @page { size: auto; margin: 0mm; }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -65,10 +87,10 @@ export async function printSingleQRTag(item: QRPrintItem) {
 <body>
   <div class="print-box">
     <div class="brand">DK PHARMA CMMS</div>
-    <div class="name">${item.name || ''}</div>
-    <img id="qr-img" class="qr" src="${qrDataUrl}" alt="QR ${code}" />
-    <div class="code">[ ${code} ]</div>
-    ${item.location ? `<div class="loc">📍 ${item.location}</div>` : ''}
+    <div class="name">${safeName}</div>
+    <img id="qr-img" class="qr" src="${qrDataUrl}" alt="QR ${safeCode}" />
+    <div class="code">[ ${safeCode} ]</div>
+    ${safeLocation ? `<div class="loc">${safeLocation}</div>` : ''}
   </div>
   <script>
     window.focus();
@@ -105,19 +127,21 @@ export async function printBatchQRTags(options: {
       const payload = item.qrPayload || code;
       let dataUrl = '';
       try {
-        dataUrl = await QRCode.toDataURL(payload, {
-          width: 180,
-          margin: 1,
-          errorCorrectionLevel: 'M',
-        });
+        dataUrl = safeQrDataUrl(
+          await QRCode.toDataURL(payload, {
+            width: 180,
+            margin: 1,
+            errorCorrectionLevel: 'M',
+          }),
+        );
       } catch (err) {
-        dataUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(payload)}`;
+        console.error('Lỗi tạo mã QR hàng loạt:', err);
       }
       return {
-        name: item.name || '',
-        code,
-        oldCode: item.oldCode || '',
-        location: item.location || '',
+        name: escapeHtml(item.name || ''),
+        code: escapeHtml(code),
+        oldCode: escapeHtml(item.oldCode || ''),
+        location: escapeHtml(item.location || ''),
         dataUrl,
       };
     })
@@ -129,14 +153,15 @@ export async function printBatchQRTags(options: {
     return;
   }
 
+  const safeTitle = escapeHtml(title);
   const tagsHtml = itemsWithQR.map((item, index) => {
     return `
       <div class="qr-batch-card">
         <div class="brand">DK PHARMA CMMS</div>
         <div class="name" title="${item.name}">${item.name}</div>
-        <img class="qr-batch-img" src="${item.dataUrl}" alt="QR ${item.code}" />
+        ${item.dataUrl ? `<img class="qr-batch-img" src="${item.dataUrl}" alt="QR ${item.code}" />` : '<div class="qr-batch-img"></div>'}
         <div class="code">[ ${item.code} ]</div>
-        ${item.location ? `<div class="loc" title="${item.location}">📍 ${item.location}</div>` : '<div class="loc">&nbsp;</div>'}
+        ${item.location ? `<div class="loc" title="${item.location}">${item.location}</div>` : '<div class="loc">&nbsp;</div>'}
         <div class="card-seq">#${index + 1}</div>
       </div>
     `;
@@ -146,7 +171,7 @@ export async function printBatchQRTags(options: {
 <html>
 <head>
   <meta charset="utf-8">
-  <title>${title} (${items.length} tem)</title>
+  <title>${safeTitle} (${items.length} tem)</title>
   <style>
     @page {
       size: A4 portrait;
@@ -343,13 +368,13 @@ export async function printBatchQRTags(options: {
   <!-- Thanh công cụ điều khiển -->
   <div class="no-print-toolbar">
     <div class="toolbar-info">
-      <span class="toolbar-title">${title}</span>
+      <span class="toolbar-title">${safeTitle}</span>
       <span class="toolbar-badge">${items.length} tem mã QR</span>
       <span style="font-size: 12px; color: #94a3b8;">(Bố cục ${columns} cột / Khổ A4 có viền nét đứt cắt dán)</span>
     </div>
     <div class="toolbar-actions">
       <button class="btn-toolbar btn-close-action" onclick="window.close()">Đóng</button>
-      <button class="btn-toolbar btn-print-action" onclick="window.print()">🖨️ In Ngay (${items.length} tem)</button>
+      <button class="btn-toolbar btn-print-action" onclick="window.print()">In Ngay (${items.length} tem)</button>
     </div>
   </div>
 

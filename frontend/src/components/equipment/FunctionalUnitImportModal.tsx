@@ -125,8 +125,7 @@ export const FunctionalUnitImportModal: React.FC<FunctionalUnitImportModalProps>
   };
 
   const handleDownloadTemplate = async () => {
-    const XLSX = await import('xlsx');
-    const wb = XLSX.utils.book_new();
+    const { downloadExcelWorkbook } = await import('../../utils/excelHelper');
     const defaultEqKey = fixedEquipment?.code || fixedEquipment?.oldCode || 'EQ-0001';
 
     const sampleRows = [
@@ -150,12 +149,6 @@ export const FunctionalUnitImportModal: React.FC<FunctionalUnitImportModalProps>
       },
     ];
 
-    const wsData = XLSX.utils.json_to_sheet(sampleRows, {
-      header: TEMPLATE_COLUMNS.map((c) => c.header),
-    });
-    wsData['!cols'] = TEMPLATE_COLUMNS.map((c) => ({ wch: c.width }));
-    XLSX.utils.book_append_sheet(wb, wsData, 'Cum_chuc_nang_thiet_bi');
-
     const guideRows = [
       { 'Cột': 'Mã / Tên thiết bị (*)', 'Bắt buộc': 'Có (khi import nhiều máy)', 'Mô tả': 'Nhập mã hệ thống (EQ-xxxx), mã cũ (vd: TBNC100.01), mã kế toán, hoặc tên thiết bị (nếu tên không bị trùng).' },
       { 'Cột': 'Tên cụm chức năng (*)', 'Bắt buộc': 'Có', 'Mô tả': 'Tên cụm chức năng cần gắn cho thiết bị. Hệ thống tự đồng bộ vào Thư viện cụm chức năng nếu chưa có.' },
@@ -165,11 +158,23 @@ export const FunctionalUnitImportModal: React.FC<FunctionalUnitImportModalProps>
       { 'Cột': 'Thứ tự', 'Bắt buộc': 'Không', 'Mô tả': 'Số thứ tự hiển thị của cụm chức năng trên thiết bị.' },
       { 'Cột': 'Mô tả chi tiết', 'Bắt buộc': 'Không', 'Mô tả': 'Thông tin mô tả hoặc thông số của cụm chức năng.' },
     ];
-    const wsGuide = XLSX.utils.json_to_sheet(guideRows);
-    wsGuide['!cols'] = [{ wch: 24 }, { wch: 26 }, { wch: 78 }];
-    XLSX.utils.book_append_sheet(wb, wsGuide, 'Huong_dan');
 
-    XLSX.writeFile(wb, 'Bieu_mau_import_cum_chuc_nang_theo_thiet_bi.xlsx');
+    await downloadExcelWorkbook(
+      [
+        {
+          name: 'Cum_chuc_nang_thiet_bi',
+          rows: sampleRows,
+          headers: TEMPLATE_COLUMNS.map((c) => c.header),
+          columnWidths: TEMPLATE_COLUMNS.map((c) => c.width),
+        },
+        {
+          name: 'Huong_dan',
+          rows: guideRows,
+          columnWidths: [24, 26, 78],
+        },
+      ],
+      'Bieu_mau_import_cum_chuc_nang_theo_thiet_bi.xlsx',
+    );
     toast.success('Đã tải biểu mẫu', 'File Bieu_mau_import_cum_chuc_nang_theo_thiet_bi.xlsx đã được tải xuống.');
   };
 
@@ -181,20 +186,9 @@ export const FunctionalUnitImportModal: React.FC<FunctionalUnitImportModalProps>
       setImportResult(null);
       setFileName(file.name);
 
-      const XLSX = await import('xlsx');
+      const { readExcelAsObjects } = await import('../../utils/excelHelper');
       const buffer = await file.arrayBuffer();
-      const workbook = XLSX.read(buffer, { type: 'array' });
-      const firstSheetName = workbook.SheetNames[0];
-      if (!firstSheetName) {
-        toast.error('File không hợp lệ', 'Không tìm thấy sheet dữ liệu trong file.');
-        return;
-      }
-
-      const sheet = workbook.Sheets[firstSheetName];
-      const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
-        defval: '',
-        raw: true,
-      });
+      const rawRows = await readExcelAsObjects(buffer);
 
       if (rawRows.length === 0) {
         setParsedRows([]);

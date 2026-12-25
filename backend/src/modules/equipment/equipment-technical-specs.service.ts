@@ -30,14 +30,22 @@ export class EquipmentTechnicalSpecsService {
     });
   }
 
-  async updateSpec(id: string, data: { name?: string; value?: string; unit?: string; category?: string; notes?: string }) {
+  async updateSpec(equipmentId: string, id: string, data: { name?: string; value?: string; unit?: string; category?: string; notes?: string }) {
+    const existing = await this.prisma.equipmentTechnicalSpec.findFirst({ where: { id, equipmentId } });
+    if (!existing) {
+      throw new NotFoundException(`Technical spec ${id} not found for equipment ${equipmentId}`);
+    }
     return this.prisma.equipmentTechnicalSpec.update({
       where: { id },
       data,
     });
   }
 
-  async deleteSpec(id: string) {
+  async deleteSpec(equipmentId: string, id: string) {
+    const existing = await this.prisma.equipmentTechnicalSpec.findFirst({ where: { id, equipmentId } });
+    if (!existing) {
+      throw new NotFoundException(`Technical spec ${id} not found for equipment ${equipmentId}`);
+    }
     return this.prisma.equipmentTechnicalSpec.delete({
       where: { id },
     });
@@ -146,8 +154,8 @@ export class EquipmentTechnicalSpecsService {
 
     for (const item of items) {
       if (item.id) {
-        await this.prisma.equipmentTechnicalSpec.update({
-          where: { id: item.id },
+        const res = await this.prisma.equipmentTechnicalSpec.updateMany({
+          where: { id: item.id, equipmentId },
           data: {
             name: item.name,
             value: item.value,
@@ -156,6 +164,9 @@ export class EquipmentTechnicalSpecsService {
             notes: item.notes,
           },
         });
+        if (res.count === 0) {
+          throw new NotFoundException(`Technical spec ${item.id} not found for equipment ${equipmentId}`);
+        }
       } else {
         await this.prisma.equipmentTechnicalSpec.create({
           data: {

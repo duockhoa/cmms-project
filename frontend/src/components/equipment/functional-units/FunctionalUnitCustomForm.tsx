@@ -60,10 +60,10 @@ export const FunctionalUnitCustomForm: React.FC<any> = ({
           value={formData.status}
           onChange={(e) => setFormData({ ...formData, status: e.target.value })}
         >
-          <option value="OPERATIONAL">🟢 Hoạt động tốt</option>
-          <option value="WARNING">🟡 Cần theo dõi / bảo dưỡng</option>
-          <option value="INCIDENT">🔴 Đang có sự cố hỏng</option>
-          <option value="INACTIVE">⚪ Ngừng hoạt động</option>
+          <option value="OPERATIONAL">Hoạt động tốt</option>
+          <option value="WARNING">Cần theo dõi / bảo dưỡng</option>
+          <option value="INCIDENT">Đang có sự cố hỏng</option>
+          <option value="INACTIVE">Ngừng hoạt động</option>
         </select>
       </div>
 

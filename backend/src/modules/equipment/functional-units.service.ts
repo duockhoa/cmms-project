@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { equipmentScope } from '../../common/auth/resource-scope';
 import { 
   CreateFunctionalUnitDto, 
   UpdateFunctionalUnitDto, 
@@ -212,10 +213,10 @@ export class FunctionalUnitsService {
     };
   }
 
-  async updateForEquipment(id: string, dto: UpdateFunctionalUnitDto) {
-    const existing = await this.prisma.equipmentFunctionalUnit.findUnique({ where: { id } });
+  async updateForEquipment(equipmentId: string, id: string, dto: UpdateFunctionalUnitDto) {
+    const existing = await this.prisma.equipmentFunctionalUnit.findFirst({ where: { id, equipmentId } });
     if (!existing) {
-      throw new NotFoundException(`Không tìm thấy cụm chức năng (ID: ${id})`);
+      throw new NotFoundException(`Không tìm thấy cụm chức năng (ID: ${id}) thuộc thiết bị này`);
     }
 
     let libraryId = dto.libraryId !== undefined ? dto.libraryId : existing.libraryId;
@@ -253,10 +254,10 @@ export class FunctionalUnitsService {
     });
   }
 
-  async deleteForEquipment(id: string) {
-    const existing = await this.prisma.equipmentFunctionalUnit.findUnique({ where: { id } });
+  async deleteForEquipment(equipmentId: string, id: string) {
+    const existing = await this.prisma.equipmentFunctionalUnit.findFirst({ where: { id, equipmentId } });
     if (!existing) {
-      throw new NotFoundException(`Không tìm thấy cụm chức năng (ID: ${id})`);
+      throw new NotFoundException(`Không tìm thấy cụm chức năng (ID: ${id}) thuộc thiết bị này`);
     }
 
     return this.prisma.equipmentFunctionalUnit.delete({
@@ -358,13 +359,14 @@ export class FunctionalUnitsService {
     return mapped;
   }
 
-  async importBulkByEquipment(items: Record<string, any>[]) {
+  async importBulkByEquipment(items: Record<string, any>[], actor?: any) {
     if (!Array.isArray(items) || items.length === 0) {
       throw new BadRequestException('Danh sách cụm chức năng import không được để trống.');
     }
 
+    const eqScope = actor ? equipmentScope(actor) : {};
     const allEquipment = await this.prisma.equipment.findMany({
-      where: { isActive: true },
+      where: Object.keys(eqScope).length > 0 ? { AND: [{ isActive: true }, eqScope] } : { isActive: true },
       select: { id: true, code: true, oldCode: true, accountingCode: true, name: true, category: true },
     });
 

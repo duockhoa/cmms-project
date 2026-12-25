@@ -13,12 +13,14 @@ export interface NotificationLike {
 export function resolveNotificationDestination(n?: NotificationLike | null): string {
   if (!n) return '';
 
-  // 1. Explicit link or actionPath provided directly
-  if (n.link && typeof n.link === 'string' && n.link.trim()) {
-    return n.link.trim();
+  // 1. Explicit link or actionPath provided directly (only allow safe same-origin relative paths)
+  if (n.link && typeof n.link === 'string') {
+    const trimmed = n.link.trim();
+    if (/^\/(?!\/)/.test(trimmed)) return trimmed;
   }
-  if (n.actionPath && typeof n.actionPath === 'string' && n.actionPath.trim()) {
-    return n.actionPath.trim();
+  if (n.actionPath && typeof n.actionPath === 'string') {
+    const trimmed = n.actionPath.trim();
+    if (/^\/(?!\/)/.test(trimmed)) return trimmed;
   }
 
   const title = (n.title || '').trim();

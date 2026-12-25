@@ -24,7 +24,9 @@ uploads/
 
 # Env files
 .env
-.env.local
+.env.*
+!.env.example
+!**/.env.example
 
 # IDE configurations
 .vscode/

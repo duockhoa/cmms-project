@@ -146,6 +146,22 @@ export class MailService {
       };
     }
 
+    const normalizedHost = host.trim().toLowerCase();
+    const allowPrivate = process.env.MAIL_ALLOW_PRIVATE_HOSTS === 'true';
+    const isBlockedLocalHost =
+      normalizedHost === 'localhost' ||
+      normalizedHost === '::1' ||
+      /^127\./.test(normalizedHost) ||
+      /^169\.254\./.test(normalizedHost) ||
+      /^0\./.test(normalizedHost);
+    if (!allowPrivate && isBlockedLocalHost) {
+      return {
+        success: false,
+        mode: 'unconfigured',
+        message: 'Không cho phép kiểm tra kết nối SMTP tới địa chỉ loopback/link-local.',
+      };
+    }
+
     const tempTransporter = override
       ? nodemailer.createTransport({
           host,

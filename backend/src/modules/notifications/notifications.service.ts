@@ -68,18 +68,9 @@ export class NotificationsService {
     }
   }
 
-  async getNotificationsForUser(user: any) {
-    // A user receives a notification if:
-    // 1. It is directly targeted to their userId
-    // 2. It targets their exact role (with no department restriction)
-    // 3. It targets their department (with no role restriction)
-    // 4. It targets both their role AND their department
-    // 5. It is a global notification (userId, role, department are all null)
-    const orConditions: any[] = [
-      { userId: user.id },
-    ];
+  private buildNotificationVisibilityWhere(user: any) {
+    const orConditions: any[] = [{ userId: user.id }];
 
-    // Global Admin sees all role/department/system-wide notifications (userId: null) in addition to personal ones
     if (isGlobalAdmin(user)) {
       orConditions.push({ userId: null });
     } else {
@@ -100,7 +91,6 @@ export class NotificationsService {
         }
       }
 
-      // Add global notification criteria
       orConditions.push({
         userId: null,
         role: null,
@@ -108,10 +98,12 @@ export class NotificationsService {
       });
     }
 
+    return { OR: orConditions };
+  }
+
+  async getNotificationsForUser(user: any) {
     return this.prisma.notification.findMany({
-      where: {
-        OR: orConditions,
-      },
+      where: this.buildNotificationVisibilityWhere(user),
       orderBy: {
         createdAt: 'desc',
       },
@@ -119,9 +111,11 @@ export class NotificationsService {
     });
   }
 
-  async markAsRead(id: string) {
-    const notification = await this.prisma.notification.findUnique({
-      where: { id },
+  async markAsRead(id: string, user: any) {
+    const notification = await this.prisma.notification.findFirst({
+      where: {
+        AND: [{ id }, this.buildNotificationVisibilityWhere(user)],
+      },
     });
     if (!notification) {
       throw new NotFoundException('Không tìm thấy thông báo');

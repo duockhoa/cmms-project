@@ -127,7 +127,7 @@ export const UtilityPointsTab: React.FC<UtilityTabProps> = ({ model }) => {
                         )}
                         {p.isRecycledWater && (
                           <Badge variant="outline" className="border-teal-300 bg-teal-500/10 px-1.5 py-0 text-[10px] font-bold text-teal-700 dark:border-teal-800 dark:text-teal-400">
-                            🔄 Tái sử dụng
+                            Tái sử dụng
                           </Badge>
                         )}
                         {p.isExcludedFromTotal && (
@@ -136,7 +136,7 @@ export const UtilityPointsTab: React.FC<UtilityTabProps> = ({ model }) => {
                             className="border-amber-300 bg-amber-500/10 px-1.5 py-0 text-[10px] font-bold text-amber-700 dark:border-amber-800 dark:text-amber-400"
                             title="Đồng hồ đo đối chứng / trung gian - Không tính vào Tổng cấp và Không tính vào Tổng dùng"
                           >
-                            ⚖️ Đối chứng
+                            Đối chứng
                           </Badge>
                         )}
                       </div>
@@ -196,10 +196,10 @@ export const UtilityPointsTab: React.FC<UtilityTabProps> = ({ model }) => {
                     <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">ĐH Tổng</Badge>
                   )}
                   {p.isRecycledWater && (
-                    <Badge variant="outline" className="border-teal-300 bg-teal-500/10 px-1.5 py-0 text-[10px] text-teal-700 dark:text-teal-400">🔄 Tái SD</Badge>
+                    <Badge variant="outline" className="border-teal-300 bg-teal-500/10 px-1.5 py-0 text-[10px] text-teal-700 dark:text-teal-400">Tái SD</Badge>
                   )}
                   {p.isExcludedFromTotal && (
-                    <Badge variant="outline" className="border-amber-300 bg-amber-500/10 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-400">⚖️ Đối chứng</Badge>
+                    <Badge variant="outline" className="border-amber-300 bg-amber-500/10 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-400">Đối chứng</Badge>
                   )}
                 </div>
               </div>

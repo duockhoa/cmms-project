@@ -1,4 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 
@@ -34,7 +35,9 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex min-h-[80vh] flex-col items-center justify-center bg-background p-6 text-center text-foreground">
           <Card className="max-w-lg p-10 shadow-lg">
-            <div className="mb-4 inline-block text-5xl">⚠️</div>
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <AlertTriangle className="h-6 w-6" />
+            </div>
             <h2 className="mb-3 mt-0 text-xl font-extrabold text-foreground">
               Đã xảy ra sự cố ngoài ý muốn
             </h2>

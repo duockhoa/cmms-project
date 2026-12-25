@@ -4,7 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { JwtStrategy } from '../auth/jwt.strategy';
 import { UpdateTechnicalProfileDto } from './dto/update-technical-profile.dto';
 import { UpdateAvailabilityDto } from './dto/update-availability.dto';
-import { getUserDepartments, isGlobalAdmin, isUserInDepartment, normalizeDataScope } from '../../common/utils/rbac.helper';
+import { getUserDepartments, hasPermission, isGlobalAdmin, isUserInDepartment, normalizeDataScope } from '../../common/utils/rbac.helper';
 
 @Injectable()
 export class UsersService {
@@ -291,9 +291,54 @@ export class UsersService {
     return usersWithWorkload;
   }
 
-  async getUserById(id: string) {
+  async getUserById(id: string, currentUser?: any) {
+    const canSeeAdminMetadata =
+      !currentUser ||
+      isGlobalAdmin(currentUser) ||
+      currentUser.id === id ||
+      hasPermission(currentUser, 'settings:users');
+
     const user = await this.prisma.user.findUnique({
       where: { id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        department: true,
+        managedDepartments: true,
+        specialty: true,
+        status: true,
+        avatar: true,
+        isActive: true,
+        createdAt: true,
+        hrmId: true,
+        mergedIntoId: true,
+        mergedAt: true,
+        ...(canSeeAdminMetadata
+          ? {
+              roleId: true,
+              customPermissions: true,
+              dataScopeOverride: true,
+              accessBlocked: true,
+              hrmIsActive: true,
+              customRole: {
+                select: {
+                  id: true,
+                  name: true,
+                  description: true,
+                  permissions: true,
+                },
+              },
+            }
+          : {
+              customRole: {
+                select: {
+                  name: true,
+                },
+              },
+            }),
+      },
     });
     if (!user) {
       throw new NotFoundException(`Không tìm thấy nhân viên với ID: ${id}`);

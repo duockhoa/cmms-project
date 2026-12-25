@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import * as XLSX from 'xlsx';
+import { readExcelAsMatrix } from '../../utils/excelHelper';
 import { Upload, FileSpreadsheet, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import {
   Dialog,
@@ -83,13 +83,7 @@ export const CalibrationImportModal: React.FC<CalibrationImportModalProps> = ({
 
     try {
       const buf = await file.arrayBuffer();
-      const workbook = XLSX.read(buf, { type: 'array', cellDates: true });
-      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rawMatrix: any[][] = XLSX.utils.sheet_to_json(firstSheet, {
-        header: 1,
-        defval: '',
-        blankrows: false,
-      });
+      const rawMatrix: any[][] = await readExcelAsMatrix(buf);
 
       // Find header row (contains "Tên thiết bị" or "Bộ phận quản lý")
       let headerIdx = -1;

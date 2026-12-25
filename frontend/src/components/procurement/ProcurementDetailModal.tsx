@@ -159,8 +159,8 @@ export const ProcurementDetailModal: React.FC<ProcurementDetailModalProps> = ({
       );
       await loadDetail();
       onChanged();
-      if (res?.redirectUrl) {
-        window.open(res.redirectUrl, '_blank', 'noopener,noreferrer');
+      if (res?.redirectUrl && /^https?:\/\//i.test(String(res.redirectUrl).trim())) {
+        window.open(String(res.redirectUrl).trim(), '_blank', 'noopener,noreferrer');
       }
     } catch (err: any) {
       toast.error(`Tạo phiếu ${label} thất bại`, err?.message || 'Lỗi kết nối DK Request');

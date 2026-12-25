@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { CustomLogger } from './common/logger/custom.logger';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as compression from 'compression';
+import helmet from 'helmet';
 import { json, urlencoded } from 'express';
 import { SanitizeResponseInterceptor } from './common/interceptors/sanitize-response.interceptor';
 import { browserOrigin, allowedBrowserOrigins } from './common/auth/browser-origin';
@@ -16,6 +17,14 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   const trustedProxy = configService.get<string>('TRUST_PROXY');
   if (trustedProxy) app.getHttpAdapter().getInstance().set('trust proxy', trustedProxy.split(',').map(value => value.trim()));
+
+  // Security headers (allow cross-origin resource loading for SPA on separate port/domain)
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
 
   // Enable HTTP response compression (Gzip/Deflate) to minimize payload transfer size
   app.use(compression());
@@ -97,25 +106,30 @@ async function bootstrap() {
     .addTag('Settings (Cài đặt danh mục)', 'Quản lý loại thiết bị, vị trí nhà xưởng, dây chuyền sản xuất')
     .addTag('Health', 'Kiểm tra trạng thái hoạt động của máy chủ và kết nối Cơ sở dữ liệu')
     .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  const swaggerOptions = {
-    customCss: '.swagger-ui .topbar { display: none }',
-    customSiteTitle: 'DK Pharma CMMS - API Docs',
-    swaggerOptions: {
-      persistAuthorization: true,
-    },
-  };
-  // Mount under /api/v1/docs so production Nginx /api/ proxy serves it directly without login
-  SwaggerModule.setup('docs', app, document, {
-    ...swaggerOptions,
-    useGlobalPrefix: true,
-  });
-  // Keep /docs for local development convenience
-  SwaggerModule.setup('docs', app, document, swaggerOptions);
+  const isProduction = configService.get<string>('NODE_ENV') === 'production';
+  const swaggerEnabled = !isProduction || configService.get<string>('SWAGGER_ENABLED') === 'true';
+
+  if (swaggerEnabled) {
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    const swaggerOptions = {
+      customCss: '.swagger-ui .topbar { display: none }',
+      customSiteTitle: 'DK Pharma CMMS - API Docs',
+      swaggerOptions: {
+        persistAuthorization: false,
+      },
+    };
+    SwaggerModule.setup('docs', app, document, {
+      ...swaggerOptions,
+      useGlobalPrefix: true,
+    });
+    SwaggerModule.setup('docs', app, document, swaggerOptions);
+  }
 
   const port = configService.get<number>('PORT') || 3001;
   await app.listen(port);
-  console.log(`🚀 NestJS Backend server listening on http://localhost:${port}`);
-  console.log(`📄 Swagger docs available at http://localhost:${port}/api/v1/docs (and /docs)`);
+  console.log(`NestJS Backend server listening on http://localhost:${port}`);
+  if (swaggerEnabled) {
+    console.log(`Swagger docs available at http://localhost:${port}/api/v1/docs (and /docs)`);
+  }
 }
 bootstrap();

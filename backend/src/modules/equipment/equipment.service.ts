@@ -1,4 +1,5 @@
 import { equipmentIdentifierWhere, equipmentScope } from '../../common/auth/resource-scope';
+import { getUserDepartments, resolveExplicitDataScope } from '../../common/utils/rbac.helper';
 import { Injectable, NotFoundException, ConflictException, BadRequestException, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UpdateEquipmentDto } from './dto/equipment.dto';
@@ -563,10 +564,16 @@ export class EquipmentService implements OnModuleInit {
     return d;
   }
 
-  async importBulk(items: Record<string, any>[]) {
+  async importBulk(items: Record<string, any>[], actor?: any) {
     if (!Array.isArray(items) || items.length === 0) {
       throw new BadRequestException('Danh sách thiết bị import không được để trống.');
     }
+
+    const actorScope = actor ? resolveExplicitDataScope(actor) : 'ALL';
+    const allowedDepts =
+      actor && (actorScope === 'DEPARTMENT' || actorScope === 'OWN')
+        ? getUserDepartments(actor)
+        : null;
 
     // Lấy toàn bộ mã hệ thống & mã kế toán hiện có 1 lần để kiểm tra trùng lặp và sinh EQ-xxxx tuần tự
     const existingEquipment = await this.prisma.equipment.findMany({
@@ -640,6 +647,13 @@ export class EquipmentService implements OnModuleInit {
         usedCodes.add(nextCode);
 
         const department = raw.department && String(raw.department).trim() !== '' ? String(raw.department).trim() : null;
+        if (allowedDepts !== null) {
+          if (!department || !allowedDepts.includes(department)) {
+            throw new Error(
+              `Bộ phận '${department || '(trống)'}' nằm ngoài phạm vi bộ phận được phép import.`,
+            );
+          }
+        }
         const serialNumber = raw.serialNumber && String(raw.serialNumber).trim() !== '' ? String(raw.serialNumber).trim() : null;
         const warrantyPeriod = raw.warrantyPeriod && String(raw.warrantyPeriod).trim() !== '' ? String(raw.warrantyPeriod).trim() : null;
         const specs = raw.specs && String(raw.specs).trim() !== '' ? String(raw.specs).trim() : null;

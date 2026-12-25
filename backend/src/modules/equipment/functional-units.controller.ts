@@ -69,10 +69,11 @@ export class FunctionalUnitsController {
 
   @Patch(':id')
   async updateForEquipment(
+    @Param('equipmentId') equipmentId: string,
     @Param('id') id: string,
     @Body() dto: UpdateFunctionalUnitDto,
   ) {
-    return this.service.updateForEquipment(id, dto);
+    return this.service.updateForEquipment(equipmentId, id, dto);
   }
 
   @Post('clone')
@@ -84,7 +85,10 @@ export class FunctionalUnitsController {
   }
 
   @Delete(':id')
-  async deleteForEquipment(@Param('id') id: string) {
-    return this.service.deleteForEquipment(id);
+  async deleteForEquipment(
+    @Param('equipmentId') equipmentId: string,
+    @Param('id') id: string,
+  ) {
+    return this.service.deleteForEquipment(equipmentId, id);
   }
 }

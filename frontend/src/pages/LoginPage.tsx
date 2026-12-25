@@ -27,17 +27,23 @@ import { invalidatePermissionsCache } from '../hooks/usePermissions';
 const HRM_API_URL = import.meta.env.VITE_HRM_ROOT_URL || 'https://hrmserver.dkpharma.io.vn';
 
 function performRedirect(targetUrl: string, token?: string | null) {
-  const destination = new URL(targetUrl, window.location.origin);
+  let destination: URL;
+  try {
+    destination = new URL(targetUrl, window.location.origin);
+  } catch {
+    window.location.href = '/';
+    return;
+  }
   if (destination.origin !== window.location.origin) {
     window.location.href = '/';
     return;
   }
-  if (token && targetUrl.includes('/api/v1/mcp/oauth/callback')) {
-    const sep = targetUrl.includes('?') ? '&' : '?';
-    window.location.href = `${targetUrl}${sep}token=${encodeURIComponent(token)}`;
+  if (token && destination.pathname === '/api/v1/mcp/oauth/callback') {
+    destination.searchParams.set('token', token);
+    window.location.href = destination.href;
     return;
   }
-  window.location.href = targetUrl;
+  window.location.href = destination.href;
 }
 
 export function LoginPage() {

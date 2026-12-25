@@ -366,6 +366,7 @@ export class BrowserSessionService {
     }, { maxWait: 15000, timeout: 20000 });
     let revoked = queued.revoked;
     if (queued.queued) { try { revoked = await this.processRevocation(id); } catch { /* Durable task remains for maintenance. */ } }
+    response.clearCookie(this.name, this.options);
     return { localLoggedOut: true, revoked,
       hrmRevocation: revoked ? 'revoked' : queued.queued ? 'pending' : queued.owned ? 'unknown' : 'not_requested_shared' };
   }

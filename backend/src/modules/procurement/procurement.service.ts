@@ -61,8 +61,7 @@ export class ProcurementService {
       dkRequestWebUrl: (
         process.env.DK_REQUEST_WEB_URL || 'http://localhost:3002'
       ).replace(/\/+$/, ''),
-      secret:
-        process.env.EQUIPMENT_INTEGRATION_SECRET || 'dkpharma_req_cmms_sync_2026',
+      secret: (process.env.EQUIPMENT_INTEGRATION_SECRET || '').trim(),
     };
   }
 

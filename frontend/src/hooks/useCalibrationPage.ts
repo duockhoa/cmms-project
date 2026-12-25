@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import * as XLSX from 'xlsx';
+import { downloadExcelWorkbook } from '../utils/excelHelper';
 import { api } from '../services/api';
 import { useDebouncedValue } from './useDebouncedValue';
 import { useRealtimeSync } from './useRealtimeSync';
@@ -286,11 +286,11 @@ export function useCalibrationPage() {
         'Đối tác mặc định': a.defaultPartner || '',
         'Ghi chú': a.notes || '',
       }));
-      const ws = XLSX.utils.json_to_sheet(exportData);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'KiemDinh_HieuChuan');
       const today = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `Danh_sach_Kiem_dinh_Hieu_chuan_${today}.xlsx`);
+      await downloadExcelWorkbook(
+        [{ name: 'KiemDinh_HieuChuan', rows: exportData }],
+        `Danh_sach_Kiem_dinh_Hieu_chuan_${today}.xlsx`,
+      );
       toast.success('Xuất Excel thành công', `Đã xuất ${rows.length} thiết bị.`);
     } catch (err: any) {
       toast.error('Xuất Excel thất bại', err?.message || 'Lỗi không xác định');

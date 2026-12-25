@@ -543,10 +543,10 @@ export const UtilityOperationScheduleTab: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {config?.sheetUrl && (
+            {config?.sheetUrl && /^https?:\/\//i.test(config.sheetUrl.trim()) && (
               <Button variant="outline" size="sm" asChild className="gap-1.5">
                 <a
-                  href={config.sheetUrl}
+                  href={config.sheetUrl.trim()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="no-underline"
@@ -1282,7 +1282,7 @@ export const UtilityOperationScheduleTab: React.FC = () => {
                         <td className="px-3 py-2">
                           <div className="font-medium text-foreground">{row.sheetEquipmentName}</div>
                           {row.suggestedPointId && !row.manualPointId && (
-                            <div className="text-[11px] text-emerald-700">✓ Đã tự động khớp</div>
+                            <div className="text-[11px] text-emerald-700">Đã tự động khớp</div>
                           )}
                         </td>
                         <td className="px-3 py-2">

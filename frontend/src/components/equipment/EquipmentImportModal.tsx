@@ -165,8 +165,7 @@ export const EquipmentImportModal: React.FC<EquipmentImportModalProps> = ({
   };
 
   const handleDownloadTemplate = async () => {
-    const XLSX = await import('xlsx');
-    const wb = XLSX.utils.book_new();
+    const { downloadExcelWorkbook } = await import('../../utils/excelHelper');
 
     const sampleRows = [
       {
@@ -213,12 +212,6 @@ export const EquipmentImportModal: React.FC<EquipmentImportModalProps> = ({
       },
     ];
 
-    const wsData = XLSX.utils.json_to_sheet(sampleRows, {
-      header: TEMPLATE_COLUMNS.map((c) => c.header),
-    });
-    wsData['!cols'] = TEMPLATE_COLUMNS.map((c) => ({ wch: c.width }));
-    XLSX.utils.book_append_sheet(wb, wsData, 'Danh_sach_thiet_bi');
-
     const guideRows = [
       { 'Cột': 'Mã hệ thống (EQ-xxxx)', 'Bắt buộc': 'Tự động', 'Mô tả': 'Hệ thống tự động sinh mã EQ-0001, EQ-0002... không cần nhập trong file Excel.' },
       { 'Cột': 'Tên thiết bị (*)', 'Bắt buộc': 'Có', 'Mô tả': 'Tên đầy đủ của thiết bị.' },
@@ -232,11 +225,23 @@ export const EquipmentImportModal: React.FC<EquipmentImportModalProps> = ({
       { 'Cột': 'Cụm chức năng', 'Bắt buộc': 'Không', 'Mô tả': 'Nhiều cụm cách nhau bằng dấu phẩy, hệ thống sẽ tự tạo cụm chức năng cho thiết bị.' },
       { 'Cột': 'Thiết bị trọng yếu', 'Bắt buộc': 'Không', 'Mô tả': 'Nhập Có hoặc Không (mặc định Không).' },
     ];
-    const wsGuide = XLSX.utils.json_to_sheet(guideRows);
-    wsGuide['!cols'] = [{ wch: 26 }, { wch: 14 }, { wch: 80 }];
-    XLSX.utils.book_append_sheet(wb, wsGuide, 'Huong_dan');
 
-    XLSX.writeFile(wb, 'Bieu_mau_import_thiet_bi.xlsx');
+    await downloadExcelWorkbook(
+      [
+        {
+          name: 'Danh_sach_thiet_bi',
+          rows: sampleRows,
+          headers: TEMPLATE_COLUMNS.map((c) => c.header),
+          columnWidths: TEMPLATE_COLUMNS.map((c) => c.width),
+        },
+        {
+          name: 'Huong_dan',
+          rows: guideRows,
+          columnWidths: [26, 14, 80],
+        },
+      ],
+      'Bieu_mau_import_thiet_bi.xlsx',
+    );
     toast.success('Đã tải biểu mẫu', 'File Bieu_mau_import_thiet_bi.xlsx đã được tải xuống.');
   };
 
@@ -248,20 +253,9 @@ export const EquipmentImportModal: React.FC<EquipmentImportModalProps> = ({
       setImportResult(null);
       setFileName(file.name);
 
-      const XLSX = await import('xlsx');
+      const { readExcelAsObjects } = await import('../../utils/excelHelper');
       const buffer = await file.arrayBuffer();
-      const workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
-      const firstSheetName = workbook.SheetNames[0];
-      if (!firstSheetName) {
-        toast.error('File không hợp lệ', 'Không tìm thấy sheet dữ liệu trong file.');
-        return;
-      }
-
-      const sheet = workbook.Sheets[firstSheetName];
-      const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
-        defval: '',
-        raw: true,
-      });
+      const rawRows = await readExcelAsObjects(buffer);
 
       if (rawRows.length === 0) {
         setParsedRows([]);

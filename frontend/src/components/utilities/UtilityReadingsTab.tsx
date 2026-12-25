@@ -47,15 +47,15 @@ export const UtilityReadingsTab: React.FC<UtilityTabProps> = ({ model }) => {
           title="Bộ lọc 1: Phân loại tiện ích & nhóm nguồn"
         >
           <option value="ALL">Tất cả loại &amp; nhóm</option>
-          <option value="ELECTRICITY">⚡ Điện năng (kWh)</option>
-          <option value="WATER">💧 Nước sạch (m³)</option>
-          <option value="SUPPLY">🏢 Nguồn Tổng Cấp</option>
-          <option value="CONSUMPTION">🏭 Đo Tiêu Thụ Nội Bộ</option>
+          <option value="ELECTRICITY">Điện năng (kWh)</option>
+          <option value="WATER">Nước sạch (m³)</option>
+          <option value="SUPPLY">Nguồn Tổng Cấp</option>
+          <option value="CONSUMPTION">Đo Tiêu Thụ Nội Bộ</option>
           {points.some((p: any) => p.isRecycledWater) && (
-            <option value="RECYCLED">♻️ Nước Tái Sử Dụng</option>
+            <option value="RECYCLED">Nước Tái Sử Dụng</option>
           )}
           {points.some((p: any) => p.isExcludedFromTotal) && (
-            <option value="EXCLUDED">⚖️ Đo Đối Chứng</option>
+            <option value="EXCLUDED">Đo Đối Chứng</option>
           )}
         </select>
 
@@ -72,7 +72,7 @@ export const UtilityReadingsTab: React.FC<UtilityTabProps> = ({ model }) => {
           </option>
           {filteredPointsForSelect.map((p: any) => (
             <option key={p.id} value={p.id}>
-              {p.code} - {p.name} {p.isSupplyMeter ? '★ (Tổng cấp)' : ''}
+              {p.code} - {p.name} {p.isSupplyMeter ? '(Tổng cấp)' : ''}
             </option>
           ))}
         </select>

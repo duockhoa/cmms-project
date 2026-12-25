@@ -87,7 +87,7 @@ export const IncidentResponseKpiSection: React.FC = () => {
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="m-0 text-base font-extrabold text-foreground">
-              🎯 KPI Phản hồi sự cố thiết bị trong 4 giờ làm việc
+              KPI Phản hồi sự cố thiết bị trong 4 giờ làm việc
             </h3>
             <p className="mb-0 mt-1 text-xs text-muted-foreground">
               Đo lường thời gian từ lúc giao việc cho KTV đến khi có mặt điền Form đánh giá sơ bộ trong khung giờ làm việc 8h00 - 17h00 (Mục tiêu: ≥ 95%)
@@ -161,7 +161,7 @@ export const IncidentResponseKpiSection: React.FC = () => {
       {/* Bảng chấm điểm KPI theo Bộ phận hỗ trợ */}
       <Card className="p-5">
         <h4 className="mb-3 mt-0 text-sm font-extrabold text-foreground">
-          📋 Bảng chấm điểm KPI theo Bộ phận hỗ trợ
+          Bảng chấm điểm KPI theo Bộ phận hỗ trợ
         </h4>
         <div className="overflow-x-auto rounded-lg border border-border">
           <Table className="text-xs">
@@ -213,7 +213,7 @@ export const IncidentResponseKpiSection: React.FC = () => {
           <div className="mb-3 flex items-center gap-2">
             <AlertTriangle size={18} className="text-destructive" />
             <h4 className="m-0 text-sm font-extrabold text-destructive">
-              ⚠️ Danh sách sự cố trễ hạn phản hồi (&gt; 4 giờ làm việc) — Cần đối soát giải trình
+              Danh sách sự cố trễ hạn phản hồi (&gt; 4 giờ làm việc) — Cần đối soát giải trình
             </h4>
           </div>
           <div className="overflow-x-auto rounded-lg border border-destructive/20">

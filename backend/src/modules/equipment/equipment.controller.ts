@@ -79,15 +79,15 @@ export class EquipmentController {
   @ApiStandardResponse({ summary: 'Nhập hàng loạt cụm chức năng theo thiết bị từ Excel', method: 'POST', path: '/equipment/functional-units/import' })
   @Post('functional-units/import')
   @HttpCode(HttpStatus.OK)
-  importFunctionalUnits(@Body() data: BulkImportFunctionalUnitDto) {
-    return this.functionalUnitsService.importBulkByEquipment(data.items);
+  importFunctionalUnits(@Body() data: BulkImportFunctionalUnitDto, @Req() req: any) {
+    return this.functionalUnitsService.importBulkByEquipment(data.items, req.user);
   }
 
   @ApiStandardResponse({ summary: 'Nhập hàng loạt thiết bị từ Excel', method: 'POST', path: '/equipment/import' })
   @Post('import')
   @HttpCode(HttpStatus.OK)
-  importBulk(@Body() data: BulkImportEquipmentDto) {
-    return this.equipmentService.importBulk(data.items);
+  importBulk(@Body() data: BulkImportEquipmentDto, @Req() req: any) {
+    return this.equipmentService.importBulk(data.items, req.user);
   }
 
   @ApiStandardResponse({ summary: 'Tạo thiết bị mới', method: 'POST', path: '/equipment' })

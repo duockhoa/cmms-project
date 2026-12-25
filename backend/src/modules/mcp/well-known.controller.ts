@@ -3,12 +3,20 @@ import { Request } from 'express';
 
 @Controller('.well-known')
 export class WellKnownController {
-  @Get(['oauth-authorization-server', 'openid-configuration'])
-  getDiscovery(@Req() req: Request) {
+  private resolveRootUrl(req: Request): string {
+    const configured = (process.env.API_PUBLIC_URL || process.env.APP_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+    if (configured && /^https?:\/\//i.test(configured)) {
+      return configured;
+    }
     const host = req.get('host') || 'localhost:3001';
     const isLocal = host.includes('localhost') || host.includes('127.0.0.1');
     const proto = isLocal ? 'http' : 'https';
-    const rootUrl = `${proto}://${host}`;
+    return `${proto}://${host}`;
+  }
+
+  @Get(['oauth-authorization-server', 'openid-configuration'])
+  getDiscovery(@Req() req: Request) {
+    const rootUrl = this.resolveRootUrl(req);
     const mcpBase = `${rootUrl}/api/v1/mcp`;
 
     return {
@@ -26,11 +34,10 @@ export class WellKnownController {
 
   @Get('oauth-protected-resource')
   getProtectedResource(@Req() req: Request) {
-    const host = req.get('host') || 'localhost:3001';
-    const proto = req.get('x-forwarded-proto') || 'https';
+    const rootUrl = this.resolveRootUrl(req);
     return {
-      resource: `${proto}://${host}/api/v1/mcp`,
-      authorization_servers: [`${proto}://${host}`],
+      resource: `${rootUrl}/api/v1/mcp`,
+      authorization_servers: [rootUrl],
     };
   }
 }

@@ -124,7 +124,7 @@ export const FunctionalUnitLibraryPicker: React.FC<any> = ({
                 </div>
                 <div className="ml-3 shrink-0">
                   {isAlreadyOnMachine ? (
-                    <Badge variant="secondary" className="text-[11px]">✓ Đã có trên máy</Badge>
+                    <Badge variant="secondary" className="text-[11px]">Đã có trên máy</Badge>
                   ) : (
                     <Badge variant="outline" className="text-[11px]">{item.category || 'Cơ khí'}</Badge>
                   )}
@@ -199,10 +199,10 @@ export const FunctionalUnitLibraryPicker: React.FC<any> = ({
               value={formData.status}
               onChange={(e) => setFormData({ ...formData, status: e.target.value })}
             >
-              <option value="OPERATIONAL">🟢 Hoạt động tốt</option>
-              <option value="WARNING">🟡 Cần theo dõi / bảo dưỡng</option>
-              <option value="INCIDENT">🔴 Đang có sự cố hỏng</option>
-              <option value="INACTIVE">⚪ Ngừng hoạt động</option>
+              <option value="OPERATIONAL">Hoạt động tốt</option>
+              <option value="WARNING">Cần theo dõi / bảo dưỡng</option>
+              <option value="INCIDENT">Đang có sự cố hỏng</option>
+              <option value="INACTIVE">Ngừng hoạt động</option>
             </select>
           </div>
 
@@ -228,10 +228,10 @@ export const FunctionalUnitLibraryPicker: React.FC<any> = ({
             value={formData.status}
             onChange={(e) => setFormData({ ...formData, status: e.target.value })}
           >
-            <option value="OPERATIONAL">🟢 Hoạt động tốt</option>
-            <option value="WARNING">🟡 Cần theo dõi / bảo dưỡng</option>
-            <option value="INCIDENT">🔴 Đang có sự cố hỏng</option>
-            <option value="INACTIVE">⚪ Ngừng hoạt động</option>
+            <option value="OPERATIONAL">Hoạt động tốt</option>
+            <option value="WARNING">Cần theo dõi / bảo dưỡng</option>
+            <option value="INCIDENT">Đang có sự cố hỏng</option>
+            <option value="INACTIVE">Ngừng hoạt động</option>
           </select>
         </div>
       )}
